@@ -451,11 +451,14 @@ void tools138Tests() {
     ])['ETH0']['mode'], 'mii');
   });
 
-  test('todo kind do Tools 1.38 que o app conhece está na lista dos externos', () {
+  test('todo kind do Tools 1.39 que o app conhece está na lista dos externos', () {
     const tools = {'ps2', 'video', 'sd_spi', 'sd_native', 'ir', 'lcd', 'usb', 'i2c', 'audio', 'eth', 'hdmi', 'hdmi_audio', 'tv', 'adc', 'spi', 'adxl345'};
     final app = {for (final s in externalSpecs) s.yamlKind};
     expect(app.containsAll(tools), isTrue);
     expect(app, contains('uart'));
-    expect(app, isNot(contains('hdmi_tmds')), reason: 'o Tools 1.38 ainda recusa o hdmi_tmds');
+    expect(app.containsAll({'hdmi_tmds', 'wifi', 'mipi'}), isTrue, reason: 'o Tools 1.39 aceita o hdmi_tmds e traz o wifi e o mipi');
+    expect(externalOf('hdmi_tmds')!.bytesOf(null), 256 * 1024);
+    expect(externalOf('wifi')!.bytesOf(null), 128);
+    expect(externalOf('mipi')!.bytesOf(null), 64);
   });
 }

@@ -69,7 +69,7 @@ final peripheralKinds = <PeripheralKind>[
 const toolsKinds = {'timer', 'gpio', 'seg_display', ...externalKinds};
 
 /// Os `kind` dos periféricos externos (`EXTERNAL` do Tools).
-const externalKinds = {'ps2', 'video', 'hdmi', 'hdmi_audio', 'uart_serial', 'audio', 'sd_spi', 'sd_native', 'eth', 'adc', 'spi', 'adxl345', 'i2c', 'lcd', 'ir', 'usb', 'tv'};
+const externalKinds = {'ps2', 'video', 'hdmi', 'hdmi_audio', 'hdmi_tmds', 'wifi', 'mipi', 'uart_serial', 'audio', 'sd_spi', 'sd_native', 'eth', 'adc', 'spi', 'adxl345', 'i2c', 'lcd', 'ir', 'usb', 'tv'};
 
 /// O nome fixo da janela de um tipo que o Tools identifica pelo nome
 /// (`UART`, `CLINT`…), ou null para os tipos de nome livre. As três UARTs do
@@ -665,6 +665,8 @@ List<BoardFeature> boardFeatures(BoardInfo board) {
   if (count(RegExp(r'^[ob]?HDMI_(TX|CLK|S[CD][AL])')) > 0) out.add(const BoardFeature('Vídeo HDMI', null, supported: true));
   add('Áudio HDMI (I2S)', RegExp(r'^HDMI_(I2S|LRCLK|MCLK|SCLK)'));
   add('Áudio (codec)', RegExp(r'^AUD_'));
+  add('Câmera MIPI', RegExp(r'^[iob]MIPI_'), supported: true);
+  add('Wi-Fi (NINA)', RegExp(r'^[iob]WM_'), supported: true);
   if (board.uart.isNotEmpty) out.add(const BoardFeature('UART em pinos', null, supported: true));
   final ps2 = busCount('ps2', board);
   if (ps2 > 0) out.add(BoardFeature('PS/2', ps2 > 1 ? 'Teclado e Mouse (Cabo Y)' : 'Teclado ou Mouse', supported: true));
@@ -766,6 +768,9 @@ const externalSpecs = <ExternalSpec>[
   ExternalSpec('sd_spi', 'sd', 'Cartão SD · SPI', 'Cartão SD pelo modo SPI.', {'': ('', 32)}),
   ExternalSpec('sd_native', 'sd', 'Cartão SD · nativo', 'Cartão SD no modo nativo, blocos de 512 bytes.', {'': ('', 64)}),
   ExternalSpec('hdmi_audio', 'hdmi_audio', 'Áudio do HDMI', 'Áudio I2S enviado ao transmissor HDMI.', {'': ('', 64)}),
+  ExternalSpec('hdmi_tmds', 'hdmi_tmds', 'HDMI direto (TMDS)', 'Saída HDMI com TMDS gerado pela FPGA, sem conversor de vídeo.', {'': ('', 256 * 1024)}),
+  ExternalSpec('wifi', 'wifi', 'Wi-Fi (módulo NINA)', 'Ponte para o módulo Wi-Fi, por SPI ou UART.', {'': ('', 128)}),
+  ExternalSpec('mipi', 'mipi', 'Câmera MIPI', 'Entrada da câmera MIPI CSI-2.', {'': ('', 64)}),
   ExternalSpec('eth', 'eth', 'Ethernet', 'MAC de 10, 100 e, no RGMII, 1000 Mbit/s.',
       {'mii': ('MII (10/100)', 256), 'rgmii': ('RGMII (1000)', 256)},
       variantField: 'mode', fields: [ExtField('phy_addr', 'Endereço do PHY', initial: 0)]),
@@ -801,12 +806,17 @@ ExternalSpec? externalOf(String kind) {
 int busCount(String role, BoardInfo board) {
   final declared = board.buses[role];
   if (declared != null) return declared.length;
+  // Com `buses` na placa, só vale o que ela declara: o Tools recusa o papel que falta.
+  if (board.buses.isNotEmpty && role != 'video') return 0;
   final names = [for (final s in board.pins) s.name];
   bool any(RegExp re) => names.any(re.hasMatch);
   return switch (role) {
     'ps2' => names.where(RegExp(r'^PS2_(KBCLK|CLK|MSCLK|CLK2)$').hasMatch).length,
     'video' => board.video.isNotEmpty || any(RegExp(r'^VGA_')) ? 1 : 0,
-    'hdmi' => any(RegExp(r'^[ob]?HDMI_TX')) ? 1 : 0,
+    'hdmi' => any(RegExp(r'^HDMI_TX_D')) ? 1 : 0,
+    'hdmi_tmds' => any(RegExp(r'^oHDMI_TX')) ? 1 : 0,
+    'wifi' => any(RegExp(r'^[iob]WM_')) ? 1 : 0,
+    'mipi' => any(RegExp(r'^[iob]MIPI_')) ? 1 : 0,
     'audio' => any(RegExp(r'^AUD_')) ? 1 : 0,
     'sd' => any(RegExp(r'^SD_')) ? 1 : 0,
     'eth' => any(RegExp(r'^ENET')) ? 1 : 0,
