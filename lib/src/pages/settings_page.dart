@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../tools.dart';
 
-/// Configurações: versões (cache da `main` e imagem `ci-vhdl`), com
+/// Configurações: versões (cache da `main` e imagem `dev_tools`), com
 /// verificação e atualização, e o comando do Tools.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.state});
@@ -127,7 +127,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final present = _s.imageLocal != null;
     final known = present && _s.imageRemote != null;
     final needs = !present || _s.imageOutdated;
-    return _card(context, 'Tools (imagem Docker ci-vhdl)', [
+    return _card(context, 'Tools (imagem Docker dev_tools)', [
       _status(context, known: known, outdated: _s.imageOutdated, present: present),
       const SizedBox(height: 8),
       _row('Imagem', toolsImage),

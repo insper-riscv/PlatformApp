@@ -248,7 +248,7 @@ class RunResult {
 }
 
 /// Imagem do Docker que traz o `riscv-tools`.
-const toolsImage = 'ghcr.io/insper-riscv/ci-vhdl:latest';
+const toolsImage = 'ghcr.io/insper-riscv/dev_tools:latest';
 
 /// Executa o `riscv-tools` sempre no container [toolsImage], sem passar
 /// por shell, com as pastas de [mounts] montadas no mesmo caminho de

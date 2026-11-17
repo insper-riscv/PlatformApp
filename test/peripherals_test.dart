@@ -226,8 +226,8 @@ void main() {
   test('o PS/2 da DE0-CV: teclado e mouse têm dois pinos cada', () {
     final board = _de0cv;
     if (board == null) return;
-    expect(pinsOf(_inst('K', 'ps2_keyboard', 0, '16'), board).map((e) => e.signal), ['PS2_KBCLK', 'PS2_KBDAT']);
-    expect(pinsOf(_inst('M', 'ps2_mouse', 0, '32'), board).map((e) => e.signal), ['PS2_MSCLK', 'PS2_MSDAT']);
+    expect(pinsOf(_inst('K', 'ps2_keyboard', 0, '16'), board).map((e) => e.signal), ['PS2_CLK', 'PS2_DAT']);
+    expect(pinsOf(_inst('M', 'ps2_mouse', 0, '32'), board).map((e) => e.signal), ['PS2_CLK2', 'PS2_DAT2']);
     expect(boardHas('ps2_keyboard', null, board), isTrue);
   });
 
