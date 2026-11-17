@@ -16,6 +16,7 @@ PeripheralInstance _inst(String name, String kind, int? address, String size, {S
 void main() {
   reservedAndSuggestedTest();
   serialPinsTest();
+  tools138Tests();
   pinConflictTest();
   singleKindTest();
   groupTests();
@@ -406,5 +407,55 @@ void reservedAndSuggestedTest() {
     ], reserved: {'GPIO_0[2]'});
     expect([for (final p in serialPins(board, tx: true)) p.name], ['GPIO_0[0]', 'ARDUINO_IO[0]', 'ARDUINO_IO[1]']);
     expect(suggestedSerial(board), (tx: 'ARDUINO_IO[1]', rx: 'ARDUINO_IO[0]'));
+  });
+}
+
+/// Os periféricos que o Tools 1.38 acrescentou: UART externa, áudio do HDMI e
+/// o modo da Ethernet.
+void tools138Tests() {
+  test('a UART externa grava kind: uart sem tocar o console', () {
+    final map = peripheralMap([
+      PeripheralInstance(name: 'UART', kind: 'uart_pins', address: 0xC0000000, size: '1K'),
+      PeripheralInstance(
+          name: 'UART1', kind: 'uart_serial', address: 0xC0001000, size: '16', extra: externalExtra('uart_serial', const {})),
+    ]);
+    expect(map['UART'], isNot(contains('kind')));
+    expect(map['UART1']['kind'], 'uart');
+    expect(map['UART1'], isNot(contains('size')));
+    expect(map['UART1']['has_flow_control'], false);
+  });
+
+  test('uma entrada kind: uart de outro nome volta como a UART externa', () {
+    final doc = {
+      'console': 'pinos',
+      'peripherals': {
+        'UART': {'base': 0xC0000000, 'size': 1024},
+        'UART1': {'kind': 'uart', 'base': 0xC0001000, 'has_flow_control': true},
+      },
+    };
+    final list = instancesOf(doc);
+    expect(list.map((i) => i.kind), ['uart_pins', 'uart_serial']);
+    expect(list[1].extra['has_flow_control'], true);
+    expect(list[1].size, '16');
+    expect(nextName('uart_serial', null, ['UART']), 'UART_SERIAL0');
+  });
+
+  test('o áudio do HDMI e o modo da Ethernet', () {
+    expect(externalOf('hdmi_audio')!.bytesOf(null), 64);
+    final eth = externalOf('eth')!;
+    expect(eth.variantField, 'mode');
+    expect(eth.defaultVariant, 'mii');
+    expect(externalExtra('eth', const {'mode': 'rgmii'})['mode'], 'rgmii');
+    expect(peripheralMap([
+      PeripheralInstance(name: 'ETH0', kind: 'eth', address: 0xA0000000, size: '256', extra: externalExtra('eth', const {})),
+    ])['ETH0']['mode'], 'mii');
+  });
+
+  test('todo kind do Tools 1.38 que o app conhece está na lista dos externos', () {
+    const tools = {'ps2', 'video', 'sd_spi', 'sd_native', 'ir', 'lcd', 'usb', 'i2c', 'audio', 'eth', 'hdmi', 'hdmi_audio', 'tv', 'adc', 'spi', 'adxl345'};
+    final app = {for (final s in externalSpecs) s.yamlKind};
+    expect(app.containsAll(tools), isTrue);
+    expect(app, contains('uart'));
+    expect(app, isNot(contains('hdmi_tmds')), reason: 'o Tools 1.38 ainda recusa o hdmi_tmds');
   });
 }
