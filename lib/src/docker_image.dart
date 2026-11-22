@@ -1,4 +1,4 @@
-/// A imagem `ci-vhdl` do Docker: o digest que está no computador, o
+/// A imagem `dev_tools` do Docker: o digest que está no computador, o
 /// digest que o GitHub (GHCR) publica hoje e a atualização.
 library;
 

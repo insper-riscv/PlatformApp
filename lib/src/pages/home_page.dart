@@ -75,8 +75,8 @@ class _HomePageState extends State<HomePage> {
     final messenger = ScaffoldMessenger.of(context);
     final pending = <String>[
       if (_s.cacheOutdated) 'dados da main',
-      if (_s.imageLocal == null && _s.imageRemote != null) 'imagem ci-vhdl (não baixada)',
-      if (_s.imageOutdated) 'imagem ci-vhdl',
+      if (_s.imageLocal == null && _s.imageRemote != null) 'imagem dev_tools (não baixada)',
+      if (_s.imageOutdated) 'imagem dev_tools',
     ];
     final unknown = _s.cacheRemote == null && _s.imageRemote == null;
     messenger.hideCurrentSnackBar();
@@ -109,7 +109,7 @@ class _HomePageState extends State<HomePage> {
         duration: const Duration(seconds: 5),
         content: Text(unknown
             ? 'Não foi possível verificar atualizações (sem conexão com o GitHub?).'
-            : 'Tudo atualizado: dados da main e imagem ci-vhdl estão em dia.'),
+            : 'Tudo atualizado: dados da main e imagem dev_tools estão em dia.'),
       ));
     }
   }

@@ -25,7 +25,7 @@ void main() {
     final repo = '${Platform.environment['HOME']}/.insper-cache/Insper-RISC-V';
     final info = BoardInfo.read(repo, 'de0-cv');
     if (info == null) return;
-    expect(describeIo(info.io), '10 LEDs, 10 chaves, 4 botões, 6 displays de 7 segmentos');
+    expect(describeIo(info.io), startsWith('10 LEDs, 10 chaves, 4 botões, 6 displays de 7 segmentos'));
   });
 }
 

@@ -61,7 +61,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Atualiza o que estiver desatualizado ou ausente: os dados da `main`
-  /// e a imagem `ci-vhdl`.
+  /// e a imagem `dev_tools`.
   Future<void> updateAll() async {
     if (!cache.downloaded || cacheOutdated) await sync();
     if (imageLocal == null || imageOutdated) await updateImage();
@@ -86,7 +86,7 @@ class AppState extends ChangeNotifier {
   String? cacheLocal;
   String? cacheRemote;
 
-  /// Digest da imagem `ci-vhdl` no computador e no GHCR (null = desconhecido).
+  /// Digest da imagem `dev_tools` no computador e no GHCR (null = desconhecido).
   String? imageLocal;
   String? imageRemote;
   String? imageCreated;
@@ -108,7 +108,7 @@ class AppState extends ChangeNotifier {
   bool get imageOutdated =>
       imageLocal != null && imageRemote != null && imageLocal != imageRemote;
 
-  /// Consulta o computador e o GitHub: o commit da `main` e o digest do `ci-vhdl`.
+  /// Consulta o computador e o GitHub: o commit da `main` e o digest do `dev_tools`.
   Future<void> checkUpdates() async {
     if (checking) return;
     checking = true;
@@ -129,7 +129,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Baixa o `ci-vhdl` publicado hoje.
+  /// Baixa o `dev_tools` publicado hoje.
   Future<void> updateImage() async {
     imageBusy = true;
     imageMessage = 'Baixando $toolsImage (pode levar alguns minutos)…';
