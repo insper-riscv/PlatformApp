@@ -375,19 +375,24 @@ String? segmentProblem(
   String label, {
   bool instructions = true,
 }) {
-  if (!segmentTypes.contains(s.type))
+  if (!segmentTypes.contains(s.type)) {
     return '$label: tipo "${s.type}" desconhecido.';
-  if (s.type == 'flash' && !instructions)
+  }
+  if (s.type == 'flash' && !instructions) {
     return '$label: a FLASH só existe na memória de instruções.';
+  }
   final bytes = evalBytes(s.size);
-  if (bytes == null || bytes <= 0)
+  if (bytes == null || bytes <= 0) {
     return '$label: tamanho inválido ("${s.size}").';
+  }
   if (s.base == null) return '$label: endereço inválido.';
-  if (s.type != 'onchip' && !s.onBus)
+  if (s.type != 'onchip' && !s.onBus) {
     return '$label: memória ${s.type} só existe no barramento (externa).';
+  }
   if (s.cacheBits != null) {
-    if (!s.onBus)
+    if (!s.onBus) {
       return '$label: a cache só existe sobre memória externa (no barramento).';
+    }
     if (!_powerOfTwo(s.cacheBits!) || s.cacheBits! < 256) {
       return '$label: o tamanho da cache precisa ser potência de 2 de pelo menos 256 bits.';
     }
@@ -480,10 +485,12 @@ MemoryPlan planMemory(
     }
   }
   error ??= bootSizeProblem(sizeText(draft.bootBytes));
-  if (draft.instructions.isEmpty)
+  if (draft.instructions.isEmpty) {
     error ??= 'A Memória de Instruções precisa de pelo menos um segmento.';
-  if (draft.data.isEmpty)
+  }
+  if (draft.data.isEmpty) {
     error ??= 'A Memória de Dados precisa de pelo menos um segmento.';
+  }
 
   // O primeiro segmento de instruções mudou de lugar ou de tamanho: a entrada
   // o segue e os bancos da FLASH são refeitos dentro dele.
@@ -569,8 +576,9 @@ MemoryPlan planMemory(
       if (item is! Map ||
           base == null ||
           base < oldData.base ||
-          base >= oldData.end)
+          base >= oldData.end) {
         continue;
+      }
       final moved = newData.end - (oldData.end - base);
       if (moved < newData.base) {
         error ??=
@@ -793,11 +801,13 @@ class MemoryModel {
         if (text.contains('created by `riscv-tools new-project`')) continue;
         final doc = YamlText(text).parse();
         final boards = doc['boards'];
-        if (boards is! List || !boards.contains(board) || doc['top'] == null)
+        if (boards is! List || !boards.contains(board) || doc['top'] == null) {
           continue;
+        }
         final boot = File(p.join(dir.path, 'runtime', 'boot_memory.S'));
-        if (boot.existsSync() && boot.readAsStringSync().contains('fence.i'))
+        if (boot.existsSync() && boot.readAsStringSync().contains('fence.i')) {
           return true;
+        }
       }
     }
     return false;
@@ -823,8 +833,9 @@ class MemoryModel {
       return 'A largura do endereço passa do XLEN desta base ($xlen bits): sem MMU, '
           'o endereço é calculado em XLEN bits e o resto ficaria inalcançável.';
     }
-    if (bits < needed)
+    if (bits < needed) {
       return 'O mapa de memória precisa de pelo menos $needed bits.';
+    }
     if (bits < xlen && !accessFaults) {
       return 'Com menos de $xlen bits de endereço, o núcleo precisa da extensão '
           'AccessFaults (o acesso fora do mapa tem de gerar falha de acesso).';

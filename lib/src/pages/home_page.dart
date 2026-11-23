@@ -183,8 +183,9 @@ class _HomePageState extends State<HomePage> {
     final interrupts = _model?.doc['interrupts'];
     if (interrupts is! Map) return null;
     if (kind == 'clint') return 'A seção interrupts do molde pede o CLINT.';
-    if (kind == 'plic' && interrupts['plic'] != null)
+    if (kind == 'plic' && interrupts['plic'] != null) {
       return 'A seção interrupts do molde pede o PLIC.';
+    }
     return null;
   }
 
@@ -959,15 +960,17 @@ class _HomePageState extends State<HomePage> {
     for (final k in peripheralKinds) {
       // CLINT e PLIC são únicos: some do menu se já existe.
       final slot = fixedName(k.kind);
-      if (slot != null && _instances.any((i) => fixedName(i.kind) == slot))
+      if (slot != null && _instances.any((i) => fixedName(i.kind) == slot)) {
         continue;
+      }
       final ext = externalOf(k.kind);
       if (ext != null &&
           _instances
                   .where((i) => externalOf(i.kind)?.role == ext.role)
                   .length >=
-              busCount(ext.role, board))
+              busCount(ext.role, board)) {
         continue;
+      }
       // O display se adiciona só como GPIO (7-Seg); o seg_display continua lido de projetos que já o têm.
       if (k.kind == 'seg_display') continue;
       // O controlador da FLASH pertence à memória (FLASH), não a esta lista de periféricos.
@@ -976,12 +979,13 @@ class _HomePageState extends State<HomePage> {
       if (k.kind == 'uart_pins' || k.kind == 'uart_jtag') continue;
       if (k.kind == 'gpio') {
         for (final role in k.roles) {
-          if (boardHas('gpio', role, board))
+          if (boardHas('gpio', role, board)) {
             out.add((
               kind: 'gpio',
               role: role,
               label: 'GPIO · ${roleTitle[role]}',
             ));
+          }
         }
       } else if (boardHas(k.kind, null, board)) {
         out.add((
@@ -1110,8 +1114,9 @@ class _HomePageState extends State<HomePage> {
     PeripheralInstance inst,
     List<({String signal, String pin})> pins,
   ) {
-    if (inst.kind != 'seg_display')
+    if (inst.kind != 'seg_display') {
       return 'Pinos reais da placa (${pins.length})';
+    }
     final digits = groupPins('display', pins).length;
     return 'Pinos reais da placa: $digits displays, ${pins.length} pinos (${digits == 0 ? 0 : pins.length ~/ digits} segmentos cada)';
   }
@@ -1638,8 +1643,9 @@ class _HomePageState extends State<HomePage> {
           onChanged: (v) => setState(() {
             _bootText = v;
             // Só um tamanho válido muda o rascunho; o inválido fica na tela com o erro.
-            if (bootSizeProblem(v) == null)
+            if (bootSizeProblem(v) == null) {
               _mem?.setBootBytes(evalBytes(v.trim())!);
+            }
           }),
         ),
       ),

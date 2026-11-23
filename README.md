@@ -59,3 +59,8 @@ tool/update_sdk_bundle.sh /caminho/Insper-RISC-V
 ```
 
 Não é necessário publicar a branch do SDK em `main` para usar o pacote incluído no aplicativo. O projeto de hardware continua sendo criado a partir dos dados que o app preparou da main; o pacote atualiza somente os arquivos do SDK e drivers, preservando o RTL desse checkout.
+
+Os testes e a revisão do SDK usados nesta entrega estão descritos em
+[docs/software-validation.md](docs/software-validation.md).
+O executável Linux precisa ser distribuído com **toda** a pasta
+`build/linux/x64/release/bundle` (incluindo `lib/` e `data/`).

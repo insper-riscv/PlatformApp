@@ -669,8 +669,9 @@ class _EditorPageState extends State<EditorPage> {
               final base = parseAddress(r['base']!);
               if (_check('name', r['name']!) == null ||
                   base == null ||
-                  _check('size', r['size']!) == null)
+                  _check('size', r['size']!) == null) {
                 return;
+              }
               next[r['name']!] = {'base': base, 'size': r['size']};
             }
             _edit(() => _yaml.replaceBlock('reserved', emitLines(next, 2)));
@@ -791,11 +792,12 @@ class _EditorPageState extends State<EditorPage> {
                 emitLines(peripheralMap(next), 2),
               );
               for (final i in next) {
-                if (fixedName(i.kind) == 'UART')
+                if (fixedName(i.kind) == 'UART') {
                   _yaml.setOrAppendTop(
                     'console',
                     i.kind == 'uart_pins' ? 'pinos' : 'jtag',
                   );
+                }
               }
             });
           },

@@ -264,8 +264,9 @@ class BoardInfo {
         final v = e.value;
         if (e.key == 'video' && v is YamlMap) {
           for (final f in v.entries) {
-            if (f.value is! YamlList && f.value is! YamlMap)
+            if (f.value is! YamlList && f.value is! YamlMap) {
               video['${f.key}'] = '${f.value}';
+            }
           }
           continue;
         }
@@ -294,8 +295,9 @@ class BoardInfo {
             pin: '${s['pin']}',
             confirmed: '${s['confirmed']}',
           ));
-          if (s['direction'] != null)
+          if (s['direction'] != null) {
             directions['${s['name']}'] = '${s['direction']}';
+          }
         }
       }
     }
