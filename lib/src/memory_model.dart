@@ -31,7 +31,12 @@ int? evalBytes(Object? value) {
     if (m.group(1) == '-') sign = -1;
     if (m.group(1) == '+') sign = 1;
     final number = int.parse(m.group(2)!);
-    final unit = switch (m.group(3)) { 'K' => 1024, 'M' => 1 << 20, 'G' => 1 << 30, _ => 1 };
+    final unit = switch (m.group(3)) {
+      'K' => 1024,
+      'M' => 1 << 20,
+      'G' => 1 << 30,
+      _ => 1,
+    };
     total += sign * number * unit;
     sign = 1;
   }
@@ -74,23 +79,34 @@ Map<String, Map<String, dynamic>> peripheralsOf(Map<String, dynamic> doc) {
   if (node is! Map) return {};
   return {
     for (final e in node.entries)
-      if (e.value is Map) '${e.key}': {for (final f in (e.value as Map).entries) '${f.key}': f.value},
+      if (e.value is Map)
+        '${e.key}': {
+          for (final f in (e.value as Map).entries) '${f.key}': f.value,
+        },
   };
 }
 
 /// Os segmentos de memória (`boot`, `instructions` e `data`) como uma lista
 /// de `(nome, base, bytes)`, para conferir sobreposição e largura. Com mais
 /// de um segmento num lado, o nome leva o número (`Memória de Dados 2`).
-List<({String name, int base, int bytes})> segmentsOf(Map<String, dynamic> memory) {
+List<({String name, int base, int bytes})> segmentsOf(
+  Map<String, dynamic> memory,
+) {
   final out = <({String name, int base, int bytes})>[];
   final boot = memory['boot'];
   if (boot is Map) {
-    out.add((name: 'BOOT_MEMORY', base: evalBytes(boot['base']) ?? 0, bytes: evalBytes(boot['size']) ?? 0));
+    out.add((
+      name: 'BOOT_MEMORY',
+      base: evalBytes(boot['base']) ?? 0,
+      bytes: evalBytes(boot['size']) ?? 0,
+    ));
   }
   for (final side in ['instructions', 'data']) {
     final list = memory[side];
     if (list is! List) continue;
-    final title = side == 'instructions' ? 'Memória de Instruções' : 'Memória de Dados';
+    final title = side == 'instructions'
+        ? 'Memória de Instruções'
+        : 'Memória de Dados';
     var i = 0;
     for (final s in list) {
       if (s is! Map) continue;
@@ -112,7 +128,9 @@ int requiredAddressBits(Map<String, dynamic> platform) {
   var memEnd = 0;
   final memory = platform['memory'];
   if (memory is Map) {
-    for (final s in segmentsOf({for (final e in memory.entries) '${e.key}': e.value})) {
+    for (final s in segmentsOf({
+      for (final e in memory.entries) '${e.key}': e.value,
+    })) {
       if (s.base + s.bytes > end) end = s.base + s.bytes;
       if (s.base + s.bytes > memEnd) memEnd = s.base + s.bytes;
     }
@@ -126,7 +144,9 @@ int requiredAddressBits(Map<String, dynamic> platform) {
   }
   // O bit mais significativo separa memórias (metade de baixo) de periféricos
   // (metade de cima): com periféricos, a memória pede um bit a mais.
-  if (peripheralsOf(platform).isNotEmpty && memEnd > 1 && (memEnd - 1).bitLength + 1 > (end <= 1 ? 0 : (end - 1).bitLength)) {
+  if (peripheralsOf(platform).isNotEmpty &&
+      memEnd > 1 &&
+      (memEnd - 1).bitLength + 1 > (end <= 1 ? 0 : (end - 1).bitLength)) {
     end = 1 << (memEnd - 1).bitLength + 1;
   }
   final bits = end <= 1 ? minAddressBits : (end - 1).bitLength;
@@ -174,7 +194,15 @@ class SegmentDraft {
 
   final Map<String, dynamic> extra;
 
-  static const _known = {'type', 'base', 'size', 'on_bus', 'latency', 'sector_bytes', 'cache'};
+  static const _known = {
+    'type',
+    'base',
+    'size',
+    'on_bus',
+    'latency',
+    'sector_bytes',
+    'cache',
+  };
 
   factory SegmentDraft.fromMap(Map<dynamic, dynamic> m) {
     final type = '${m['type'] ?? 'onchip'}';
@@ -189,34 +217,49 @@ class SegmentDraft {
       onBus: onBusRaw is bool ? onBusRaw : type != 'onchip',
       base: evalBytes(m['base']),
       size: '${m['size'] ?? ''}',
-      latencyFirst: latency is Map && latency['first'] is int ? latency['first'] as int : null,
-      latencyNext: latency is Map && latency['next'] is int ? latency['next'] as int : null,
+      latencyFirst: latency is Map && latency['first'] is int
+          ? latency['first'] as int
+          : null,
+      latencyNext: latency is Map && latency['next'] is int
+          ? latency['next'] as int
+          : null,
       sectorBytes: sector is int ? sector : null,
-      cacheBits: cache is Map ? (cacheBits is int ? cacheBits : MemoryModel.defaultCacheBits) : null,
-      extra: {for (final e in m.entries) if (!_known.contains('${e.key}')) '${e.key}': _deep(e.value)},
+      cacheBits: cache is Map
+          ? (cacheBits is int ? cacheBits : MemoryModel.defaultCacheBits)
+          : null,
+      extra: {
+        for (final e in m.entries)
+          if (!_known.contains('${e.key}')) '${e.key}': _deep(e.value),
+      },
     );
   }
 
   SegmentDraft copy() => SegmentDraft(
-        type: type, onBus: onBus, base: base, size: size,
-        latencyFirst: latencyFirst, latencyNext: latencyNext,
-        sectorBytes: sectorBytes, cacheBits: cacheBits, extra: {...extra},
-      );
+    type: type,
+    onBus: onBus,
+    base: base,
+    size: size,
+    latencyFirst: latencyFirst,
+    latencyNext: latencyNext,
+    sectorBytes: sectorBytes,
+    cacheBits: cacheBits,
+    extra: {...extra},
+  );
 
   /// O segmento como o `platform.yaml` o escreve: `type`, `base`, `size`,
   /// `on_bus` (sempre, nos dois lados), e `latency` e `sector_bytes` só na
   /// emulada, e `cache` só se há cache.
   Map<String, dynamic> toMap() => {
-        'type': type,
-        'base': base,
-        'size': size,
-        'on_bus': onBus,
-        if (type == 'emulated' && (latencyFirst != null || latencyNext != null))
-          'latency': {'first': latencyFirst ?? 1, 'next': latencyNext ?? 1},
-        if (type == 'emulated' && sectorBytes != null) 'sector_bytes': sectorBytes,
-        if (cacheBits != null) 'cache': {'size_bits': cacheBits},
-        ...extra,
-      };
+    'type': type,
+    'base': base,
+    'size': size,
+    'on_bus': onBus,
+    if (type == 'emulated' && (latencyFirst != null || latencyNext != null))
+      'latency': {'first': latencyFirst ?? 1, 'next': latencyNext ?? 1},
+    if (type == 'emulated' && sectorBytes != null) 'sector_bytes': sectorBytes,
+    if (cacheBits != null) 'cache': {'size_bits': cacheBits},
+    ...extra,
+  };
 }
 
 /// O bloco `memory` em edição: a memória de inicialização e os segmentos de
@@ -238,7 +281,12 @@ class MemoryDraft {
   factory MemoryDraft.fromMemory(Map<String, dynamic> memory) {
     List<SegmentDraft> side(String key) {
       final list = memory[key];
-      return list is List ? [for (final s in list) if (s is Map) SegmentDraft.fromMap(s)] : [];
+      return list is List
+          ? [
+              for (final s in list)
+                if (s is Map) SegmentDraft.fromMap(s),
+            ]
+          : [];
     }
 
     final boot = memory['boot'];
@@ -251,14 +299,16 @@ class MemoryDraft {
   }
 
   factory MemoryDraft.fromDoc(Map<String, dynamic> doc) =>
-      MemoryDraft.fromMemory(doc['memory'] is Map ? _deepMap(doc['memory'] as Map) : {});
+      MemoryDraft.fromMemory(
+        doc['memory'] is Map ? _deepMap(doc['memory'] as Map) : {},
+      );
 
   MemoryDraft copy() => MemoryDraft(
-        bootBase: bootBase,
-        bootBytes: bootBytes,
-        instructions: [for (final s in instructions) s.copy()],
-        data: [for (final s in data) s.copy()],
-      );
+    bootBase: bootBase,
+    bootBytes: bootBytes,
+    instructions: [for (final s in instructions) s.copy()],
+    data: [for (final s in data) s.copy()],
+  );
 
   /// Muda o tamanho da memória de inicialização. O primeiro segmento de
   /// instruções, que começa logo depois dela, acompanha.
@@ -272,10 +322,10 @@ class MemoryDraft {
 
   /// O bloco `memory` como mapa para o `platform.yaml`.
   Map<String, dynamic> toMemory() => {
-        'boot': {'base': bootBase, 'size': sizeText(bootBytes)},
-        'instructions': [for (final s in instructions) s.toMap()],
-        'data': [for (final s in data) s.toMap()],
-      };
+    'boot': {'base': bootBase, 'size': sizeText(bootBytes)},
+    'instructions': [for (final s in instructions) s.toMap()],
+    'data': [for (final s in data) s.toMap()],
+  };
 
   /// Um endereço livre, alinhado a [alignTo], logo depois de todos os
   /// segmentos de memória, para um segmento novo.
@@ -320,15 +370,24 @@ bool _powerOfTwo(int v) => v > 0 && (v & (v - 1)) == 0;
 /// O primeiro problema de um segmento, ou null: tamanho, endereço, tipo,
 /// `on_bus` exigido pelos tipos que não são `onchip`, cache que só existe
 /// sobre memória no barramento e `size_bits` potência de 2 de ao menos 256.
-String? segmentProblem(SegmentDraft s, String label, {bool instructions = true}) {
-  if (!segmentTypes.contains(s.type)) return '$label: tipo "${s.type}" desconhecido.';
-  if (s.type == 'flash' && !instructions) return '$label: a FLASH só existe na memória de instruções.';
+String? segmentProblem(
+  SegmentDraft s,
+  String label, {
+  bool instructions = true,
+}) {
+  if (!segmentTypes.contains(s.type))
+    return '$label: tipo "${s.type}" desconhecido.';
+  if (s.type == 'flash' && !instructions)
+    return '$label: a FLASH só existe na memória de instruções.';
   final bytes = evalBytes(s.size);
-  if (bytes == null || bytes <= 0) return '$label: tamanho inválido ("${s.size}").';
+  if (bytes == null || bytes <= 0)
+    return '$label: tamanho inválido ("${s.size}").';
   if (s.base == null) return '$label: endereço inválido.';
-  if (s.type != 'onchip' && !s.onBus) return '$label: memória ${s.type} só existe no barramento (externa).';
+  if (s.type != 'onchip' && !s.onBus)
+    return '$label: memória ${s.type} só existe no barramento (externa).';
   if (s.cacheBits != null) {
-    if (!s.onBus) return '$label: a cache só existe sobre memória externa (no barramento).';
+    if (!s.onBus)
+      return '$label: a cache só existe sobre memória externa (no barramento).';
     if (!_powerOfTwo(s.cacheBits!) || s.cacheBits! < 256) {
       return '$label: o tamanho da cache precisa ser potência de 2 de pelo menos 256 bits.';
     }
@@ -347,7 +406,14 @@ String? segmentProblem(SegmentDraft s, String label, {bool instructions = true})
 /// O mapa depois de uma mudança: o bloco `memory`, o ponto de entrada, o
 /// mínimo de bits de endereço e o problema encontrado (null se está certo).
 class MemoryPlan {
-  MemoryPlan(this.memory, this.entry, this.neededBits, this.error, this.flash, [this.reserved]);
+  MemoryPlan(
+    this.memory,
+    this.entry,
+    this.neededBits,
+    this.error,
+    this.flash, [
+    this.reserved,
+  ]);
 
   final Map<String, dynamic> memory;
   final int? entry;
@@ -365,24 +431,31 @@ class MemoryPlan {
 }
 
 Map<String, dynamic> _deepMap(Map<dynamic, dynamic> m) => {
-      for (final e in m.entries) '${e.key}': _deep(e.value),
-    };
+  for (final e in m.entries) '${e.key}': _deep(e.value),
+};
 
 Object? _deep(Object? v) => switch (v) {
-      Map() => _deepMap(v),
-      List() => [for (final x in v) _deep(x)],
-      _ => v,
-    };
+  Map() => _deepMap(v),
+  List() => [for (final x in v) _deep(x)],
+  _ => v,
+};
 
 /// Confere o bloco [memory] (o do [platform] se não for dado): cada segmento,
 /// a sobreposição entre eles e quantos bits de endereço o mapa pede. Se o
 /// primeiro segmento de instruções mudou de lugar em relação ao [platform], o
 /// ponto de entrada que apontava para ele e os bancos da FLASH o acompanham.
-MemoryPlan planMemory(Map<String, dynamic> platform, {Map<String, dynamic>? memory}) {
-  final original = platform['memory'] is Map ? _deepMap(platform['memory'] as Map) : <String, dynamic>{};
+MemoryPlan planMemory(
+  Map<String, dynamic> platform, {
+  Map<String, dynamic>? memory,
+}) {
+  final original = platform['memory'] is Map
+      ? _deepMap(platform['memory'] as Map)
+      : <String, dynamic>{};
   final next = memory ?? original;
   final flashRaw = platform['flash'];
-  final Map<String, dynamic>? flash = flashRaw is Map ? _deepMap(flashRaw) : null;
+  final Map<String, dynamic>? flash = flashRaw is Map
+      ? _deepMap(flashRaw)
+      : null;
   final bootEntry = (platform['boot'] as Map?)?['entry'];
   int? entry = bootEntry is int ? bootEntry : null;
   String? error;
@@ -407,8 +480,10 @@ MemoryPlan planMemory(Map<String, dynamic> platform, {Map<String, dynamic>? memo
     }
   }
   error ??= bootSizeProblem(sizeText(draft.bootBytes));
-  if (draft.instructions.isEmpty) error ??= 'A Memória de Instruções precisa de pelo menos um segmento.';
-  if (draft.data.isEmpty) error ??= 'A Memória de Dados precisa de pelo menos um segmento.';
+  if (draft.instructions.isEmpty)
+    error ??= 'A Memória de Instruções precisa de pelo menos um segmento.';
+  if (draft.data.isEmpty)
+    error ??= 'A Memória de Dados precisa de pelo menos um segmento.';
 
   // O primeiro segmento de instruções mudou de lugar ou de tamanho: a entrada
   // o segue e os bancos da FLASH são refeitos dentro dele.
@@ -419,7 +494,13 @@ MemoryPlan planMemory(Map<String, dynamic> platform, {Map<String, dynamic>? memo
     final b = evalBytes(s['base']);
     final z = evalBytes(s['size']);
     final sector = s['sector_bytes'];
-    return b == null || z == null ? null : (base: b, size: z, sector: sector is int && sector > 0 ? sector : 4096);
+    return b == null || z == null
+        ? null
+        : (
+            base: b,
+            size: z,
+            sector: sector is int && sector > 0 ? sector : 4096,
+          );
   }
 
   final oldIns = firstIns(original);
@@ -427,12 +508,16 @@ MemoryPlan planMemory(Map<String, dynamic> platform, {Map<String, dynamic>? memo
   if (oldIns != null && newIns != null) {
     if (entry == oldIns.base && newIns.base != oldIns.base) entry = newIns.base;
     final banks = flash?['banks'];
-    if (banks is List && (newIns.base != oldIns.base || newIns.size != oldIns.size)) {
+    if (banks is List &&
+        (newIns.base != oldIns.base || newIns.size != oldIns.size)) {
       if (newIns.base % 4096 != 0) {
-        error ??= 'A FLASH tem bancos alinhados ao setor de 4 KiB: o endereço da memória de '
+        error ??=
+            'A FLASH tem bancos alinhados ao setor de 4 KiB: o endereço da memória de '
             'instruções precisa ser múltiplo de 4K.';
       }
-      if (newIns.size != oldIns.size && banks.length == 2 && banks.every((b) => b is Map<String, dynamic>)) {
+      if (newIns.size != oldIns.size &&
+          banks.length == 2 &&
+          banks.every((b) => b is Map<String, dynamic>)) {
         // O tamanho mudou: dois bancos lado a lado, em setores inteiros, o A com a metade maior.
         final sectors = newIns.size ~/ newIns.sector;
         final first = (sectors + 1) ~/ 2 * newIns.sector;
@@ -440,14 +525,19 @@ MemoryPlan planMemory(Map<String, dynamic> platform, {Map<String, dynamic>? memo
         final b = banks[1] as Map<String, dynamic>;
         flash!['banks'] = [
           {...a, 'base': newIns.base, 'size': sizeText(first)},
-          {...b, 'base': newIns.base + first, 'size': sizeText(newIns.size - first)},
+          {
+            ...b,
+            'base': newIns.base + first,
+            'size': sizeText(newIns.size - first),
+          },
         ];
       } else {
         // Só o endereço mudou: os bancos andam juntos, com os tamanhos do molde.
         final delta = newIns.base - oldIns.base;
         flash!['banks'] = [
           for (final b in banks)
-            if (b is Map<String, dynamic>) {...b, 'base': (evalBytes(b['base']) ?? 0) + delta},
+            if (b is Map<String, dynamic>)
+              {...b, 'base': (evalBytes(b['base']) ?? 0) + delta},
         ];
       }
     }
@@ -468,15 +558,23 @@ MemoryPlan planMemory(Map<String, dynamic> platform, {Map<String, dynamic>? memo
 
   final oldData = dataSpan(original);
   final newData = dataSpan(next);
-  if (reservedRaw is Map && oldData != null && newData != null && oldData.end != newData.end) {
+  if (reservedRaw is Map &&
+      oldData != null &&
+      newData != null &&
+      oldData.end != newData.end) {
     reserved = _deepMap(reservedRaw);
     for (final e in reserved.entries) {
       final item = e.value;
       final base = item is Map ? evalBytes(item['base']) : null;
-      if (item is! Map || base == null || base < oldData.base || base >= oldData.end) continue;
+      if (item is! Map ||
+          base == null ||
+          base < oldData.base ||
+          base >= oldData.end)
+        continue;
       final moved = newData.end - (oldData.end - base);
       if (moved < newData.base) {
-        error ??= 'A Memória de Dados é pequena demais para as palavras reservadas do host (${e.key}).';
+        error ??=
+            'A Memória de Dados é pequena demais para as palavras reservadas do host (${e.key}).';
         break;
       }
       (item as Map<String, dynamic>)['base'] = moved;
@@ -484,11 +582,13 @@ MemoryPlan planMemory(Map<String, dynamic> platform, {Map<String, dynamic>? memo
   }
 
   // Sobreposição: ordena pela base e compara cada fim com a base seguinte.
-  final sorted = [...segmentsOf(next)]..sort((a, b) => a.base.compareTo(b.base));
+  final sorted = [...segmentsOf(next)]
+    ..sort((a, b) => a.base.compareTo(b.base));
   for (var i = 0; i + 1 < sorted.length; i++) {
     final end = sorted[i].base + sorted[i].bytes;
     if (end > sorted[i + 1].base) {
-      error ??= '${sorted[i].name} (até 0x${end.toRadixString(16).toUpperCase()}) '
+      error ??=
+          '${sorted[i].name} (até 0x${end.toRadixString(16).toUpperCase()}) '
           'passa do início de ${sorted[i + 1].name} (0x${sorted[i + 1].base.toRadixString(16).toUpperCase()}). '
           'Reduza uma das memórias.';
     }
@@ -505,10 +605,14 @@ List<String> flashLines(Map<String, dynamic> flash) {
     if (e.key == 'banks' && e.value is List) {
       lines.add('  banks:');
       for (final b in e.value as List) {
-        lines.add('    - {${[for (final f in (b as Map<String, dynamic>).entries) '${f.key}: ${_flow(f.key, f.value)}'].join(', ')}}');
+        lines.add(
+          '    - {${[for (final f in (b as Map<String, dynamic>).entries) '${f.key}: ${_flow(f.key, f.value)}'].join(', ')}}',
+        );
       }
     } else if (e.value is Map || e.value is List) {
-      throw StateError('flash.${e.key} tem uma forma que o app não sabe reescrever');
+      throw StateError(
+        'flash.${e.key} tem uma forma que o app não sabe reescrever',
+      );
     } else {
       lines.add('  ${e.key}: ${_flow(e.key, e.value)}');
     }
@@ -517,7 +621,9 @@ List<String> flashLines(Map<String, dynamic> flash) {
 }
 
 String _flow(String key, Object? v) =>
-    v is int && {'base', 'entry'}.contains(key) ? '0x${v.toRadixString(16).toUpperCase().padLeft(8, '0')}' : '$v';
+    v is int && {'base', 'entry'}.contains(key)
+    ? '0x${v.toRadixString(16).toUpperCase().padLeft(8, '0')}'
+    : '$v';
 
 /// Grava no [yaml] o que o [plan] mudou: o bloco `memory`, os bancos da
 /// FLASH e o ponto de entrada (só se mudou em relação a [doc]).
@@ -532,7 +638,10 @@ void applyPlan(YamlText yaml, Map<String, dynamic> doc, MemoryPlan plan) {
   }
   final oldEntry = (doc['boot'] as Map?)?['entry'];
   if (plan.entry != null && plan.entry != oldEntry) {
-    yaml.setNestedScalar('entry', '0x${plan.entry!.toRadixString(16).toUpperCase().padLeft(8, '0')}');
+    yaml.setNestedScalar(
+      'entry',
+      '0x${plan.entry!.toRadixString(16).toUpperCase().padLeft(8, '0')}',
+    );
   }
 }
 
@@ -590,16 +699,22 @@ class MemoryModel {
   final bool needsZifencei;
 
   /// O bloco `core` do molde: `type`, `base` e `extensions`.
-  Map<String, dynamic> get core => doc['core'] is Map ? _deepMap(doc['core'] as Map) : {};
+  Map<String, dynamic> get core =>
+      doc['core'] is Map ? _deepMap(doc['core'] as Map) : {};
 
   /// Valor de cache usado ao ligar uma cache que o molde tem desligada.
   static const defaultCacheBits = 4096;
 
-  static MemoryModel fromPlatform(Map<String, dynamic> doc, {bool needsZifencei = false}) {
+  static MemoryModel fromPlatform(
+    Map<String, dynamic> doc, {
+    bool needsZifencei = false,
+  }) {
     final memory = doc['memory'] is Map ? doc['memory'] as Map : const {};
     Map? seg(String side) {
       final list = memory[side];
-      return list is List && list.isNotEmpty && list.first is Map ? list.first as Map : null;
+      return list is List && list.isNotEmpty && list.first is Map
+          ? list.first as Map
+          : null;
     }
 
     final ins = seg('instructions');
@@ -629,6 +744,14 @@ class MemoryModel {
   /// placa e tem `top`, como o `new-project` escolhe. Null se não há
   /// exatamente uma.
   static MemoryModel? forBoard(String repo, String board) {
+    // Match the SDK's pinned Tools: prefer the board's complete peripheral map.
+    final canonical = File(
+      p.join(repo, 'src', 'periph-examples', board, 'platform.yaml'),
+    );
+    if (canonical.existsSync()) {
+      final doc = YamlText(canonical.readAsStringSync()).parse();
+      if (isNewFormat(doc)) return fromPlatform(doc);
+    }
     final found = <MemoryModel>[];
     final src = Directory(p.join(repo, 'src'));
     if (!src.existsSync()) return null;
@@ -641,9 +764,13 @@ class MemoryModel {
         if (text.contains('created by `riscv-tools new-project`')) continue;
         final doc = YamlText(text).parse();
         final boards = doc['boards'];
-        if (boards is List && boards.contains(board) && doc['top'] != null && isNewFormat(doc)) {
+        if (boards is List &&
+            boards.contains(board) &&
+            doc['top'] != null &&
+            isNewFormat(doc)) {
           final boot = File(p.join(dir.path, 'runtime', 'boot_memory.S'));
-          final needs = boot.existsSync() && boot.readAsStringSync().contains('fence.i');
+          final needs =
+              boot.existsSync() && boot.readAsStringSync().contains('fence.i');
           found.add(fromPlatform(doc, needsZifencei: needs));
         }
       }
@@ -666,9 +793,11 @@ class MemoryModel {
         if (text.contains('created by `riscv-tools new-project`')) continue;
         final doc = YamlText(text).parse();
         final boards = doc['boards'];
-        if (boards is! List || !boards.contains(board) || doc['top'] == null) continue;
+        if (boards is! List || !boards.contains(board) || doc['top'] == null)
+          continue;
         final boot = File(p.join(dir.path, 'runtime', 'boot_memory.S'));
-        if (boot.existsSync() && boot.readAsStringSync().contains('fence.i')) return true;
+        if (boot.existsSync() && boot.readAsStringSync().contains('fence.i'))
+          return true;
       }
     }
     return false;
@@ -694,7 +823,8 @@ class MemoryModel {
       return 'A largura do endereço passa do XLEN desta base ($xlen bits): sem MMU, '
           'o endereço é calculado em XLEN bits e o resto ficaria inalcançável.';
     }
-    if (bits < needed) return 'O mapa de memória precisa de pelo menos $needed bits.';
+    if (bits < needed)
+      return 'O mapa de memória precisa de pelo menos $needed bits.';
     if (bits < xlen && !accessFaults) {
       return 'Com menos de $xlen bits de endereço, o núcleo precisa da extensão '
           'AccessFaults (o acesso fora do mapa tem de gerar falha de acesso).';
@@ -716,32 +846,39 @@ Map<String, dynamic> readPlatform(String path) {
 
 /// O `platform.yaml` está no formato do Tools novo: `core` e `memory.boot`
 /// (o antigo tinha `profile` e `regions`).
-bool isNewFormat(Map<String, dynamic> doc) => doc['core'] is Map && doc['memory'] is Map && (doc['memory'] as Map)['boot'] is Map;
+bool isNewFormat(Map<String, dynamic> doc) =>
+    doc['core'] is Map &&
+    doc['memory'] is Map &&
+    (doc['memory'] as Map)['boot'] is Map;
 
 /// O molde padrão, no formato novo, para quando a placa ainda não tem
 /// molde no repositório: o do modelo de simulação (`src/simulation/template`),
 /// com a memória de inicialização de 4K, 28K de instruções e 32K de dados
 /// dentro do chip, núcleo RV32I e nenhum periférico.
 Map<String, dynamic> defaultPlatformDoc() => {
-      'core': {'type': 32, 'base': 'I', 'extensions': <String>[]},
-      'memory': {
-        'boot': {'base': 0, 'size': '4K'},
-        'instructions': [
-          {'type': 'onchip', 'base': 0x1000, 'size': '28K'},
-        ],
-        'data': [
-          {'type': 'onchip', 'base': 0x8000, 'size': '32K'},
-        ],
-      },
-      'boot': {'entry': 0x1000},
-    };
+  'core': {'type': 32, 'base': 'I', 'extensions': <String>[]},
+  'memory': {
+    'boot': {'base': 0, 'size': '4K'},
+    'instructions': [
+      {'type': 'onchip', 'base': 0x1000, 'size': '28K'},
+    ],
+    'data': [
+      {'type': 'onchip', 'base': 0x8000, 'size': '32K'},
+    ],
+  },
+  'boot': {'entry': 0x1000},
+};
 
 /// A menor largura de endereço com o bit mais significativo separando o
 /// mundo das memórias (metade de baixo) do dos periféricos (metade de cima),
 /// e as bases dos periféricos [windows] empacotadas na metade de cima, da
 /// maior janela para a menor (cada janela é potência de 2, então fica alinhada).
-({int bits, List<int> bases}) compactAddressMap(int memoryEnd, List<int> windows) {
-  final order = [for (var i = 0; i < windows.length; i++) i]..sort((a, b) => windows[b].compareTo(windows[a]));
+({int bits, List<int> bases}) compactAddressMap(
+  int memoryEnd,
+  List<int> windows,
+) {
+  final order = [for (var i = 0; i < windows.length; i++) i]
+    ..sort((a, b) => windows[b].compareTo(windows[a]));
   final total = windows.fold<int>(0, (a, w) => a + w);
   var half = 1 << (minAddressBits - 1);
   while (half < memoryEnd || half < total) {
