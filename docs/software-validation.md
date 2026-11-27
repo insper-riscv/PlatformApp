@@ -1,3 +1,30 @@
+# Main integration validation — 27 November 2026
+
+The bundled SDK was refreshed from reviewed Insper-RISC-V commit
+`40f66b67008910d6ffa3c1069e20dccaae9c6b76` on
+`fix/de0-cv-sdk-loading-20261126`, including VSCode extension 0.10.2, current
+Tools/Core integration, and the example project configuration ownership fix.
+The hardware editor remained based on PlatformApp main `2796f2e`.
+
+- Flutter analysis reported no issues and all 150 tests passed.
+- A fresh Linux release build passed in the current tooling container.
+- Every archived SDK file hash was verified against its manifest.
+- The SDK passed 118 unit tests. A separate clean processor main checkout
+  (`2e98cb7e`) passed C/Rust hardware project export, two GPIO instances,
+  cross-compilation, relocation/rebuild and generated GPIO child-example builds.
+- Twenty generated C/Rust example setups across RV32I and RV32IM/IRQ passed
+  repeated parent driver refresh without losing editor or Cargo configuration.
+- Separate SDK DE0-CV examples passed physical C full programming with SOF cache
+  reuse, Rust fast update, timer checks and non-driving GPIO register checks.
+  These tests did not program Flutter-generated hardware or establish motor
+  movement; motor activation remained disabled pending wiring identification.
+
+All local test containers were limited to 8 GiB RAM, no extra swap, and two CPUs.
+The extension, Tools, Peripherals and SDK were published in review branches;
+no main merge was performed. See Insper-RISC-V #182 for current integration CI.
+
+---
+
 # C/Rust integration validation — 23 November 2026
 
 The application reused the existing hardware editor and added a language choice
