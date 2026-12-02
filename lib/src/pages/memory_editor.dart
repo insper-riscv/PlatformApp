@@ -129,7 +129,13 @@ class MemoryLayoutEditor extends StatelessWidget {
           },
           onChanged: changed,
         ),
-      Align(
+      // O Tools aceita um segmento por lado: só se oferece o que falta.
+      if (list.length > 1)
+        Text(
+          'O Tools aceita um segmento por lado: remova os que sobram.',
+          style: TextStyle(color: theme.colorScheme.error),
+        ),
+      if (list.isEmpty) Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           onPressed: () {

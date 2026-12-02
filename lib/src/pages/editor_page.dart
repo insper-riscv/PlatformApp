@@ -121,7 +121,9 @@ class _EditorPageState extends State<EditorPage> {
     try {
       await File(_project.platformFile).writeAsString(_yaml.text);
     } on FileSystemException catch (e) {
-      setState(() => _log = 'Não foi possível salvar: ${e.message} (${e.path})');
+      setState(
+        () => _log = 'Não foi possível salvar: ${e.message} (${e.path})',
+      );
       return false;
     }
     setState(() {
@@ -129,6 +131,35 @@ class _EditorPageState extends State<EditorPage> {
       _log = 'Salvo em ${_project.platformFile}';
     });
     return true;
+  }
+
+  /// Pergunta antes de sair com alterações não salvas.
+  Future<void> _confirmDiscard() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Descartar alterações?'),
+        content: const Text(
+          'O platform.yaml tem alterações que não foram salvas.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Continuar editando'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Descartar'),
+          ),
+        ],
+      ),
+    );
+    if (discard != true || !mounted) return;
+    setState(() => _dirty = false);
+    // O PopScope só libera a saída no quadro seguinte.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.pop(context);
+    });
   }
 
   // ---- Tools ------------------------------------------------------------
@@ -341,45 +372,51 @@ class _EditorPageState extends State<EditorPage> {
       );
     }
     final doc = _yaml.parse();
-    return DefaultTabController(
-      length: 9,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text('${_project.name}${_dirty ? ' •' : ''}'),
-          actions: [
-            TextButton.icon(
-              onPressed: _dirty ? _save : null,
-              icon: const Icon(Icons.save),
-              label: const Text('Salvar'),
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop) await _confirmDiscard();
+      },
+      child: DefaultTabController(
+        length: 9,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text('${_project.name}${_dirty ? ' •' : ''}'),
+            actions: [
+              TextButton.icon(
+                onPressed: _dirty ? _save : null,
+                icon: const Icon(Icons.save),
+                label: const Text('Salvar'),
+              ),
+            ],
+            bottom: const TabBar(
+              isScrollable: true,
+              tabs: [
+                Tab(text: 'Placa'),
+                Tab(text: 'Núcleo'),
+                Tab(text: 'Memória'),
+                Tab(text: 'Periféricos'),
+                Tab(text: 'Diagrama'),
+                Tab(text: 'Relógios'),
+                Tab(text: 'Simulação'),
+                Tab(text: 'Software'),
+                Tab(text: 'Gerar'),
+              ],
             ),
-          ],
-          bottom: const TabBar(
-            isScrollable: true,
-            tabs: [
-              Tab(text: 'Placa'),
-              Tab(text: 'Núcleo'),
-              Tab(text: 'Memória'),
-              Tab(text: 'Periféricos'),
-              Tab(text: 'Diagrama'),
-              Tab(text: 'Relógios'),
-              Tab(text: 'Simulação'),
-              Tab(text: 'Software'),
-              Tab(text: 'Gerar'),
+          ),
+          body: TabBarView(
+            children: [
+              _boardTab(),
+              _coreTab(),
+              _memoryTab(doc),
+              _peripheralsTab(doc),
+              _diagramTab(doc),
+              _clocksTab(),
+              _simTab(),
+              _softwareTab(),
+              _generateTab(),
             ],
           ),
-        ),
-        body: TabBarView(
-          children: [
-            _boardTab(),
-            _coreTab(),
-            _memoryTab(doc),
-            _peripheralsTab(doc),
-            _diagramTab(doc),
-            _clocksTab(),
-            _simTab(),
-            _softwareTab(),
-            _generateTab(),
-          ],
         ),
       ),
     );
@@ -816,8 +853,14 @@ class _EditorPageState extends State<EditorPage> {
                   groups: groups,
                   extra: parseExtraText(r['extra'] ?? ''),
                   // Sem coluna na tabela: seguem os da instância de mesmo nome.
-                  tx: instances.where((i) => i.name == r['name']!.trim()).firstOrNull?.tx,
-                  rx: instances.where((i) => i.name == r['name']!.trim()).firstOrNull?.rx,
+                  tx: instances
+                      .where((i) => i.name == r['name']!.trim())
+                      .firstOrNull
+                      ?.tx,
+                  rx: instances
+                      .where((i) => i.name == r['name']!.trim())
+                      .firstOrNull
+                      ?.rx,
                 ),
               );
             }
