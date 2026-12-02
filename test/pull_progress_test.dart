@@ -95,7 +95,10 @@ void main() {
 
   test('uma imagem pequena baixada de verdade pela API do Docker', () async {
     final has = await Process.run('docker', ['version', '--format', '{{.Server.Version}}']).then((r) => r.exitCode == 0).catchError((_) => false);
-    if (!has) return;
+    if (!has) {
+      markTestSkipped('sem Docker');
+      return;
+    }
     await Process.run('docker', ['rmi', 'hello-world:latest']);
     final seen = <double?>[];
     final r = await ToolsImageInfo.pull(image: 'hello-world:latest', onProgress: (p) => seen.add(p.fraction));

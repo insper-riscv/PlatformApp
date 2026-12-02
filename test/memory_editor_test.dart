@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,20 +5,20 @@ import 'package:platform_app/src/memory_model.dart';
 import 'package:platform_app/src/pages/memory_editor.dart';
 import 'package:platform_app/src/tools.dart';
 
-String get _repo => '${Platform.environment['HOME']}/.insper-cache/Insper-RISC-V';
+String get _repo => 'test/fixtures/base';
 
 void main() {
   group('os tipos de memória dependem da placa e do lado', () {
     test('a DE0-CV só tem SDRAM: sem FLASH de chip nem SRAM', () {
       final board = BoardInfo.read(_repo, 'de0-cv');
-      if (board == null) return;
+      if (board == null) fail('falta um dado em test/fixtures');
       expect(allowedTypes(board, instructions: true), ['onchip', 'emulated', 'sdram']);
       expect(allowedTypes(board, instructions: false), ['onchip', 'emulated', 'sdram']);
     });
 
     test('a DE2-115 tem SDRAM, SRAM e NOR: FLASH só nas instruções', () {
       final board = BoardInfo.read(_repo, 'de2-115');
-      if (board == null) return;
+      if (board == null) fail('falta um dado em test/fixtures');
       expect(allowedTypes(board, instructions: true), ['onchip', 'emulated', 'flash', 'sdram', 'sram']);
       expect(allowedTypes(board, instructions: false), ['onchip', 'emulated', 'sdram', 'sram']);
     });
@@ -27,7 +26,7 @@ void main() {
     test('a FLASH serial e a FLASH interna do FPGA contam como FLASH', () {
       final nano = BoardInfo.read(_repo, 'de0-nano');
       final lite = BoardInfo.read(_repo, 'de10-lite');
-      if (nano == null || lite == null) return;
+      if (nano == null || lite == null) fail('falta um dado em test/fixtures');
       expect(allowedTypes(nano, instructions: true), contains('flash'));
       expect(allowedTypes(lite, instructions: true), contains('flash'));
       expect(allowedTypes(lite, instructions: false), isNot(contains('flash')));
@@ -35,7 +34,7 @@ void main() {
 
     test('uma placa sem memórias no catálogo só tem blocos do FPGA e a emulada', () {
       final soc = BoardInfo.read(_repo, 'de10-nano');
-      if (soc == null) return;
+      if (soc == null) fail('falta um dado em test/fixtures');
       expect(allowedTypes(soc, instructions: true), ['onchip', 'emulated']);
       expect(allowedTypes(soc, instructions: false), ['onchip', 'emulated']);
     });

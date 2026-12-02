@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:platform_app/src/tools.dart';
@@ -22,20 +21,20 @@ void main() {
   });
 
   test('a DE0-CV real do cache', () {
-    final repo = '${Platform.environment['HOME']}/.insper-cache/Insper-RISC-V';
+    final repo = 'test/fixtures/base';
     final info = BoardInfo.read(repo, 'de0-cv');
-    if (info == null) return;
+    if (info == null) fail('falta um dado em test/fixtures');
     expect(describeIo(info.io), startsWith('10 LEDs, 10 chaves, 4 botões, 6 displays de 7 segmentos'));
   });
 }
 
 void memoriesTests() {
   test('as memórias de cada placa vêm do board.yaml', () {
-    final repo = '${Platform.environment['HOME']}/.insper-cache/Insper-RISC-V';
+    final repo = 'test/fixtures/base';
     final de0 = BoardInfo.read(repo, 'de0-cv');
     final de2 = BoardInfo.read(repo, 'de2-115');
     final nano = BoardInfo.read(repo, 'de0-nano');
-    if (de0 == null || de2 == null || nano == null) return;
+    if (de0 == null || de2 == null || nano == null) fail('falta um dado em test/fixtures');
     expect(de0.memories, {'sdram'});
     expect(de2.memories, {'sdram', 'sram', 'nor'});
     expect(nano.memories, {'sdram', 'serial_flash'});

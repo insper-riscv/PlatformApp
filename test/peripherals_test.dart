@@ -6,7 +6,7 @@ import 'package:platform_app/src/peripherals.dart';
 import 'package:platform_app/src/tools.dart';
 import 'package:platform_app/src/yaml_text.dart';
 
-String get _repo => '${Platform.environment['HOME']}/.insper-cache/Insper-RISC-V';
+String get _repo => 'test/fixtures/base';
 
 BoardInfo? get _de0cv => BoardInfo.read(_repo, 'de0-cv');
 
@@ -197,7 +197,7 @@ void main() {
   group('tamanho do bloco', () {
     test('gpio leva 64 bytes por grupo e seg_display uma palavra por grupo', () {
       final board = _de0cv;
-      if (board == null) return;
+      if (board == null) fail('falta um dado em test/fixtures');
       expect(sizeFor(_inst('L', 'gpio', 0, '0', role: 'leds', groups: 'all'), board), '64');
       expect(sizeFor(_inst('L', 'gpio', 0, '0', role: 'leds', groups: 'solo'), board), '640');
       expect(sizeFor(_inst('K', 'gpio', 0, '0', role: 'keys', groups: 'pairs'), board), '128');
@@ -210,7 +210,7 @@ void main() {
 
   test('pinos reais da DE0-CV, por papel', () {
     final board = _de0cv;
-    if (board == null) return;
+    if (board == null) fail('falta um dado em test/fixtures');
     final sw = pinsOf(_inst('S', 'gpio', 0, '64', role: 'switches'), board);
     expect(sw.length, 10);
     expect(sw.last, (signal: 'SW[0]', pin: 'U13'));
@@ -226,7 +226,7 @@ void main() {
 
   test('o PS/2 da DE0-CV: teclado e mouse têm dois pinos cada', () {
     final board = _de0cv;
-    if (board == null) return;
+    if (board == null) fail('falta um dado em test/fixtures');
     expect(pinsOf(_inst('K', 'ps2_keyboard', 0, '16'), board).map((e) => e.signal), ['PS2_CLK', 'PS2_DAT']);
     expect(pinsOf(_inst('M', 'ps2_mouse', 0, '32'), board).map((e) => e.signal), ['PS2_CLK2', 'PS2_DAT2']);
     expect(boardHas('ps2_keyboard', null, board), isTrue);
@@ -256,7 +256,7 @@ void main() {
 
   test('o display da DE0-CV tem 6 dígitos de 7 pinos', () {
     final board = _de0cv;
-    if (board == null) return;
+    if (board == null) fail('falta um dado em test/fixtures');
     final groups = groupPins('display', pinsOf(_inst('D', 'seg_display', 0, '16'), board));
     expect(groups.length, 6);
     expect(groups.first.name, 'HEX5');
@@ -267,7 +267,7 @@ void main() {
     final yaml = YamlText(File('test/fixtures/de0-cv.platform.yaml').readAsStringSync());
     final doc = yaml.parse();
     final board = _de0cv;
-    if (board == null) return;
+    if (board == null) fail('falta um dado em test/fixtures');
     final instances = [
       _inst('LEDS0', 'gpio', 0x80002000, '64', role: 'leds', groups: 'all'),
       _inst('SWITCHES', 'gpio', 0x80003000, '64', role: 'switches', groups: 'all'),
@@ -340,7 +340,7 @@ void groupTests() {
 
     test('o tamanho do bloco segue o número de grupos', () {
       final board = _de0cv;
-      if (board == null) return;
+      if (board == null) fail('falta um dado em test/fixtures');
       expect(sizeFor(_inst('L', 'gpio', 0, '0', role: 'leds', groups: [[0, 1, 2, 3], [4, 5]]), board), '128');
       expect(sizeFor(_inst('D', 'seg_display', 0, '0', role: 'display', groups: [[0, 1, 2, 3]]), board), '16');
       expect(sizeFor(_inst('D', 'seg_display', 0, '0', role: 'display', groups: [[0], [1], [2], [3], [4]]), board), '20');

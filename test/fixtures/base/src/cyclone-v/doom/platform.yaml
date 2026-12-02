@@ -1,0 +1,219 @@
+# Platform doom, created by `riscv-tools new-project` from de0-cv.
+# Edit this file and run `riscv-tools generate-memory-map` again.
+# The memory map of the DOOM platform: the BOOT_MEMORY inside the core, a minimal 8 KiB FLASH (right after the
+# BOOT_MEMORY, two banks of 4 KiB) that holds only the loader of the SDRAM, and the board's 64 MB SDRAM (the RAM, executable)
+# reached through the instruction and data caches, where the DOOM image runs: the source of truth `riscv-tools check-memory-map` checks every hand-written copy against.
+#
+#   uv run riscv-tools --root . check-memory-map --platform src/cyclone-v/doom/platform.yaml
+#
+# Paths in `checks` are relative to the root of this repository; `Core` and
+# `Memory` are the submodules of this repository.
+# The copies that the project running the tests owns (its config.yaml, the
+# generated rv32_test.h) are not here: its memory section is this platform's
+# config.yaml, extended, and the header is generated from it.
+platform: doom
+# The board of the platform: `auto` asks for the identification by the JTAG; `boards` lists the boards it is built on.
+board: auto
+boards: [de0-cv]
+# The component of paths.yaml whose closure of `requires` is the source list of the generated project.
+top: Insper-RISC-V/doom_board
+# The core of the platform: the width of the ISA, its base (I: 32 registers, E: 16) and the extensions it implements.
+# `--profile NAME` of riscv-tools replaces them for one run (a matrix of tests); `profiles` is the specification.
+core:
+  type: 32
+  base: I
+  extensions:
+    - M
+    - Zicclsm
+    - Zicntr
+    - Zihpm
+    - Zifencei
+    - Zimop
+    - Zicond
+    - Zihintntl
+    - Zihintpause
+    - Interrupts
+    - Sscofpmf
+    - AccessFaults
+profiles: ../../../Core/profiles/matrix.yaml
+
+# The memory model: the BOOT_MEMORY inside the core, a minimal 8 KiB FLASH (right after the BOOT_MEMORY) emulated in the
+# M10K blocks with the latency of a serial chip (24 cycles for the first word of a burst, 4 for each following) that holds
+# only the loader of the SDRAM, and the SDRAM of the board (the RAM), both outside the core behind the instruction and the
+# data caches (32768 bits, 4 KiB, the size of the cache entities). The DOOM image (code, constants and data, about 400 KiB)
+# does not fit the FLASH, so the host loads it at the base of the RAM through the debug port and the loader of the FLASH
+# jumps to it.
+memory:
+  boot:
+    base: 0x00000000
+    size: 4K
+  instructions:
+    - type: emulated
+      base: 0x00001000
+      size: 8K
+      on_bus: true
+      latency: {first: 24, next: 4}
+      sector_bytes: 4096
+      cache:
+        size_bits: 32768
+  data:
+    - type: sdram
+      base: 0x40000000
+      size: 64M
+      on_bus: true
+      cache:
+        size_bits: 32768
+
+# Words at the top of RAM: the contract between the boot memory, the program and
+# the host (platform/boot_memory.S clears them at every reset). `launch` is the doorbell of the loader of the FLASH
+# (runtime/doom_loader.S): the host writes DOOM_LAUNCH_MAGIC there after the image is complete, and the loader clears it
+# before the jump. The word is in the last page of the RAM, the one the data cache ignores, so the poll reads the SDRAM.
+reserved:
+  stdout:   {base: 0x43FFFBE0, size: 1K+8}
+  tohost:   {base: 0x43FFFFE8, size: 8}
+  fromhost: {base: 0x43FFFFF0, size: 8}
+  launch:   {base: 0x43FFFFF8, size: 8}
+
+boot:
+  entry: 0x00001000
+  wait_restart: 0x00000100
+
+# The two banks of the FLASH for the program update: each starts with the 256-byte header page of the image
+# (riscv-tools flash-image), so its program is linked from the bank base + 0x100. Bank A [0x1000, 0x2000) and
+# bank B [0x2000, 0x3000) are one 4 KiB sector each; bank A holds runtime/doom_loader.S.
+flash:
+  region: FLASH
+  banks:
+    - {name: A, base: 0x00001000, size: 4K}
+    - {name: B, base: 0x00002000, size: 4K}
+
+# An access to the padding of a peripheral slot (what its registers do not take) is an access fault when true;
+# the config_pkg carries it as STRICT_PERIPH.
+strict_periph: true
+
+# The peripheral windows of the external interconnect (base and size of the registers of each): the FLASH controller of the program update
+# (commands of the FLASH chip; wired in the board top and, with HAS_FLASH_CONTROLLER, in the simulation top), the
+# JTAG UART and the seven-segment display of the board top, the CLINT (a 64 KiB window: msip, mtimecmp and mtime) and the
+# PLIC (a 4 MiB window), the controller of the external interrupt lines, whose output is the MEIP of the core.
+peripherals:
+  FLASH_CTRL:
+    base: 0xB0000000
+    size: 32
+  UART:
+    base: 0xC0000000
+    size: 1K
+  DISPLAY:
+    base: 0xD0000000
+    size: 1K
+  CLINT:
+    base: 0xE0000000
+    size: 64K
+  PLIC:
+    base: 0xF0000000
+    size: 4M
+  # The indexed VGA video (kind: video, 256 KiB window: registers in words 0 to 4, the 256-entry palette from word 256
+  # and the write-only framebuffer in the upper half) and the PS/2 keyboard on the first PS/2 channel of the board
+  # (PS2_CLK, PS2_DAT), whose interrupt takes the first free line of the PLIC (5). A mouse on the second channel (the
+  # Y cable: PS2_CLK2, PS2_DAT2) is one more entry, `MOUSE: {kind: ps2, device: mouse, base: 0x80007100}`.
+  VIDEO:
+    kind: video
+    base: 0x80100000
+  KBD:
+    kind: ps2
+    device: keyboard
+    base: 0x80007000
+
+# The machine interrupts: MTIP and MSIP come from the CLINT, MEIP from the PLIC, all in the clock domain of the core
+# (76.923077 MHz here), so no synchronizer is needed. The mtime of the CLINT counts at mtime_hz (77 cycles per tick) and is
+# mirrored by the CSR time of Zicntr, which the core serves (o_mtime of the CLINT into i_mtime of the core).
+interrupts:
+  # `clock_hz` is left out: it is `clocks.core` (76.923077 MHz) rounded to a whole number of cycles per tick, 77 MHz, so the
+  # mtime counts 0.1 % slower than mtime_hz.
+  mtime_hz: 1000000
+  # The PLIC: three-bit priorities, and the lines wired in this platform: the JTAG UART (board and simulation) and the
+  # FLASH controller (board and simulation).
+  plic: {priority_bits: 3}
+  sources:
+    - {name: UART_JTAG, id: 2}
+    - {name: FLASH,     id: 6}
+
+# The clocks of the PLL, the single source of the generated PLL (`riscv-tools board generate`) and of the periods the
+# generated files convert with. `mem` is the clock of the SDRAM controller (the DRAM_CLK pin has the same frequency, its
+# phase comes from the board), at 100 MHz against the core, a 1.3 to 1 ratio, so its pin paths have 10 ns instead of 7 ns.
+# `core` and `fetch` run at 76.923077 MHz (1000 MHz / 13): the highest frequency whose five seeds close the setup at 85 C and
+# the hold at 0 C in every domain (docs/pt-br/platform/timing/FRENTE-F-ONDA2.md); `interrupts.clock_hz` rounds it to a
+# whole number of cycles per tick. The phase of the core (7500 ps) against the fetch clock was measured by the Quartus timing
+# of the 5 seeds: it splits the 20 ns of the loop through the instruction cache between its two crossings
+# (docs/pt-br/platform/timing/MARCOS.md).
+clocks:
+  core:  {mhz: 76.923077, phase_ps: 7500}
+  fetch: {mhz: 76.923077, phase_ps: 0}
+  mem:   {mhz: 100}
+
+# The console is the JTAG UART (Virtual JTAG); the roles of inputs and outputs the platform wires.
+console: jtag
+io:
+  leds:     {count: 10, need: required}
+  switches: {count: 10, need: optional}
+  keys:     {count: 4,  need: optional}
+  display:  {count: 6,  need: optional}
+  # The DOOM renders 320x200 with an 8-bit index and a palette of 256 colors (3 x channel_bits each, 12 bits on the
+  # DE0-CV); the default mode of the board (640x480 at 60 Hz) shows it doubled in x and in y, centered, with black bands.
+  video:
+    pixel_format: indexed
+    fb_width: 320
+    fb_height: 200
+
+# The files written from this map by `riscv-tools generate-memory-map` (`make generate`): the linker
+# flags of the test programs and the linker script of the boot memory. `make memory-map` checks they are up to date.
+generate:
+  specs: {path: src/cyclone-v/doom/runtime/rv32im-fpga.specs, rom: FLASH, ram: RAM, ram_limit: stdout}
+  bank_specs:
+    - {path: src/cyclone-v/doom/runtime/rv32im-fpga-bank-a.specs, rom: BANK_A_PAYLOAD, ram: RAM, ram_limit: stdout}
+    - {path: src/cyclone-v/doom/runtime/rv32im-fpga-bank-b.specs, rom: BANK_B_PAYLOAD, ram: RAM, ram_limit: stdout}
+  banks_h: {path: src/cyclone-v/doom/runtime/flash_banks.h}
+  boot_ld: {path: src/cyclone-v/doom/runtime/boot_memory.ld}
+  boot_config_h: {path: src/cyclone-v/doom/runtime/boot_config.h}
+  runtime: {path: src/cyclone-v/doom/runtime/memory_map.h, ram: RAM}
+  vhdl:
+    path: src/cyclone-v/doom/doom_map_pkg.vhd
+    package: doom_map_pkg
+    rom: FLASH
+    ram: RAM
+  # The constants of the platform for the whole design (ISA, address width, memory map in bytes, peripherals):
+  # this file takes the place of the default config_pkg of the Common-Components in the source lists.
+  config_pkg: {path: src/cyclone-v/doom/config_pkg.vhd}
+
+# What the config.yaml of the platform reads from this map (`memory_map: platform.yaml`). The RAM is the SDRAM, so
+# only the BOOT_MEMORY and the FLASH are simulation arrays with an address width.
+config:
+  rom: FLASH
+  ram: RAM
+  addr_widths: [boot_memory, rom]
+
+checks:
+  # --- config.yaml ---------------------------------------------------------
+
+  # --- the loader of the SDRAM (bank A) ------------------------------------------
+  - {name: doom_loader.S DOOM_LAUNCH_ADDR, file: src/cyclone-v/doom/runtime/doom_loader.S, pattern: '#define DOOM_LAUNCH_ADDR (0x[0-9A-Fa-f]+)', expect: launch.base}
+  - {name: doom_loader.S DOOM_IMAGE_BASE, file: src/cyclone-v/doom/runtime/doom_loader.S, pattern: '#define DOOM_IMAGE_BASE (0x[0-9A-Fa-f]+)', expect: RAM.base}
+
+  # --- boot memory (boot_memory.S; its linker script is generated) --------------
+
+  # --- runtime and Spike stand-in (shared with the sdram platform) ----------
+
+  # --- VHDL of the core ----------------------------------------------------
+
+  # --- the SDRAM is the RAM: the core decodes it as its external data region -------------
+
+  # --- the testbench and the test programs' header (only in RV32IM's tree) -----------------
+  - {name: Tests header RV32_RAM_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_RAM_BASE\s+(0x[0-9A-Fa-f]+)', expect: RAM.base}
+  - {name: Tests header RV32_RAM_END, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_RAM_END\s+(0x[0-9A-Fa-f]+)', expect: RAM.end}
+  - {name: Tests header RV32_STDOUT_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_STDOUT_BASE\s+(0x[0-9A-Fa-f]+)', expect: stdout.base}
+  - {name: Tests header RV32_UART_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_UART_BASE\s+(0x[0-9A-Fa-f]+)', expect: UART.base}
+  - {name: Tests header RV32_FLASH_CTRL_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_FLASH_CTRL_BASE\s+(0x[0-9A-Fa-f]+)', expect: FLASH_CTRL.base}
+  - {name: Tests header RV32_BANK_A_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_BANK_A_BASE\s+(0x[0-9A-Fa-f]+)', expect: BANK_A.base}
+  - {name: Tests header RV32_BANK_A_SIZE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_BANK_A_SIZE\s+(0x[0-9A-Fa-f]+)', expect: BANK_A.size}
+  - {name: Tests header RV32_BANK_B_BASE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_BANK_B_BASE\s+(0x[0-9A-Fa-f]+)', expect: BANK_B.base}
+  - {name: Tests header RV32_BANK_B_SIZE, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_BANK_B_SIZE\s+(0x[0-9A-Fa-f]+)', expect: BANK_B.size}
+  - {name: Tests header RV32_TICK_CYCLES, file: ../Tests/tools/riscv_build/include-sdram/rv32_platform.h, optional: true, pattern: '#define RV32_TICK_CYCLES\s+(\d+)', expect: INTERRUPTS.tick_cycles}
