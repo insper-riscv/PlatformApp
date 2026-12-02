@@ -20,6 +20,12 @@ strict_periph: true
 ''';
 
 void main() {
+  test('replaceBlock passa por linha em branco e comentário dentro do bloco', () {
+    final y = YamlText('peripherals:\n  A:\n    base: 1\n\n# nota\n  B:\n    base: 2\n\n# relógios\nclocks:\n  core: {mhz: 50}\n')
+      ..replaceBlock('peripherals', ['  C:', '    base: 3']);
+    expect(y.text, 'peripherals:\n  C:\n    base: 3\n\n# relógios\nclocks:\n  core: {mhz: 50}\n');
+  });
+
   test('setTopScalar mantém o comentário da linha', () {
     final y = YamlText(sample)..setTopScalar('profile', 'rv32im');
     expect(y.text, contains('profile: rv32im   # perfil'));

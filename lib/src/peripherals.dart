@@ -529,10 +529,65 @@ Map<String, dynamic> peripheralMap(List<PeripheralInstance> instances) => {
             'base': i.address,
             // A janela do gpio e do seg_display vem dos grupos: não se escreve.
             if (!const {'gpio', 'seg_display'}.contains(i.kind) && externalOf(i.kind) == null) 'size': i.size,
+            if (i.tx != null) 'tx': i.tx,
+            if (i.rx != null) 'rx': i.rx,
             ...i.extra,
             if (i.groups != null && (kindOf(i.kind)?.roles.isNotEmpty ?? false)) 'groups': i.groups,
           },
     };
+
+/// O mapa `peripherals` a gravar sobre o do arquivo ([doc]): a entrada que o
+/// usuário não mudou fica como está, a que mudou mantém as chaves que o app
+/// não conhece (`instance`, `need`, genéricos) e a que o app não reconhece
+/// fica no mesmo lugar, porque a ordem do arquivo é a ordem dos índices.
+Map<String, dynamic> mergedPeripheralMap(Map<String, dynamic> doc, List<PeripheralInstance> instances) {
+  final original = peripheralsOf(doc);
+  final read = {for (final i in instancesOf(doc)) i.name: i};
+  final out = <MapEntry<String, dynamic>>[];
+  for (final inst in instances) {
+    final before = read[inst.name];
+    final kept = before == null ? null : original[inst.name];
+    final generated = peripheralMap([inst]);
+    if (generated.isEmpty) {
+      // Endereço que o app não sabe ler: fica o que o arquivo diz.
+      if (kept != null && before!.address == null) out.add(MapEntry(inst.name, kept));
+      continue;
+    }
+    final key = generated.keys.single;
+    final entry = generated.values.single as Map;
+    if (kept == null) {
+      out.add(MapEntry(key, entry));
+      continue;
+    }
+    final unchanged = peripheralMap([before!]);
+    if (unchanged.isNotEmpty && _sameYaml(unchanged.values.single, entry)) {
+      out.add(MapEntry(key, kept));
+      continue;
+    }
+    // Chaves que o app escreve: saem do original para valer só o que ele gerou.
+    final managed = {
+      'kind', 'role', 'roles', 'base', 'groups', 'tx', 'rx',
+      ...before.extra.keys,
+      ...inst.extra.keys,
+      if (const {'gpio', 'seg_display'}.contains(inst.kind)) 'size',
+    };
+    out.add(MapEntry(key, {
+      for (final e in kept.entries)
+        if (!managed.contains(e.key)) e.key: e.value,
+      ...entry,
+    }));
+  }
+  var index = 0;
+  for (final e in original.entries) {
+    if (!read.containsKey(e.key) && !out.any((o) => o.key == e.key)) {
+      out.insert(index < out.length ? index : out.length, MapEntry(e.key, e.value));
+    }
+    index++;
+  }
+  return Map.fromEntries(out);
+}
+
+bool _sameYaml(Object? a, Object? b) => emitLines(a, 0).join('\n') == emitLines(b, 0).join('\n');
 
 /// Grava as instâncias no [yaml]: o bloco `peripherals:` e, para cada papel de
 /// E/S da placa que uma instância usa e o bloco `io:` ainda não cita, o
@@ -543,7 +598,7 @@ void applyPeripherals(
   List<PeripheralInstance> instances,
   BoardInfo board,
 ) {
-  yaml.replaceBlock('peripherals', emitLines(peripheralMap(instances), 2));
+  yaml.replaceBlock('peripherals', emitLines(mergedPeripheralMap(doc, instances), 2));
   for (final inst in instances) {
     if (fixedName(inst.kind) == 'UART') yaml.setOrAppendTop('console', inst.kind == 'uart_pins' ? 'pinos' : 'jtag');
   }

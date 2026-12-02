@@ -56,7 +56,21 @@ class _EditorPageState extends State<EditorPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _reload();
+  }
+
+  /// Por que o `platform.yaml` não pôde ser lido; null com o arquivo em ordem.
+  String? _loadError;
+
+  void _reload() {
+    try {
+      _load();
+      _loadError = null;
+    } on Exception catch (e) {
+      _loadError = '$e';
+    } on TypeError catch (e) {
+      _loadError = '$e';
+    }
   }
 
   void _load() {
@@ -69,7 +83,8 @@ class _EditorPageState extends State<EditorPage> {
     _coreMhz.text = '${((clocks['core'] as Map?)?['mhz']) ?? ''}';
     _memMhz.text = '${((clocks['mem'] as Map?)?['mhz']) ?? ''}';
     _entry.text = _hex((doc['boot'] as Map?)?['entry']);
-    _strict = doc['strict_periph'] == true;
+    // Ausente vale ligado, como no Tools.
+    _strict = doc['strict_periph'] != false;
     _dirty = false;
     _pendingCore = null;
     _draft = null;
@@ -101,18 +116,25 @@ class _EditorPageState extends State<EditorPage> {
     return v;
   }
 
-  Future<void> _save() async {
-    await File(_project.platformFile).writeAsString(_yaml.text);
+  /// Grava o `platform.yaml`; devolve falso se o arquivo não pôde ser escrito.
+  Future<bool> _save() async {
+    try {
+      await File(_project.platformFile).writeAsString(_yaml.text);
+    } on FileSystemException catch (e) {
+      setState(() => _log = 'Não foi possível salvar: ${e.message} (${e.path})');
+      return false;
+    }
     setState(() {
       _dirty = false;
       _log = 'Salvo em ${_project.platformFile}';
     });
+    return true;
   }
 
   // ---- Tools ------------------------------------------------------------
 
   Future<void> _generate({required bool check}) async {
-    if (_dirty) await _save();
+    if (_dirty && !await _save()) return;
     setState(() {
       _busy = true;
       _log = check ? 'Conferindo…' : 'Gerando…';
@@ -159,7 +181,7 @@ class _EditorPageState extends State<EditorPage> {
     List<String> args, {
     List<String> global = const [],
   }) async {
-    if (_dirty) await _save();
+    if (_dirty && !await _save()) return;
     setState(() {
       _busy = true;
       _log = '$label…';
@@ -296,6 +318,28 @@ class _EditorPageState extends State<EditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final error = _loadError;
+    if (error != null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(_project.name)),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('Não foi possível ler ${_project.platformFile}.'),
+            const SizedBox(height: 8),
+            SelectableText(error),
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton(
+                onPressed: () => setState(_reload),
+                child: const Text('Ler de novo'),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final doc = _yaml.parse();
     return DefaultTabController(
       length: 9,
@@ -448,7 +492,7 @@ class _EditorPageState extends State<EditorPage> {
           subtitle: const Text('strict_periph'),
           value: _strict,
           onChanged: (v) {
-            _edit(() => _yaml.setTopScalar('strict_periph', '$v'));
+            _edit(() => _yaml.setOrAppendTop('strict_periph', '$v'));
             _strict = v;
           },
         ),
@@ -771,35 +815,33 @@ class _EditorPageState extends State<EditorPage> {
                   role: role.isEmpty ? null : role,
                   groups: groups,
                   extra: parseExtraText(r['extra'] ?? ''),
+                  // Sem coluna na tabela: seguem os da instância de mesmo nome.
+                  tx: instances.where((i) => i.name == r['name']!.trim()).firstOrNull?.tx,
+                  rx: instances.where((i) => i.name == r['name']!.trim()).firstOrNull?.rx,
                 ),
               );
             }
             final bits = doc['address_bits'] is int
                 ? doc['address_bits'] as int
                 : 32;
-            final problems = checkPeripherals(
-              next,
-              bits,
-              segmentsOf(_memoryMap()),
-            );
+            final board = _board;
+            final problems = {
+              ...checkPeripherals(next, bits, segmentsOf(_memoryMap())),
+              if (board != null) ...pinConflicts(next, board),
+              if (board != null) ...busProblems(next, board),
+            };
             if (problems.isNotEmpty) {
               _toast('${problems.keys.first}: ${problems.values.first}');
               return;
             }
-            _edit(() {
-              _yaml.replaceBlock(
-                'peripherals',
-                emitLines(peripheralMap(next), 2),
-              );
-              for (final i in next) {
-                if (fixedName(i.kind) == 'UART') {
-                  _yaml.setOrAppendTop(
-                    'console',
-                    i.kind == 'uart_pins' ? 'pinos' : 'jtag',
-                  );
-                }
-              }
-            });
+            _edit(
+              () => applyPeripherals(
+                _yaml,
+                doc,
+                next,
+                board ?? BoardInfo('', '', '', const {}, const [], const []),
+              ),
+            );
           },
         ),
       ],
@@ -877,7 +919,7 @@ class _EditorPageState extends State<EditorPage> {
       );
       return;
     }
-    if (_dirty) await _save();
+    if (_dirty && !await _save()) return;
     setState(() {
       _busy = true;
       _log = 'Criando projeto ${_softwareLanguage.label} e drivers…';
@@ -897,7 +939,7 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Future<void> _refreshApplication() async {
-    if (_dirty) await _save();
+    if (_dirty && !await _save()) return;
     setState(() {
       _busy = true;
       _log = 'Atualizando drivers da plataforma…';
