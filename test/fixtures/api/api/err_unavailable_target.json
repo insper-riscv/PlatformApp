@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "command": "new-project",
+  "tools_version": "1.49.0",
+  "ok": false,
+  "data": null,
+  "problems": [],
+  "error": {
+    "code": "unavailable_target",
+    "message": "the target 'simulation' is not available yet; use one of: fpga"
+  }
+}

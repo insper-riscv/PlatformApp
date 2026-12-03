@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "command": "new-project",
+  "tools_version": "1.49.0",
+  "ok": true,
+  "data": {
+    "target": "fpga",
+    "board": "de0-cv",
+    "project": "/work/projects/meu-projeto",
+    "workspace": "/work/projects/meu-projeto/hardware",
+    "slug": "meu-projeto",
+    "platform": "src/cyclone-v/meu-projeto/platform.yaml",
+    "config": "src/cyclone-v/meu-projeto/config.yaml",
+    "generated": true
+  },
+  "problems": []
+}

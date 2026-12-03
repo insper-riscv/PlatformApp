@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "command": "new-project",
+  "tools_version": "1.49.0",
+  "ok": false,
+  "data": null,
+  "problems": [],
+  "error": {
+    "code": "unknown_board",
+    "message": "unknown board 'nope'; known: de0-cv, de0-nano, de0-nano-soc, de10-lite, de10-nano, de2-115, mkr-vidor-4000"
+  }
+}

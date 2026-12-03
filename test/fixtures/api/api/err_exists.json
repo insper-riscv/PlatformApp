@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "command": "new-project",
+  "tools_version": "1.49.0",
+  "ok": false,
+  "data": null,
+  "problems": [],
+  "error": {
+    "code": "exists",
+    "message": "/work/projects/meu-projeto already exists (the identifier 'meu-projeto' is taken; names that differ only in case, accents, spaces or underscores give the same identifier)"
+  }
+}
