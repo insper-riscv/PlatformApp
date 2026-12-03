@@ -116,10 +116,16 @@ void main() {
     expect(find.byKey(const ValueKey('address-bits')), findsOneWidget);
     expect(find.byKey(const ValueKey('boot-size')), findsOneWidget);
     expect(find.byKey(const ValueKey('cache-data-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('base-instructions-0')), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('size-data-0')), '32M');
+    await tester.enterText(
+      find.byKey(const ValueKey('base-data-0')),
+      '0x50000000',
+    );
     await advance(tester, 1);
     await advance(tester, 2);
     expect(find.text('32M'), findsOneWidget);
+    expect(find.text('0x50000000'), findsOneWidget);
 
     await advance(tester, 3);
     expect(find.byKey(const ValueKey('peripheral-LEDR')), findsOneWidget);

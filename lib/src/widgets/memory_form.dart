@@ -132,12 +132,21 @@ class MemoryForm extends StatelessWidget {
                 child: Chip(
                   avatar: const Icon(Icons.sd_storage_outlined, size: 18),
                   label: Text(
-                    '${_typeNames[memory['type']] ?? memory['type']}'
-                    '${memory['base'] == null ? '' : ' em ${memory['base']}'}',
+                    '${_typeNames[memory['type']] ?? memory['type']}',
                   ),
                 ),
               ),
             ),
+          if (memory['base'] != null) ...[
+            _field(
+              'base-$side-$i',
+              'Endereço inicial (ex.: 0x40000000)',
+              ['memory', side, i, 'base'],
+              helper:
+                  'O Tools reajusta o que depende dele e recusa sobreposição.',
+            ),
+            const SizedBox(height: 12),
+          ],
           _field('size-$side-$i', 'Tamanho (ex.: 64K)', [
             'memory',
             side,
