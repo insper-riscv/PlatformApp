@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PlatformApp
+Comment=Cria e edita projetos Insper-RISC-V
+Exec=platformapp
+Icon=br.insper.riscv.PlatformApp
+Terminal=false
+Categories=Development;Electronics;
+StartupWMClass=br.insper.riscv.PlatformApp

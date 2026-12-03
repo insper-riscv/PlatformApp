@@ -2,18 +2,56 @@
 
 Aplicativo Flutter para Linux que cria e edita projetos Insper-RISC-V. As escolhas são do usuário; quem gera, confere e grava os arquivos é o `riscv-tools`, que o app roda na imagem Docker `dev_tools`.
 
-## 1. Requisitos
+## 1. Instalar
 
-1. Linux com Docker, e o seu usuário com permissão para rodar contêineres.
-2. Acesso à internet na primeira abertura, para baixar a imagem `dev_tools` e a base.
-3. A imagem `dev_tools` com o Tools 1.49.0 ou mais novo. Com uma imagem mais antiga o app avisa e não segue.
+### 1.1 Requisitos
+
+1. Linux x86_64 com glibc 2.34 ou mais nova e GTK 3.
+2. Docker, e o seu usuário com permissão para rodar contêineres (`docker run hello-world` funciona sem `sudo`).
+3. Acesso à internet na primeira abertura, para baixar a imagem `dev_tools` e a base.
+4. A imagem `dev_tools` com o Tools 1.49.0 ou mais novo. Com uma imagem mais antiga o app avisa e não segue.
+
+### 1.2 Gerar o pacote
+
+Numa máquina com o Flutter 3.50, na pasta do repositório:
+
+```bash
+tool/build_package.sh
+```
+
+Os arquivos saem em `dist/`: o `tar.gz`, o `.deb` (quando há o `dpkg-deb`) e o `SHA256SUMS`. Para usar um Flutter fora do `PATH`, passe `FLUTTER=/caminho/bin/flutter`. O pacote exige uma glibc pelo menos tão nova quanto a que o executável pede, então compile numa distribuição tão antiga quanto a mais antiga em que ele vai rodar.
+
+### 1.3 Instalar o pacote
+
+Confira o que recebeu:
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+Depois use um dos dois formatos.
+
+| Formato | Instalar | Remover |
+| :--- | :--- | :--- |
+| `.deb`, para todos os usuários | `sudo apt install ./platformapp_*_amd64.deb` | `sudo apt remove platformapp` |
+| `tar.gz`, só para o seu usuário, em `~/.local/opt/platformapp` | extraia e rode `./install.sh` | `./uninstall.sh` da pasta extraída |
+
+O app aparece no menu como **PlatformApp**. Pelo terminal o comando é `platformapp`; no `tar.gz` ele fica em `~/.local/bin`, que precisa estar no `PATH`.
+
+Remover o app mantém os projetos, as preferências e a base baixada.
+
+### 1.4 Primeira abertura
+
+1. Abra o app e espere o download da imagem `dev_tools`, que leva alguns minutos.
+2. Espere a base ficar pronta. A base é a `insper-riscv/Platform` com os quatro módulos, guardada em `~/.cache/riscv-tools/base`.
 
 ## 2. Criar um projeto
 
-1. Abra o app e espere a base ficar pronta. A base é a `insper-riscv/Platform` com os quatro módulos, guardada em `~/.cache/riscv-tools/base`.
-2. Dê um nome, escolha a pasta, o alvo e a placa.
-3. Ajuste o que quiser no núcleo, na memória, nos periféricos e no console. O que ficar em branco usa o padrão da base.
-4. Clique em **Criar projeto**. A saída aparece enquanto o Tools trabalha, e **Cancelar** interrompe a criação.
+1. Dê um nome, escolha a pasta, o alvo e a placa.
+2. Ajuste o que quiser no núcleo, na memória, nos periféricos e no console. O que ficar em branco usa o padrão da base.
+3. Clique em **Criar projeto**. A saída aparece enquanto o Tools trabalha, e **Cancelar** interrompe a criação.
+
+Fechar a janela também cancela o que estiver em andamento: o app encerra o contêiner e apaga a pasta provisória antes de sair. Se o processo for morto à força, apague à mão a pasta `.criando-*` que sobrar na pasta de projetos e pare o contêiner `platformapp-*` que aparecer em `docker ps`.
 
 Os alvos que aparecem como indisponíveis são os que a versão do Tools ainda não cria.
 
@@ -52,7 +90,7 @@ Compilar o hardware e programar a placa requer o Quartus no computador. Use `./r
 
 ## 6. Desenvolvimento
 
-Os comandos de verificação estão no [guia de contribuição](CONTRIBUTING.md). O executável Linux precisa ser distribuído com **toda** a pasta `build/linux/x64/release/bundle`.
+Os comandos de verificação estão no [guia de contribuição](CONTRIBUTING.md).
 
 O `assets/sdk-workspace.tar.gz` é o SDK C/Rust embutido. Para atualizá-lo a partir de um checkout revisado do Insper-RISC-V, com os submódulos inicializados:
 
