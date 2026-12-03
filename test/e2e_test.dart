@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:platform_app/src/project.dart';
 import 'package:platform_app/src/project_create.dart';
+import 'package:platform_app/src/software.dart';
 import 'package:platform_app/src/tools/api.dart';
 import 'package:platform_app/src/tools/changes.dart';
 import 'package:platform_app/src/tools/envelope.dart';
@@ -67,19 +68,38 @@ void main() {
       expect(description.boards, isNotEmpty);
 
       final projects = p.join(root.path, 'projetos');
-      final spec = {
-        'name': 'Meu Projeto',
-        'target': 'fpga',
-        'board': 'de0-cv',
-        'peripherals': ['clint', 'plic', 'ledr'],
-      };
-      final made = await createProject(
+      final spec = {'name': 'Meu Projeto', 'target': 'fpga', 'board': 'de0-cv'};
+      final draft = await ProjectDraft.start(
         api,
         spec,
         projects,
         operation: operation,
       );
+      draft.pending.set(
+        ['core', 'extensions'],
+        ['Zifencei', 'M', 'Zicntr', 'Zihintpause'],
+      );
+      // O que as páginas fazem: ofertas da placa, cache e tamanho da RAM.
+      for (final offer in description.board('de0-cv')!.peripherals) {
+        if (const {'ledr', 'kbd'}.contains(offer.name)) {
+          draft.pending.set(['peripherals', offer.key], offer.block);
+        }
+      }
+      draft.pending.set(['memory', 'data', 0, 'size'], '32M');
+      draft.pending.delete(['memory', 'data', 0, 'cache']);
+      final made = await draft.finish(api, projects, operation: operation);
       expect(made.generationError, isNull);
+      // As três linguagens lado a lado, cada uma com os seus drivers.
+      final sdk = SoftwareSdk(api.runner);
+      for (final language in SoftwareLanguage.values) {
+        final result = await sdk.create(
+          Project.open(made.folder),
+          language,
+          operation: operation,
+        );
+        expect(result.ok, isTrue, reason: '${result.out}${result.err}');
+      }
+      expect(applicationFolders(Project.open(made.folder)), hasLength(3));
       final project = Project.open(made.folder);
       // O projeto movido da pasta provisória não guarda o caminho dela.
       final grep = await Process.run('grep', [
@@ -110,8 +130,24 @@ void main() {
       expect(applied.value.applied, isTrue);
       expect(log.where((l) => l.startsWith('==>')), isNotEmpty);
 
+      // A chave dos bancos A/B: desliga e religa (Tools 1.55.0).
+      for (final change in const [
+        Change.delete(['flash', 'banks']),
+        Change.set(['flash', 'banks'], 'auto'),
+      ]) {
+        final turned = await api.apply(
+          project,
+          [change],
+          revision: (await api.show(project)).value.revision,
+          generate: true,
+          operation: operation,
+        );
+        expect(turned.value.applied, isTrue);
+        expect((await api.check(project)).value, isTrue);
+      }
+
       final cancel = CancelToken();
-      final creating = createProject(
+      final creating = ProjectDraft.start(
         api,
         {...spec, 'name': 'cancelado'},
         projects,

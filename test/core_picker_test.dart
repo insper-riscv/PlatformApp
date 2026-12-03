@@ -41,20 +41,27 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: StatefulBuilder(
-            builder: (context, setState) => CorePicker(
-              profiles: profiles,
-              base: 'rv32i',
-              selected: selected,
-              onChanged: (_, s) => setState(() => selected = s),
+          body: SingleChildScrollView(
+            child: StatefulBuilder(
+              builder: (context, setState) => CorePicker(
+                profiles: profiles,
+                base: 'rv32i',
+                selected: selected,
+                onChanged: (_, s) => setState(() => selected = s),
+              ),
             ),
           ),
         ),
       ),
     );
-    expect(find.text('rv32i'), findsWidgets);
+    expect(find.text('RV32I'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilterChip, 'M'));
     await tester.pump();
-    expect(find.text('rv32im'), findsOneWidget);
+    expect(matchProfile(profiles, 'rv32i', selected), 'rv32im');
+    final zmmul = tester.widget<FilterChip>(
+      find.widgetWithText(FilterChip, 'Zmmul'),
+    );
+    expect(zmmul.selected, isTrue);
+    expect(zmmul.onSelected, isNull);
   });
 }

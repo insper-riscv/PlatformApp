@@ -41,6 +41,7 @@ class CancelToken {
 class RunningWork {
   final _items = <(CancelToken, Completer<void>)>{};
   bool _closing = false;
+  final cleanups = <void Function()>{};
 
   /// Roda [work], que obedece a [cancel] e limpa o que for dele antes de
   /// terminar. Durante o encerramento o pedido já chega cancelado.
@@ -66,6 +67,11 @@ class RunningWork {
         }
         await Future.wait([for (final (_, done) in _items) done.future]);
       }
+      // O que fica parado esperando o usuário, como um rascunho de projeto.
+      for (final cleanup in [...cleanups]) {
+        cleanup();
+      }
+      cleanups.clear();
     }
 
     return drain().timeout(limit, onTimeout: () {});

@@ -89,6 +89,21 @@ class FakeRunner extends ToolsRunner {
   }
 }
 
+/// Responde como o Tools durante a criação: o `new-project` escreve o
+/// projeto na pasta do `--dir`, e o resto vem das fixtures.
+RunResult draftAnswer(Call call) {
+  final command = call.command;
+  if (!command.contains('new-project')) {
+    return fixtureResult(fixtureFor(command));
+  }
+  final dir = command[command.indexOf('--dir') + 1];
+  final project = Directory(p.join(dir, 'meu-projeto'))..createSync();
+  makeProject(project);
+  final doc = fixtureJson('new_project');
+  (doc['data'] as Map)['project'] = project.path;
+  return RunResult(0, jsonEncode(doc), '');
+}
+
 /// O nome da fixture que responde a um comando do contrato.
 String fixtureFor(List<String> command) {
   if (command.contains('describe')) return 'describe';

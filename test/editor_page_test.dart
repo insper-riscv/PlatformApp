@@ -274,23 +274,24 @@ void main() {
     final project = await open(tester);
     await tab(tester, 'Software');
     expect(find.text(sdkUnavailable(project)!), findsOneWidget);
-    expect(find.text('Criar aplicação e drivers'), findsNothing);
+    expect(find.byKey(const ValueKey('create-C')), findsNothing);
   });
 
   testWidgets('cria a aplicação em C++ pelo SDK da base', (tester) async {
     final project = await open(tester, sdk: true);
     await tab(tester, 'Software');
-    await tester.tap(find.byKey(const ValueKey('software-language')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('C++').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Criar aplicação e drivers'));
+    await tester.tap(find.byKey(const ValueKey('create-C++')));
     await tester.pumpAndSettle();
     final scripts = '${project.workspace}/Platform/sdk/scripts';
     expect(
       runner.calls.map((call) => call.command),
       containsAllInOrder([
-        ['bash', '$scripts/rv32-new', 'cpp', project.folder],
+        [
+          'bash',
+          '$scripts/rv32-new',
+          'cpp',
+          softwareFolder(project, SoftwareLanguage.cpp),
+        ],
         containsAllInOrder(['bash', '$scripts/rv32-project']),
       ]),
     );

@@ -4,16 +4,23 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../project.dart';
 import '../project_create.dart';
+import '../software.dart';
 import '../tools/api.dart';
 import '../tools/envelope.dart';
 import '../tools/models.dart';
 import '../tools/runner.dart';
+import '../widgets/board_tags.dart';
 import '../widgets/core_picker.dart';
+import '../widgets/memory_form.dart';
 import '../widgets/panels.dart';
+import '../widgets/peripherals_form.dart';
 import 'editor_page.dart';
 import 'settings_page.dart';
 
 enum _Mode { create, open }
+
+/// As páginas da criação de um projeto, na ordem.
+const _stepTitles = ['Início', 'Core', 'Memória', 'Periféricos'];
 
 const _targetLabels = {
   'fpga': 'Placa FPGA',
@@ -36,21 +43,18 @@ class _HomePageState extends State<HomePage> {
   late final _projects = TextEditingController(text: _s.settings.projects);
   final _openPath = TextEditingController();
   final _name = TextEditingController();
-  final _rom = TextEditingController();
-  final _ram = TextEditingController();
-  final _icache = TextEditingController();
-  final _dcache = TextEditingController();
 
   _Mode _mode = _Mode.create;
+  int _step = 0;
   String _target = 'fpga';
   String? _board;
-  String? _console;
-  final Set<String> _peripherals = {};
-  bool _customCore = false;
-  String? _coreBase;
-  Set<String> _extensions = {};
-  bool _software = true;
-  bool _generate = true;
+  final _languages = <SoftwareLanguage>{SoftwareLanguage.c};
+
+  /// O projeto em montagem, depois da primeira página, e as escolhas da
+  /// primeira página que o criaram.
+  ProjectDraft? _draft;
+  String? _draftKey;
+  List<PinInfo> _pins = const [];
 
   CancelToken? _cancel;
   final List<String> _log = [];
@@ -62,18 +66,20 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    for (final c in [
-      _projects,
-      _openPath,
-      _name,
-      _rom,
-      _ram,
-      _icache,
-      _dcache,
-    ]) {
+    _dropDraft();
+    for (final c in [_projects, _openPath, _name]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  void _dropDraft() {
+    final draft = _draft;
+    if (draft == null) return;
+    _s.runner.work.cleanups.remove(draft.discard);
+    draft.discard();
+    _draft = null;
+    _draftKey = null;
   }
 
   Future<void> _pick(TextEditingController c) async {
@@ -85,74 +91,117 @@ class _HomePageState extends State<HomePage> {
     if (c == _projects) await _s.setProjects(dir);
   }
 
-  void _clearChoices() {
-    _peripherals.clear();
-    _console = null;
-    for (final c in [_rom, _ram, _icache, _dcache]) {
-      c.clear();
-    }
-  }
-
-  /// O `new-project --spec`: só o que o usuário escolheu; o resto é padrão.
-  Map<String, dynamic>? _spec(BaseDescription d) {
+  /// O que falta na primeira página, ou null quando ela está completa.
+  String? _startProblem(BaseDescription d) {
     final target = d.target(_target);
     if (target == null || !target.available) {
-      _fail('O alvo escolhido não está disponível nesta versão do Tools.');
-      return null;
+      return 'O alvo escolhido não está disponível nesta versão do Tools.';
     }
-    if (_name.text.trim().isEmpty) {
-      _fail('Dê um nome ao projeto.');
-      return null;
-    }
-    if (target.needsBoard && d.board(_board) == null) {
-      _fail('Escolha a placa.');
-      return null;
-    }
+    if (_name.text.trim().isEmpty) return 'Dê um nome ao projeto.';
+    if (target.needsBoard && d.board(_board) == null) return 'Escolha a placa.';
     if (_projects.text.trim().isEmpty) {
-      _fail('Escolha a pasta onde o projeto será criado.');
-      return null;
+      return 'Escolha a pasta onde o projeto será criado.';
     }
-    String? profile;
-    if (_customCore) {
-      profile = matchProfile(
-        d.profiles,
-        _coreBase ?? d.profiles.bases.first,
-        _extensions,
+    return null;
+  }
+
+  /// O que, na primeira página, pede um rascunho novo quando muda.
+  String get _key => [
+    _name.text.trim(),
+    _target,
+    _board,
+    _projects.text.trim(),
+    _languages.isNotEmpty,
+  ].join('|');
+
+  /// Muda de página. Ao sair da primeira, o Tools cria o rascunho.
+  Future<void> _goTo(BaseDescription d, int step) async {
+    final problem = step > 0 ? _startProblem(d) : null;
+    setState(() {
+      _status = problem ?? '';
+      _problems = const [];
+      _log.clear();
+      if (problem != null) _step = 0;
+    });
+    if (problem != null) return;
+    if (step > 0 && (_draft == null || _draftKey != _key)) {
+      if (!await _startDraft(d)) return;
+    }
+    setState(() => _step = step);
+  }
+
+  Future<bool> _startDraft(BaseDescription d) async {
+    _dropDraft();
+    await _s.setProjects(_projects.text.trim());
+    final target = d.target(_target)!;
+    final key = _key;
+    return _run('Preparando o projeto', (operation) async {
+      final draft = await ProjectDraft.start(
+        _s.api,
+        {
+          'name': _name.text.trim(),
+          'target': _target,
+          if (target.needsBoard) 'board': _board,
+          'software': _languages.isNotEmpty,
+        },
+        _s.settings.projects,
+        operation: operation,
       );
-      if (profile == null) {
-        _fail(
-          'A matriz do núcleo não tem um perfil com as extensões escolhidas.',
+      if (!mounted) {
+        draft.discard();
+        return;
+      }
+      _s.runner.work.cleanups.add(draft.discard);
+      _draft = draft;
+      _draftKey = key;
+      _pins = const [];
+      if (!target.needsBoard) return;
+      // Os pinos são só para mostrar: sem eles a página continua.
+      try {
+        final answer = await _s.api.describe(
+          project: draft.project,
+          board: _board,
+          operation: operation,
         );
-        return null;
+        _pins = answer.value.board(_board)?.pins ?? const [];
+      } on ToolsError {
+        _pins = const [];
       }
+    });
+  }
+
+  /// Roda uma operação da criação, com a saída ao vivo e os achados.
+  Future<bool> _run(
+    String label,
+    Future<void> Function(Operation) action,
+  ) async {
+    final cancel = CancelToken();
+    setState(() {
+      _cancel = cancel;
+      _log.clear();
+      _problems = const [];
+      _status = '$label…';
+    });
+    var ok = false;
+    try {
+      await action(
+        Operation(
+          cancel: cancel,
+          onLog: (line) {
+            if (mounted) setState(() => _log.add(line));
+          },
+        ),
+      );
+      ok = true;
+      if (_status == '$label…') _status = '';
+    } on ToolsError catch (e) {
+      _status = e.message;
+      _problems = e.problems;
+    } on Exception catch (e) {
+      _status = '$e';
     }
-    final caches = <String, int>{};
-    for (final entry in {
-      'icache_bits': _icache,
-      'dcache_bits': _dcache,
-    }.entries) {
-      final text = entry.value.text.trim();
-      if (text.isEmpty) continue;
-      final bits = int.tryParse(text);
-      if (bits == null) {
-        _fail('O tamanho da cache é um número de bits (0 desliga).');
-        return null;
-      }
-      caches[entry.key] = bits;
-    }
-    return {
-      'name': _name.text.trim(),
-      'target': _target,
-      if (target.needsBoard) 'board': _board,
-      'software': _software,
-      'console': ?_console,
-      'profile': ?profile,
-      if (_rom.text.trim().isNotEmpty) 'rom': _rom.text.trim(),
-      if (_ram.text.trim().isNotEmpty) 'ram': _ram.text.trim(),
-      ...caches,
-      'peripherals': _peripherals.toList(),
-      'generate': _generate,
-    };
+    if (mounted) setState(() => _cancel = null);
+    return ok && mounted;
   }
 
   void _fail(String text) => setState(() {
@@ -160,43 +209,77 @@ class _HomePageState extends State<HomePage> {
     _problems = const [];
   });
 
+  /// Confere as escolhas no Tools sem gravar.
+  Future<void> _check() => _run('Conferindo', (operation) async {
+    final draft = _draft!;
+    final answer = await _s.api.apply(
+      draft.project,
+      draft.pending.changes,
+      revision: draft.view.revision,
+      dryRun: true,
+      operation: operation,
+    );
+    _problems = answer.problems;
+    _status = answer.problems.isEmpty
+        ? 'Nenhum problema encontrado.'
+        : 'Veja os achados abaixo.';
+  });
+
   Future<void> _create(BaseDescription d) async {
-    final spec = _spec(d);
-    if (spec == null) return;
-    await _s.setProjects(_projects.text.trim());
-    final cancel = CancelToken();
-    setState(() {
-      _cancel = cancel;
-      _log.clear();
-      _problems = const [];
-      _status = 'Criando o projeto…';
-    });
-    CreatedProject? made;
-    try {
-      made = await createProject(
-        _s.api,
-        spec,
-        _s.settings.projects,
-        operation: Operation(
-          cancel: cancel,
-          onLog: (line) {
-            if (mounted) setState(() => _log.add(line));
-          },
-        ),
-      );
-      _status = made.generationError == null
-          ? 'Projeto criado em ${made.folder}.'
-          : 'O projeto ficou em ${made.folder}, mas a geração falhou: ${made.generationError!.message}';
-      _problems = made.problems;
-    } on ToolsError catch (e) {
-      _status = e.message;
-      _problems = e.problems;
-    } on Exception catch (e) {
-      _status = '$e';
+    final problem = _startProblem(d);
+    if (problem != null) return _fail(problem);
+    if (_draft == null || _draftKey != _key) {
+      if (!await _startDraft(d)) return;
     }
-    if (!mounted) return;
-    setState(() => _cancel = null);
-    if (made != null) _openFolder(made.folder);
+    final draft = _draft!;
+    CreatedProject? made;
+    await _run('Criando o projeto', (operation) async {
+      made = await draft.finish(
+        _s.api,
+        _s.settings.projects,
+        operation: operation,
+      );
+      _s.runner.work.cleanups.remove(draft.discard);
+      _draft = null;
+      _draftKey = null;
+      _step = 0;
+      final failed = await _createApplications(made!.folder, operation);
+      _status = made!.generationError == null
+          ? 'Projeto criado em ${made!.folder}.'
+          : 'O projeto ficou em ${made!.folder}, mas a geração falhou: ${made!.generationError!.message}';
+      _problems = made!.problems;
+      if (failed.isNotEmpty) {
+        _status = '$_status\n${failed.join('\n')}';
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(failed.join('\n'))));
+        }
+      }
+    });
+    if (made != null && mounted) {
+      setState(() {});
+      _openFolder(made!.folder);
+    }
+  }
+
+  /// Cria a aplicação de cada linguagem marcada; devolve o que falhou.
+  Future<List<String>> _createApplications(
+    String folder,
+    Operation operation,
+  ) async {
+    final failed = <String>[];
+    if (_languages.isEmpty) return failed;
+    final project = Project.open(folder);
+    final sdk = SoftwareSdk(_s.runner);
+    for (final language in SoftwareLanguage.values) {
+      if (!_languages.contains(language)) continue;
+      final result = await sdk.create(project, language, operation: operation);
+      if (!result.ok) {
+        final reason = '${result.out}${result.err}'.trim();
+        failed.add('A aplicação ${language.label} não foi criada: $reason');
+      }
+    }
+    return failed;
   }
 
   void _openFolder(String folder) {
@@ -366,16 +449,16 @@ class _HomePageState extends State<HomePage> {
     final theme = Theme.of(context);
     final target = d.target(_target);
     final board = target?.needsBoard ?? false ? d.board(_board) : null;
-    final offers =
-        board?.peripherals ??
-        (target?.needsBoard ?? true ? const <Offer>[] : target!.peripherals);
+    final draft = _draft;
+    void changed() => setState(() {});
 
     Widget title(String text) => Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 8),
       child: Text(text, style: theme.textTheme.titleMedium),
     );
 
-    return [
+    List<Widget> start() => [
+      if (_s.baseOutdated || _s.busy) _outdatedBase(),
       TextField(
         key: const ValueKey('project-name'),
         controller: _name,
@@ -398,10 +481,7 @@ class _HomePageState extends State<HomePage> {
               ),
               selected: _target == t.name,
               onSelected: t.available
-                  ? (_) => setState(() {
-                      _target = t.name;
-                      _clearChoices();
-                    })
+                  ? (_) => setState(() => _target = t.name)
                   : null,
             ),
         ],
@@ -416,195 +496,187 @@ class _HomePageState extends State<HomePage> {
             for (final b in d.boards)
               DropdownMenuItem(value: b.name, child: Text(b.title)),
           ],
-          onChanged: (v) => setState(() {
-            _board = v;
-            _clearChoices();
-          }),
+          onChanged: (v) => setState(() => _board = v),
         ),
-        if (board != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(_boardSummary(board), style: theme.textTheme.bodySmall),
-          ),
+        if (board != null) BoardTags(board: board),
       ],
-      title('Núcleo'),
-      SwitchListTile(
-        key: const ValueKey('custom-core'),
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Escolher as extensões'),
-        subtitle: const Text('Desligado: o núcleo padrão da base.'),
-        value: _customCore,
-        onChanged: (v) => setState(() {
-          _customCore = v;
-          _coreBase ??= d.profiles.bases.firstOrNull;
-        }),
-      ),
-      if (_customCore)
-        CorePicker(
-          profiles: d.profiles,
-          base: _coreBase ?? '',
-          selected: _extensions,
-          onChanged: (base, selected) => setState(() {
-            _coreBase = base;
-            _extensions = selected;
-          }),
-        ),
-      title('Memória'),
-      ..._memoryFields(d, board, target),
-      title('Periféricos'),
-      if (offers.isEmpty)
-        const Text('Escolha a placa para ver o que ela oferece.'),
+      title('Preparar a compilação em'),
       Wrap(
         spacing: 8,
-        runSpacing: 8,
         children: [
-          for (final offer in offers)
+          for (final language in SoftwareLanguage.values)
             FilterChip(
-              key: ValueKey('offer-${offer.name}'),
-              label: Text(offer.name),
-              tooltip: offer.signals.isEmpty
-                  ? offer.key
-                  : '${offer.key}: ${offer.signals.join(', ')}',
-              selected: _peripherals.contains(offer.name),
+              key: ValueKey('language-${language.argument}'),
+              avatar: const Icon(Icons.code, size: 18),
+              label: Text(language.label),
+              selected: _languages.contains(language),
               onSelected: (on) => setState(
-                () => on
-                    ? _peripherals.add(offer.name)
-                    : _peripherals.remove(offer.name),
+                () =>
+                    on ? _languages.add(language) : _languages.remove(language),
               ),
             ),
         ],
+      ),
+    ];
+
+    List<Widget> core() {
+      final document = draft!.pending.current['core'];
+      final current = coreFromDefaults(document);
+      if (current == null) {
+        return [const Text('A plataforma não tem a seção core.')];
+      }
+      return [
+        CorePicker(
+          profiles: d.profiles,
+          base: current.base,
+          selected: current.selected,
+          onChanged: (base, selected) {
+            draft.pending
+              ..set(['core', 'type'], int.parse(base.substring(2, 4)))
+              ..set(['core', 'base'], base.substring(4).toUpperCase())
+              ..set([
+                'core',
+                'extensions',
+              ], coreExtensions(d.profiles, selected));
+            changed();
+          },
+        ),
+      ];
+    }
+
+    List<Widget> memory() => [
+      MemoryForm(
+        key: ObjectKey(draft),
+        pending: draft!.pending,
+        onChanged: changed,
+        hasBoard: target?.needsBoard ?? false,
+      ),
+    ];
+
+    List<Widget> peripherals() => [
+      PeripheralsForm(
+        key: ObjectKey(draft),
+        pending: draft!.pending,
+        onChanged: changed,
+        offers: board?.peripherals ?? target?.peripherals ?? const [],
+        kinds: d.kinds,
+        board: board,
+        pins: _pins,
       ),
       if (board?.uartPins ?? false) ...[
         title('Console'),
         DropdownButtonFormField<String>(
           key: const ValueKey('console'),
-          initialValue: _console ?? '',
+          initialValue: '${draft.pending.current['console'] ?? 'jtag'}',
           items: const [
-            DropdownMenuItem(value: '', child: Text('Padrão da base')),
             DropdownMenuItem(value: 'jtag', child: Text('JTAG (sem pinos)')),
             DropdownMenuItem(
               value: 'pinos',
               child: Text('UART nos pinos da placa'),
             ),
           ],
-          onChanged: (v) => setState(() => _console = v == '' ? null : v),
+          onChanged: (v) {
+            draft.pending.set(['console'], v);
+            changed();
+          },
         ),
       ],
-      title('Projeto'),
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Preparar a compilação de programas em C'),
-        value: _software,
-        onChanged: (v) => setState(() => _software = v ?? true),
-      ),
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Gerar o hardware ao criar'),
-        value: _generate,
-        onChanged: (v) => setState(() => _generate = v ?? true),
-      ),
-      if (_s.describeProblems.isNotEmpty)
-        ProblemList(problems: _s.describeProblems),
-      const SizedBox(height: 12),
+      const SizedBox(height: 16),
       Align(
-        alignment: Alignment.centerRight,
-        child: FilledButton.icon(
-          key: const ValueKey('create-project'),
-          onPressed: _working ? null : () => _create(d),
-          icon: const Icon(Icons.check),
-          label: const Text('Criar projeto'),
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: const ValueKey('check-draft'),
+          onPressed: _working ? null : _check,
+          icon: const Icon(Icons.fact_check_outlined),
+          label: const Text('Conferir'),
         ),
       ),
     ];
-  }
 
-  String _boardSummary(BoardInfo board) {
-    final io = [
-      for (final e in board.io.entries)
-        if (e.value is Map) '${e.key}: ${(e.value as Map)['count']}',
-    ];
+    final last = _step == _stepTitles.length - 1;
     return [
-      '${board.family} · ${board.device}',
-      if (io.isNotEmpty) io.join(' · '),
-      if (board.memories.isNotEmpty)
-        'memórias: ${board.memories.keys.join(', ')}',
-    ].join('\n');
-  }
-
-  /// Os campos de tamanho, com o padrão que o `describe` informa.
-  List<Widget> _memoryFields(
-    BaseDescription d,
-    BoardInfo? board,
-    TargetInfo? target,
-  ) {
-    final defaults = board?.defaults ?? target?.defaults ?? const {};
-    Object? at(String a, String b) {
-      final node = defaults[a];
-      return node is Map ? node[b] : null;
-    }
-
-    final memory = defaults['memory'];
-    Object? size(String side, String flat) {
-      if (memory is Map && memory[side] is Map) {
-        return (memory[side] as Map)['size_bytes'];
-      }
-      return defaults[flat];
-    }
-
-    String hint(Object? value) =>
-        value == null ? 'padrão da base' : 'padrão: $value';
-
-    Widget field(
-      String key,
-      TextEditingController c,
-      String label,
-      Object? value, [
-      int? multiple,
-    ]) => Expanded(
-      child: TextField(
-        key: ValueKey(key),
-        controller: c,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint(value),
-          floatingLabelBehavior: FloatingLabelBehavior.always,
-          helperText: multiple == null ? null : 'múltiplo de $multiple bytes',
-        ),
-      ),
-    );
-
-    return [
-      Row(
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
-          field(
-            'rom',
-            _rom,
-            'ROM (FLASH)',
-            size('instructions', 'rom_bytes'),
-            d.romMultiple,
-          ),
-          const SizedBox(width: 8),
-          field('ram', _ram, 'RAM', size('data', 'ram_bytes'), d.ramMultiple),
+          for (final (i, name) in _stepTitles.indexed)
+            ChoiceChip(
+              key: ValueKey('step-$i'),
+              label: Text('${i + 1}  $name'),
+              selected: i == _step,
+              onSelected: _working ? null : (_) => _goTo(d, i),
+            ),
         ],
       ),
       const SizedBox(height: 8),
+      ...switch (draft == null ? 0 : _step) {
+        0 => start(),
+        1 => core(),
+        2 => memory(),
+        _ => peripherals(),
+      },
+      if (_s.describeProblems.isNotEmpty)
+        ProblemList(problems: _s.describeProblems),
+      const SizedBox(height: 16),
       Row(
         children: [
-          field(
-            'icache',
-            _icache,
-            'Cache de instruções (bits)',
-            at('cache', 'icache_bits') ?? defaults['icache_bits'],
-          ),
-          const SizedBox(width: 8),
-          field(
-            'dcache',
-            _dcache,
-            'Cache de dados (bits)',
-            at('cache', 'dcache_bits') ?? defaults['dcache_bits'],
-          ),
+          if (_step > 0)
+            OutlinedButton(
+              key: const ValueKey('previous-step'),
+              onPressed: _working ? null : () => _goTo(d, _step - 1),
+              child: const Text('Voltar'),
+            ),
+          const Spacer(),
+          if (last)
+            FilledButton.icon(
+              key: const ValueKey('create-project'),
+              onPressed: _working || _s.busy ? null : () => _create(d),
+              icon: const Icon(Icons.check),
+              label: const Text('Criar projeto'),
+            )
+          else
+            FilledButton(
+              key: const ValueKey('next-step'),
+              onPressed: _working || _s.busy ? null : () => _goTo(d, _step + 1),
+              child: const Text('Próximo'),
+            ),
         ],
       ),
     ];
   }
+
+  /// A base local ficou para trás: alvos e recursos novos só aparecem depois
+  /// de atualizar.
+  Widget _outdatedBase() => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 12),
+    child: Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'A base local tem atualização. Alvos e recursos novos só aparecem '
+              'depois de atualizar. Os projetos já criados não mudam.',
+            ),
+            OperationPanel(
+              running: _s.busy,
+              lines: _s.log,
+              status: _s.message,
+              onCancel: _s.cancel,
+            ),
+            if (!_s.busy)
+              Align(
+                alignment: Alignment.centerRight,
+                child: OutlinedButton(
+                  key: const ValueKey('update-base'),
+                  onPressed: _working ? null : _s.updateBase,
+                  child: const Text('Atualizar a base'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

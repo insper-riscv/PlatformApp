@@ -4,7 +4,6 @@ library;
 
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'project.dart';
@@ -37,8 +36,26 @@ String? sdkUnavailable(Project project) {
   return null;
 }
 
-bool hasSoftware(Project project) =>
-    File(p.join(project.folder, 'rv32.toml')).existsSync();
+/// Onde fica a aplicação de uma linguagem: uma pasta por linguagem, porque o
+/// SDK aceita um programa por pasta.
+String softwareFolder(Project project, SoftwareLanguage language) =>
+    p.join(project.folder, 'software', language.argument);
+
+bool hasApplication(String folder) =>
+    File(p.join(folder, 'rv32.toml')).existsSync();
+
+/// As pastas com aplicação: a da raiz, de projetos anteriores, e as de cada
+/// linguagem.
+List<String> applicationFolders(Project project) => [
+  for (final folder in [
+    project.folder,
+    for (final language in SoftwareLanguage.values)
+      softwareFolder(project, language),
+  ])
+    if (hasApplication(folder)) folder,
+];
+
+bool hasSoftware(Project project) => applicationFolders(project).isNotEmpty;
 
 String _script(Project project, String name) =>
     p.join(project.workspace, 'Platform', 'sdk', 'scripts', name);
@@ -51,7 +68,7 @@ class SoftwareSdk {
 
   static const _timeout = Duration(minutes: 15);
 
-  /// Cria a aplicação na pasta do projeto e gera os drivers.
+  /// Cria a aplicação em `software/<linguagem>` e gera os drivers dela.
   Future<RunResult> create(
     Project project,
     SoftwareLanguage language, {
@@ -59,19 +76,39 @@ class SoftwareSdk {
   }) async {
     final reason = sdkUnavailable(project);
     if (reason != null) return RunResult(2, '', reason);
+    final folder = softwareFolder(project, language);
     final created = await _run(project, [
       'bash',
       _script(project, 'rv32-new'),
       language.argument,
-      project.folder,
+      folder,
     ], operation);
     if (!created.ok) return created;
-    return refresh(project, operation: operation);
+    return _drivers(project, folder, operation);
   }
 
-  /// Gera de novo os drivers a partir do `platform.yaml`. Um projeto antigo
-  /// usa o SDK que o app instalou no checkout dele.
+  /// Gera de novo os drivers de todas as aplicações a partir do
+  /// `platform.yaml`.
   Future<RunResult> refresh(Project project, {Operation? operation}) async {
+    final folders = applicationFolders(project);
+    var result = RunResult(
+      2,
+      '',
+      sdkUnavailable(project) ?? 'O projeto não tem uma aplicação.',
+    );
+    for (final folder in folders) {
+      result = await _drivers(project, folder, operation);
+      if (!result.ok) break;
+    }
+    return result;
+  }
+
+  /// Um projeto antigo usa o SDK que o app instalou no checkout dele.
+  Future<RunResult> _drivers(
+    Project project,
+    String folder,
+    Operation? operation,
+  ) async {
     final script = project.legacy
         ? p.join(project.workspace, 'scripts', 'rv32-project')
         : _script(project, 'rv32-project');
@@ -84,7 +121,7 @@ class SoftwareSdk {
     }
     return _run(
       project,
-      ['bash', script, '--project', project.folder, 'drivers'],
+      ['bash', script, '--project', folder, 'drivers'],
       operation,
       environment: project.legacy
           ? const {
@@ -109,32 +146,4 @@ class SoftwareSdk {
     cancel: operation?.cancel,
     onLog: operation?.onLog,
   );
-}
-
-class SoftwareLanguagePicker extends StatelessWidget {
-  const SoftwareLanguagePicker({
-    super.key,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final SoftwareLanguage value;
-  final ValueChanged<SoftwareLanguage>? onChanged;
-
-  @override
-  Widget build(BuildContext context) =>
-      DropdownButtonFormField<SoftwareLanguage>(
-        key: const ValueKey('software-language'),
-        initialValue: value,
-        decoration: const InputDecoration(labelText: 'Software da aplicação'),
-        items: [
-          for (final language in SoftwareLanguage.values)
-            DropdownMenuItem(value: language, child: Text(language.label)),
-        ],
-        onChanged: onChanged == null
-            ? null
-            : (language) {
-                if (language != null) onChanged!(language);
-              },
-      );
 }

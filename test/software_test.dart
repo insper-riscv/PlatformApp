@@ -18,12 +18,17 @@ void main() {
     expect(result.ok, isTrue);
     final scripts = p.join(project.workspace, 'Platform', 'sdk', 'scripts');
     expect(runner.calls.map((call) => call.command), [
-      ['bash', p.join(scripts, 'rv32-new'), 'cpp', project.folder],
+      [
+        'bash',
+        p.join(scripts, 'rv32-new'),
+        'cpp',
+        softwareFolder(project, SoftwareLanguage.cpp),
+      ],
       [
         'bash',
         p.join(scripts, 'rv32-project'),
         '--project',
-        project.folder,
+        softwareFolder(project, SoftwareLanguage.cpp),
         'drivers',
       ],
     ]);
@@ -53,8 +58,31 @@ void main() {
     expect(runner.calls, isEmpty);
   });
 
+  test('atualiza os drivers de cada linguagem que o projeto tem', () async {
+    final project = makeProject(tempDir(addTearDown), sdk: true);
+    for (final language in [SoftwareLanguage.c, SoftwareLanguage.rust]) {
+      final folder = Directory(softwareFolder(project, language))
+        ..createSync(recursive: true);
+      File(p.join(folder.path, 'rv32.toml')).writeAsStringSync('');
+    }
+    final runner = FakeRunner();
+    await SoftwareSdk(runner).refresh(project);
+    expect(
+      [for (final call in runner.calls) call.command[3]],
+      [
+        softwareFolder(project, SoftwareLanguage.c),
+        softwareFolder(project, SoftwareLanguage.rust),
+      ],
+    );
+  });
+
   test('um projeto antigo atualiza com o SDK que já tem', () async {
-    final project = makeProject(tempDir(addTearDown), legacy: true, sdk: true);
+    final project = makeProject(
+      tempDir(addTearDown),
+      legacy: true,
+      sdk: true,
+      software: true,
+    );
     final runner = FakeRunner();
     final sdk = SoftwareSdk(runner);
     expect(sdkUnavailable(project), contains('formato antigo'));

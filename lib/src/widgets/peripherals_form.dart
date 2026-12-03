@@ -1,0 +1,454 @@
+/// A página de periféricos: cada um é um cartão com nome, tipo, endereço, os
+/// campos do tipo, o agrupamento dos pinos e os pinos reais da placa.
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../tools/changes.dart';
+import '../tools/models.dart';
+import 'peripheral_dialog.dart';
+
+/// Nome, ícone e o que faz, por tipo (ou pela chave, nos que não têm tipo).
+const _kinds = {
+  'UART': ('UART (console)', Icons.terminal, 'Entrada e saída de texto.'),
+  'CLINT': (
+    'CLINT',
+    Icons.timer_outlined,
+    'Timer de máquina e interrupção de software.',
+  ),
+  'PLIC': (
+    'PLIC',
+    Icons.notifications_active_outlined,
+    'Controlador das interrupções externas.',
+  ),
+  'leds': ('LEDs', Icons.lightbulb_outline, 'Saídas nos LEDs da placa.'),
+  'switches': ('Chaves', Icons.toggle_on_outlined, 'Entradas das chaves.'),
+  'keys': ('Botões', Icons.radio_button_checked, 'Entradas dos botões.'),
+  'gpio': ('GPIO', Icons.settings_input_component, 'Pinos de uso geral.'),
+  'seg_display': (
+    'Display de 7 segmentos',
+    Icons.pin_outlined,
+    'Dígitos da placa.',
+  ),
+  'timer': ('Timer', Icons.timer_outlined, 'Temporizador.'),
+  'ps2': ('PS/2', Icons.keyboard_outlined, 'Teclado ou mouse.'),
+  'video': ('Vídeo', Icons.monitor, 'Saída de vídeo.'),
+  'sd_native': ('Cartão SD', Icons.sd_card_outlined, 'SD no modo nativo.'),
+  'sd_spi': ('Cartão SD (SPI)', Icons.sd_card_outlined, 'SD por SPI.'),
+  'ir': (
+    'Infravermelho',
+    Icons.settings_remote_outlined,
+    'Receptor de controle remoto.',
+  ),
+  'lcd': ('LCD', Icons.text_fields, 'Display de caracteres.'),
+  'usb': ('USB', Icons.usb, 'Controlador USB da placa.'),
+  'i2c': ('I²C', Icons.device_hub, 'Barramento I²C.'),
+  'spi': ('SPI', Icons.device_hub, 'Barramento SPI.'),
+  'uart': ('Serial (UART)', Icons.cable, 'Porta serial.'),
+  'audio': ('Áudio', Icons.volume_up_outlined, 'Codec de áudio.'),
+  'eth': ('Ethernet', Icons.lan_outlined, 'Rede com fio.'),
+  'tv': ('Entrada de TV', Icons.tv, 'Decodificador de vídeo analógico.'),
+  'adc': ('ADC', Icons.show_chart, 'Conversor analógico-digital.'),
+  'adxl345': (
+    'Acelerômetro',
+    Icons.screen_rotation_outlined,
+    'Acelerômetro ADXL345.',
+  ),
+  'hdmi': ('HDMI', Icons.monitor, 'Saída HDMI.'),
+  'hdmi_audio': ('Áudio HDMI', Icons.volume_up_outlined, 'Som pelo HDMI.'),
+};
+
+(String, IconData, String) _describe(String key, Map<dynamic, dynamic> block) {
+  final kind = block['kind'];
+  final name = kind == 'gpio' ? block['role'] : kind ?? key;
+  return _kinds[name] ?? ('${kind ?? key}', Icons.extension_outlined, '');
+}
+
+class PeripheralsForm extends StatelessWidget {
+  const PeripheralsForm({
+    super.key,
+    required this.pending,
+    required this.onChanged,
+    required this.offers,
+    required this.kinds,
+    this.board,
+    this.pins = const [],
+  });
+
+  final PendingDocument pending;
+  final VoidCallback onChanged;
+  final List<Offer> offers;
+  final List<PeripheralKindInfo> kinds;
+  final BoardInfo? board;
+  final List<PinInfo> pins;
+
+  Map<dynamic, dynamic> get _peripherals {
+    final map = pending.current['peripherals'];
+    return map is Map ? map : const {};
+  }
+
+  void _set(List<Object> path, Object? value) {
+    pending.set(path, value);
+    onChanged();
+  }
+
+  /// Os sinais da placa de um bloco: os da oferta do mesmo tipo e papel.
+  List<String> _signals(String key, Map<dynamic, dynamic> block) {
+    for (final offer in offers) {
+      if (offer.key == key) return offer.signals;
+    }
+    for (final offer in offers) {
+      if (offer.kind == block['kind'] && offer.block['role'] == block['role']) {
+        return offer.signals;
+      }
+    }
+    return const [];
+  }
+
+  /// `LEDR[9:0]` vale para os pinos `LEDR[0]` a `LEDR[9]`.
+  List<PinInfo> _pinsOf(List<String> signals) {
+    final names = {for (final s in signals) s.split('[').first};
+    return [
+      for (final pin in pins)
+        if (names.contains(pin.name.split('[').first)) pin,
+    ];
+  }
+
+  /// Quantos pinos (ou dígitos) há para agrupar.
+  int _count(Map<dynamic, dynamic> block) {
+    final role = block['kind'] == 'seg_display' ? 'display' : block['role'];
+    final io = board?.io[role];
+    return io is Map && io['count'] is int ? io['count'] as int : 0;
+  }
+
+  Widget _groups(String key, Map<dynamic, dynamic> block) {
+    final count = _count(block);
+    final groups = block['groups'];
+    final mode = groups == 'all' || groups == null
+        ? 'all'
+        : groups == 'solo'
+        ? 'solo'
+        : 'custom';
+    final path = <Object>['peripherals', key, 'groups'];
+    final list = [
+      if (groups is List)
+        for (final g in groups) [...(g as List).cast<int>()],
+    ];
+    final used = {for (final g in list) ...g};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 12, bottom: 6),
+          child: Text('Pinos ligados e seus registradores'),
+        ),
+        SegmentedButton<String>(
+          segments: const [
+            ButtonSegment(value: 'all', label: Text('Todos juntos')),
+            ButtonSegment(value: 'solo', label: Text('Um por pino')),
+            ButtonSegment(value: 'custom', label: Text('Personalizado')),
+          ],
+          selected: {mode},
+          onSelectionChanged: (s) => _set(
+            path,
+            s.first == 'custom'
+                ? [
+                    [for (var i = 0; i < count && i < 8; i++) i],
+                  ]
+                : s.first,
+          ),
+        ),
+        if (mode == 'custom') ...[
+          for (var g = 0; g < list.length; g++)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text('Grupo ${g + 1}'),
+                      if (list.length > 1)
+                        IconButton(
+                          tooltip: 'Remover grupo',
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => _set(path, [...list]..removeAt(g)),
+                        ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (var i = 0; i < count; i++)
+                        FilterChip(
+                          label: Text('$i'),
+                          selected: list[g].contains(i),
+                          // Um pino só pode estar em um grupo.
+                          onSelected: !list[g].contains(i) && used.contains(i)
+                              ? null
+                              : (on) => _set(path, [
+                                  for (var j = 0; j < list.length; j++)
+                                    j != g
+                                        ? list[j]
+                                        : on
+                                        ? ([...list[j], i]..sort())
+                                        : [
+                                            for (final x in list[j])
+                                              if (x != i) x,
+                                          ],
+                                ]),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          TextButton.icon(
+            onPressed: () => _set(path, [...list, <int>[]]),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Adicionar grupo'),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _kindField(String key, Map<dynamic, dynamic> block, KindField field) {
+    final path = <Object>['peripherals', key, field.name];
+    final value = block[field.name];
+    if (field.type == 'bool') {
+      return FilterChip(
+        label: Text(field.name),
+        selected: value == true,
+        onSelected: (on) => _set(path, on),
+      );
+    }
+    if (field.type == 'choice') {
+      return SizedBox(
+        width: 220,
+        child: DropdownButtonFormField<String>(
+          key: ValueKey('field-$key-${field.name}'),
+          initialValue: field.choices.contains('$value') ? '$value' : null,
+          decoration: InputDecoration(labelText: field.name),
+          items: [
+            for (final c in field.choices)
+              DropdownMenuItem(value: c, child: Text(c)),
+          ],
+          onChanged: (v) => _set(path, v),
+        ),
+      );
+    }
+    return SizedBox(
+      width: 220,
+      child: TextFormField(
+        key: ValueKey('field-$key-${field.name}'),
+        initialValue: value == null ? '' : '$value',
+        decoration: InputDecoration(
+          labelText: field.name,
+          hintText: 'padrão',
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+        ),
+        onChanged: (text) {
+          if (text.trim().isEmpty) {
+            pending.delete(path);
+            onChanged();
+          } else {
+            _set(path, parseFieldValue(text, field.type == 'int' ? null : ''));
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, String key, Map<dynamic, dynamic> block) {
+    final (title, icon, text) = _describe(key, block);
+    final kind = kinds.where((k) => k.kind == block['kind']).firstOrNull;
+    final signals = _signals(key, block);
+    final real = _pinsOf(signals);
+    return Card(
+      key: ValueKey('peripheral-$key'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      if (text.isNotEmpty)
+                        Text(
+                          text,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Remover $key',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () {
+                    pending.delete(['peripherals', key]);
+                    onChanged();
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    key: ValueKey('name-$key'),
+                    initialValue: key,
+                    decoration: const InputDecoration(
+                      labelText: 'Nome',
+                      helperText: 'Enter para renomear',
+                    ),
+                    onFieldSubmitted: (to) {
+                      if (pending.rename(['peripherals', key], to.trim())) {
+                        onChanged();
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextFormField(
+                    key: ValueKey('base-$key'),
+                    initialValue: '${block['base'] ?? 'auto'}',
+                    decoration: const InputDecoration(
+                      labelText: 'Endereço inicial',
+                      helperText: 'auto deixa o Tools escolher',
+                    ),
+                    onChanged: (v) {
+                      if (v.trim().isNotEmpty) {
+                        _set(['peripherals', key, 'base'], v.trim());
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+            if (kind != null && kind.fields.isNotEmpty)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Ajustes do periférico'),
+                childrenPadding: const EdgeInsets.only(bottom: 8),
+                children: [
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final field in kind.fields)
+                        _kindField(key, block, field),
+                    ],
+                  ),
+                ],
+              ),
+            if (const {'gpio', 'seg_display'}.contains(block['kind']) &&
+                _count(block) > 0)
+              _groups(key, block),
+            if (signals.isNotEmpty)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text(
+                  real.isEmpty
+                      ? 'Sinais da placa: ${signals.join(', ')}'
+                      : 'Pinos reais da placa (${real.length})',
+                ),
+                childrenPadding: const EdgeInsets.only(bottom: 8),
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final pin in real)
+                        Chip(label: Text('${pin.name} → ${pin.pin}')),
+                      if (real.isEmpty)
+                        for (final s in signals) Chip(label: Text(s)),
+                    ],
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _freeKey(String key) {
+    var name = key;
+    for (var i = 2; _peripherals.containsKey(name); i++) {
+      name = '${key}_$i';
+    }
+    return name;
+  }
+
+  Future<void> _byKind(BuildContext context) async {
+    final added = await showDialog<NewPeripheral>(
+      context: context,
+      builder: (_) => PeripheralDialog(
+        offers: const [],
+        kinds: kinds,
+        taken: {for (final k in _peripherals.keys) '$k'},
+      ),
+    );
+    if (added != null) _set(['peripherals', added.key], added.block);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final available = [
+      for (final offer in offers)
+        if (!_peripherals.containsKey(offer.key)) offer,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 12, bottom: 8),
+          child: Text('O que dá para acrescentar nesta placa'),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final offer in available)
+              ActionChip(
+                key: ValueKey('add-offer-${offer.name}'),
+                avatar: const Icon(Icons.add, size: 18),
+                label: Text(
+                  '${_describe(offer.key, offer.block).$1} (${offer.key})',
+                ),
+                onPressed: () =>
+                    _set(['peripherals', _freeKey(offer.key)], offer.block),
+              ),
+            ActionChip(
+              key: const ValueKey('add-by-type'),
+              avatar: const Icon(Icons.tune, size: 18),
+              label: const Text('Outro, por tipo…'),
+              onPressed: () => _byKind(context),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        for (final entry in _peripherals.entries)
+          if (entry.value case final Map<dynamic, dynamic> block)
+            _card(context, '${entry.key}', block),
+        if (_peripherals.isEmpty) const Text('Nenhum periférico.'),
+      ],
+    );
+  }
+}

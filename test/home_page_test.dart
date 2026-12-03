@@ -8,7 +8,6 @@ import 'package:platform_app/src/app_state.dart';
 import 'package:platform_app/src/pages/home_page.dart';
 import 'package:platform_app/src/settings.dart';
 import 'package:platform_app/src/tools/models.dart';
-import 'package:platform_app/src/tools/runner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -41,6 +40,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Abre a página [step] da criação (0 é a primeira).
+  Future<void> goTo(WidgetTester tester, int step) async {
+    await tester.tap(find.byKey(ValueKey('step-$step')));
+    await tester.pumpAndSettle();
+  }
+
   ChoiceChip chip(WidgetTester tester, String target) =>
       tester.widget<ChoiceChip>(find.byKey(ValueKey('target-$target')));
 
@@ -52,106 +57,151 @@ void main() {
     expect(find.textContaining('indisponível'), findsNWidgets(2));
   });
 
-  testWidgets('um alvo sem placa que o Tools oferecer não pede placa', (
-    tester,
-  ) async {
-    // O que o contrato descreve para a simulação a partir do Tools 1.50.0.
-    final data = fixtureData('describe');
-    final simulation = (data['targets'] as List)[1] as Map<String, dynamic>;
-    simulation['available'] = true;
-    simulation['defaults'] = {
-      'rom_bytes': 65536,
-      'ram_bytes': 65536,
-      'icache_bits': 0,
-      'dcache_bits': 0,
-    };
-    simulation['peripherals'] = [
-      {
-        'offer': 'timer',
-        'key': 'TIMER0',
-        'kind': 'timer',
-        'block': {'kind': 'timer'},
-        'signals': <String>[],
-      },
-    ];
-    state.description = BaseDescription(data);
-    await open(tester);
-    await tester.tap(find.byKey(const ValueKey('target-simulation')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('board')), findsNothing);
-    expect(find.byKey(const ValueKey('offer-timer')), findsOneWidget);
-    expect(find.text('padrão: 65536'), findsNWidgets(2));
-  });
-
-  testWidgets('a placa mostra os padrões e as ofertas', (tester) async {
-    await open(tester);
-    await chooseBoard(tester, 'Terasic DE0-CV');
-    expect(find.byKey(const ValueKey('offer-ledr')), findsOneWidget);
-    expect(find.text('padrão: 126976'), findsOneWidget);
-    expect(find.byKey(const ValueKey('console')), findsNothing);
-    await chooseBoard(tester, state.description!.board('de2-115')!.title);
-    expect(find.byKey(const ValueKey('console')), findsOneWidget);
-  });
-
-  testWidgets('criar manda o spec só com o que foi escolhido', (tester) async {
-    // A resposta é um erro, para a tela ficar e mostrar o motivo.
-    runner.answer = (call, onLog, _) {
-      onLog?.call('==> Platform');
-      return fixtureResult('err_unknown_board');
-    };
-    await open(tester);
+  Future<void> fill(WidgetTester tester) async {
     await tester.enterText(
       find.byKey(const ValueKey('project-name')),
       'Meu Projeto',
     );
     await chooseBoard(tester, 'Terasic DE0-CV');
-    await tester.enterText(find.byKey(const ValueKey('ram')), '64K');
-    await tester.enterText(find.byKey(const ValueKey('dcache')), '0');
-    await tester.tap(find.byKey(const ValueKey('offer-ledr')));
-    await tester.tap(find.byKey(const ValueKey('create-project')));
+  }
+
+  /// O rascunho mexe em disco de verdade, fora do relógio falso do teste.
+  Future<void> advance(WidgetTester tester, int step) async {
+    await tester.runAsync(() => goTo(tester, step));
     await tester.pumpAndSettle();
-    expect(runner.calls.single.json, {
+  }
+
+  testWidgets('a placa aparece em etiquetas, com as interfaces', (
+    tester,
+  ) async {
+    await open(tester);
+    await chooseBoard(tester, 'Terasic DE0-CV');
+    for (final tag in [
+      'cyclone-v',
+      '18.480 ALMs',
+      'LEDs: 10',
+      'SDRAM 64 MB',
+      'VGA',
+      'PS/2 ×2',
+      'Cartão SD',
+    ]) {
+      expect(find.widgetWithText(Chip, tag), findsOneWidget, reason: tag);
+    }
+  });
+
+  testWidgets('sair do início cria o rascunho e mostra o que ele tem', (
+    tester,
+  ) async {
+    runner.answer = (call, _, _) => draftAnswer(call);
+    await open(tester);
+    await fill(tester);
+    await advance(tester, 1);
+    expect(runner.calls.first.json, {
       'schema_version': 1,
       'name': 'Meu Projeto',
       'target': 'fpga',
       'board': 'de0-cv',
       'software': true,
-      'ram': '64K',
-      'dcache_bits': 0,
-      'peripherals': ['ledr'],
       'generate': true,
     });
+    expect(find.text('RV32I'), findsOneWidget);
+    final m = tester.widget<FilterChip>(find.byKey(const ValueKey('core-M')));
+    expect(m.selected, isTrue);
+    final zmmul = tester.widget<FilterChip>(
+      find.byKey(const ValueKey('core-Zmmul')),
+    );
+    expect(zmmul.onSelected, isNull);
+
+    await advance(tester, 2);
+    expect(find.byKey(const ValueKey('address-bits')), findsOneWidget);
+    expect(find.byKey(const ValueKey('boot-size')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cache-data-0')), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('size-data-0')), '32M');
+    await advance(tester, 1);
+    await advance(tester, 2);
+    expect(find.text('32M'), findsOneWidget);
+
+    await advance(tester, 3);
+    expect(find.byKey(const ValueKey('peripheral-LEDR')), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-offer-kbd')), findsOneWidget);
+    // O rascunho é um só enquanto o início não muda.
+    expect(
+      runner.calls.where((c) => c.command.contains('new-project')),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('criar move o rascunho para a pasta de projetos', (tester) async {
+    runner.answer = (call, _, _) => draftAnswer(call);
+    await open(tester);
+    await fill(tester);
+    await advance(tester, 3);
+    await tester.tap(find.byKey(const ValueKey('add-offer-kbd')));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('create-project')));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    expect(
+      [
+        for (final e in Directory(state.settings.projects).listSync())
+          p.basename(e.path),
+      ],
+      ['meu-projeto'],
+    );
+    final apply = runner.calls.firstWhere((c) => c.command.contains('apply'));
+    expect(apply.input, contains('KBD'));
+  });
+
+  testWidgets('as três linguagens podem ser marcadas juntas', (tester) async {
+    await open(tester);
+    for (final name in ['cpp', 'rust']) {
+      await tester.tap(find.byKey(ValueKey('language-$name')));
+      await tester.pumpAndSettle();
+    }
+    for (final name in ['c', 'cpp', 'rust']) {
+      final chip = tester.widget<FilterChip>(
+        find.byKey(ValueKey('language-$name')),
+      );
+      expect(chip.selected, isTrue, reason: name);
+    }
+  });
+
+  testWidgets('um erro do Tools mantém a primeira página', (tester) async {
+    runner.answer = (call, onLog, _) {
+      onLog?.call('==> Platform');
+      return fixtureResult('err_unknown_board');
+    };
+    await open(tester);
+    await fill(tester);
+    await advance(tester, 1);
     expect(find.textContaining("unknown board 'nope'"), findsOneWidget);
-    expect(find.textContaining('==> Platform'), findsOneWidget);
+    expect(find.byKey(const ValueKey('project-name')), findsOneWidget);
     expect(Directory(state.settings.projects).listSync(), isEmpty);
   });
 
   testWidgets('sem nome ou placa nada é executado', (tester) async {
     await open(tester);
-    await tester.tap(find.byKey(const ValueKey('create-project')));
+    await tester.tap(find.byKey(const ValueKey('next-step')));
     await tester.pump();
     expect(find.text('Dê um nome ao projeto.'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('project-name')), 'x');
-    await tester.tap(find.byKey(const ValueKey('create-project')));
-    await tester.pump();
+    await goTo(tester, 3);
     expect(find.text('Escolha a placa.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('create-project')), findsNothing);
     expect(runner.calls, isEmpty);
   });
 
-  testWidgets('a criação em andamento pode ser cancelada', (tester) async {
-    runner.answer = (call, _, cancel) async {
-      await cancel!.whenCancelled;
-      return RunResult(137, '', '', outcome: RunOutcome.cancelled);
-    };
+  testWidgets('a base desatualizada é avisada e pode ser atualizada', (
+    tester,
+  ) async {
+    state.base = BaseStatus({'present': true, 'update_available': true});
     await open(tester);
-    await tester.enterText(find.byKey(const ValueKey('project-name')), 'x');
-    await chooseBoard(tester, 'Terasic DE0-CV');
-    await tester.tap(find.byKey(const ValueKey('create-project')));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('cancel-operation')));
+    expect(find.byKey(const ValueKey('update-base')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('update-base')));
     await tester.pumpAndSettle();
-    expect(find.text('Operação cancelada.'), findsOneWidget);
-    expect(Directory(state.settings.projects).listSync(), isEmpty);
+    expect(runner.calls, isNotEmpty);
+    expect(runner.calls.first.command, containsAllInOrder(['base', 'status']));
   });
 
   testWidgets('sem a base descrita a tela mostra o motivo e deixa tentar', (
