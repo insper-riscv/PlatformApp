@@ -1,76 +1,74 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:platform_app/src/software.dart';
+import 'package:platform_app/src/tools/runner.dart';
 
 import 'support.dart';
 
 void main() {
-  test(
-    'exporta com os caminhos como argumentos e limpa os temporários',
-    () async {
-      final root = Directory.systemTemp.createTempSync('project with spaces ');
-      addTearDown(() => root.deleteSync(recursive: true));
-      final project = makeProject(root, legacy: true);
-      var archived = false;
-      final runner = FakeRunner((call, _, _) {
-        archived = File(call.command[3]).readAsBytesSync().length == 3;
-        return fixtureResult('check');
-      });
-      final result = await SoftwareSdk(runner).createFromBundle(
-        project,
-        SoftwareLanguage.rust,
-        Uint8List.fromList([1, 2, 3]),
-      );
-      expect(result.ok, isTrue);
-      expect(archived, isTrue);
-      final call = runner.calls.single;
-      expect(
-        call.command,
-        containsAllInOrder([
-          'create',
-          '--hardware-root',
-          project.workspace,
-          '--platform',
-          project.platformRelative,
-          '--language',
-          'rust',
-        ]),
-      );
-      expect(call.mounts, contains(project.folder));
-      expect(File(call.command[3]).existsSync(), isFalse);
-    },
-  );
-
-  test('atualizar usa o SDK incluído no próprio projeto', () async {
-    final project = makeProject(tempDir(addTearDown), legacy: true);
+  test('cria a aplicação na pasta do projeto e gera os drivers', () async {
+    final root = Directory.systemTemp.createTempSync('project with spaces ');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final project = makeProject(root, sdk: true);
     final runner = FakeRunner();
-    await SoftwareSdk(runner).refresh(project);
+    final result = await SoftwareSdk(runner)
+        .create(project, SoftwareLanguage.cpp);
+    expect(result.ok, isTrue);
+    final scripts = p.join(project.workspace, 'Platform', 'sdk', 'scripts');
+    expect(runner.calls.map((call) => call.command), [
+      ['bash', p.join(scripts, 'rv32-new'), 'cpp', project.folder],
+      [
+        'bash',
+        p.join(scripts, 'rv32-project'),
+        '--project',
+        project.folder,
+        'drivers',
+      ],
+    ]);
+    for (final call in runner.calls) {
+      expect(call.mounts, [project.folder]);
+      expect(call.cwd, project.workspace);
+    }
+  });
+
+  test('sem criar a aplicação, não tenta gerar os drivers', () async {
+    final project = makeProject(tempDir(addTearDown), sdk: true);
+    final runner = FakeRunner((_, _, _) => RunResult(1, '', 'não sobrescrevo'));
+    final result = await SoftwareSdk(runner)
+        .create(project, SoftwareLanguage.c);
+    expect(result.err, 'não sobrescrevo');
+    expect(runner.calls, hasLength(1));
+  });
+
+  test('uma base sem o SDK não roda nada e diz por quê', () async {
+    final project = makeProject(tempDir(addTearDown));
+    final runner = FakeRunner();
+    final sdk = SoftwareSdk(runner);
+    expect(sdkUnavailable(project), contains('hardware/Platform/sdk'));
+    final created = await sdk.create(project, SoftwareLanguage.rust);
+    expect(created.err, sdkUnavailable(project));
+    expect((await sdk.refresh(project)).ok, isFalse);
+    expect(runner.calls, isEmpty);
+  });
+
+  test('um projeto antigo atualiza com o SDK que já tem', () async {
+    final project = makeProject(tempDir(addTearDown), legacy: true, sdk: true);
+    final runner = FakeRunner();
+    final sdk = SoftwareSdk(runner);
+    expect(sdkUnavailable(project), contains('formato antigo'));
+    expect((await sdk.create(project, SoftwareLanguage.c)).ok, isFalse);
+    expect(runner.calls, isEmpty);
+    await sdk.refresh(project);
     final call = runner.calls.single;
     expect(call.command, [
       'bash',
-      '${project.workspace}/scripts/rv32-project',
+      p.join(project.workspace, 'scripts', 'rv32-project'),
       '--project',
       project.folder,
       'drivers',
     ]);
     expect(call.environment['UV_PROJECT_ENVIRONMENT'], startsWith('/tmp/'));
-  });
-
-  test('num projeto no formato atual o SDK não roda e diz por quê', () async {
-    final project = makeProject(tempDir(addTearDown));
-    final runner = FakeRunner();
-    final sdk = SoftwareSdk(runner);
-    expect((await sdk.refresh(project)).err, sdkUnavailable);
-    expect(
-      (await sdk.createFromBundle(
-        project,
-        SoftwareLanguage.c,
-        Uint8List(0),
-      )).ok,
-      isFalse,
-    );
-    expect(runner.calls, isEmpty);
   });
 }

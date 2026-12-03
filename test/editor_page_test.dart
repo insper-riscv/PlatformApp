@@ -30,8 +30,14 @@ void main() {
     WidgetTester tester, {
     bool legacy = false,
     bool software = false,
+    bool sdk = false,
   }) async {
-    final project = makeProject(root, legacy: legacy, software: software);
+    final project = makeProject(
+      root,
+      legacy: legacy,
+      software: software,
+      sdk: sdk,
+    );
     await tester.binding.setSurfaceSize(const Size(1300, 1000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -262,20 +268,45 @@ void main() {
     expect(change['value'], contains('Zicond'));
   });
 
-  testWidgets('projeto no formato atual: o SDK fica desligado com o motivo', (
+  testWidgets('uma base sem o SDK: a criação fica desligada com o motivo', (
     tester,
   ) async {
-    await open(tester);
+    final project = await open(tester);
     await tab(tester, 'Software');
-    expect(find.text(sdkUnavailable), findsOneWidget);
+    expect(find.text(sdkUnavailable(project)!), findsOneWidget);
     expect(find.text('Criar aplicação e drivers'), findsNothing);
+  });
+
+  testWidgets('cria a aplicação em C++ pelo SDK da base', (tester) async {
+    final project = await open(tester, sdk: true);
+    await tab(tester, 'Software');
+    await tester.tap(find.byKey(const ValueKey('software-language')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('C++').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Criar aplicação e drivers'));
+    await tester.pumpAndSettle();
+    final scripts = '${project.workspace}/Platform/sdk/scripts';
+    expect(
+      runner.calls.map((call) => call.command),
+      containsAllInOrder([
+        ['bash', '$scripts/rv32-new', 'cpp', project.folder],
+        containsAllInOrder(['bash', '$scripts/rv32-project']),
+      ]),
+    );
+    expect(find.textContaining('Projeto C++ criado'), findsOneWidget);
   });
 
   testWidgets(
     'projeto antigo: avisa, não deriva e atualiza os drivers ao gerar',
     (tester) async {
       answers['show'] = fixtureResult('legacy_show');
-      final project = await open(tester, legacy: true, software: true);
+      final project = await open(
+        tester,
+        legacy: true,
+        software: true,
+        sdk: true,
+      );
       expect(find.textContaining('formato antigo'), findsOneWidget);
       await act(tester, 'generate');
       expect(applies().single.json['derive'], isFalse);
