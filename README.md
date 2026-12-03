@@ -93,11 +93,21 @@ O alvo ASIC aparece na criação quando a base o oferece e precisa do Tools 1.51
 
 O relatório traz os erros, as macros, as caixas-pretas encontradas, os bits sem reset e as células. A conferência é estrutural; rode os programas em **Simular** antes de considerar a netlist verificada.
 
+### 3.2 Aplicação C, C++ ou Rust
+
+Num projeto novo, a aba **Software** cria a aplicação na pasta do projeto com o SDK da base (`hardware/Platform/sdk`) e gera os drivers dos periféricos da plataforma. Depois de **Gerar**, os drivers são atualizados.
+
+1. Escolha a linguagem e clique em **Criar aplicação e drivers**.
+2. Clique em **Abrir no VS Code** e escolha **Reopen in Container**.
+3. Use as tarefas `RV32:`. O guia está em `hardware/Platform/sdk/README.md`.
+
+A aplicação exige um núcleo RV32I, uma região de instruções, uma de dados e as áreas reservadas `stdout`, `tohost` e `fromhost`.
+
 ## 4. Projetos antigos
 
 Projetos criados por versões anteriores, com a pasta `Insper-RISC-V/`, continuam abrindo para conferir, editar e gerar. Neles o Tools não deriva endereços nem interrupções a partir de uma alteração, então ajuste o que decorrer dela à mão.
 
-A aplicação C/Rust para o VS Code (aba **Software**) vale só nesses projetos antigos. Abra a pasta principal no VS Code e escolha **Reopen in Container**. A aplicação requer uma base RV32I, uma região de instruções, uma de dados e as áreas reservadas `stdout`, `tohost` e `fromhost` dentro da RAM.
+Neles a aba **Software** só atualiza os drivers de uma aplicação C ou Rust que já exista, com o SDK instalado no próprio checkout.
 
 ## 5. Compilar a FPGA e gravar a placa
 
@@ -111,12 +121,6 @@ Compilar o hardware e programar a placa requer o Quartus no computador.
 ## 6. Desenvolvimento
 
 Os comandos de verificação estão no [guia de contribuição](CONTRIBUTING.md).
-
-O `assets/sdk-workspace.tar.gz` é o SDK C/Rust embutido. Para atualizá-lo a partir de um checkout revisado do Insper-RISC-V, com os submódulos inicializados:
-
-```bash
-tool/update_sdk_bundle.sh /caminho/Insper-RISC-V
-```
 
 ## 7. Licença
 

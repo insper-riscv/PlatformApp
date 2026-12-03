@@ -235,7 +235,7 @@ class _EditorPageState extends State<EditorPage> {
       _status =
           '${generate ? 'Hardware gerado.' : 'Salvo.'}${_derived(answer.value)}';
     });
-    if (ok && generate && _project.legacy && hasSoftware(_project)) {
+    if (ok && generate && hasSoftware(_project)) {
       await _refreshDrivers();
     }
   }
@@ -954,12 +954,17 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   Widget _softwareTab() {
-    if (!_project.legacy) {
-      return _page([_title('Aplicação C/Rust'), const Text(sdkUnavailable)]);
-    }
     final existing = hasSoftware(_project);
+    final reason = existing ? null : sdkUnavailable(_project);
+    if (reason != null) {
+      return _page([_title('Aplicação C, C++ ou Rust'), Text(reason)]);
+    }
     return _page([
-      _title(existing ? 'Aplicação C/Rust' : 'Adicionar aplicação C/Rust'),
+      _title(
+        existing
+            ? 'Aplicação C, C++ ou Rust'
+            : 'Adicionar aplicação C, C++ ou Rust',
+      ),
       const Text(
         'O código, os drivers e as configurações do VS Code usam o mapa e o núcleo '
         'deste projeto. O Dev Container usa o SDK incluído na própria pasta.',

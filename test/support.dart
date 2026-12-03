@@ -97,6 +97,7 @@ Project makeProject(
   Directory root, {
   bool legacy = false,
   bool software = false,
+  bool sdk = false,
 }) {
   final repo = legacy ? 'Insper-RISC-V' : 'hardware';
   const platform = 'src/cyclone-v/meu-projeto';
@@ -108,6 +109,16 @@ Project makeProject(
   File(p.join(root.path, 'project.yaml')).writeAsStringSync(
     'name: Meu Projeto\nslug: meu-projeto\nboard: de0-cv\nrepo: $repo\nplatform: $platform\n',
   );
+  if (sdk) {
+    final scripts = Directory(
+      legacy
+          ? p.join(root.path, repo, 'scripts')
+          : p.join(root.path, repo, 'Platform', 'sdk', 'scripts'),
+    )..createSync(recursive: true);
+    for (final name in ['rv32-new', 'rv32-project']) {
+      File(p.join(scripts.path, name)).writeAsStringSync('');
+    }
+  }
   if (software) {
     File(p.join(root.path, 'rv32.toml'))
         .writeAsStringSync('[project]\nlanguage="rust"\n');
