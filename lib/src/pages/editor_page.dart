@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 
 import '../diagram.dart';
 import '../project.dart';
+import '../quartus.dart';
 import '../software.dart';
 import '../tools/api.dart';
 import '../tools/changes.dart';
@@ -32,10 +33,14 @@ class EditorPage extends StatefulWidget {
     required this.project,
     required this.api,
     this.software,
+    this.quartus,
   });
 
   final Project project;
   final ToolsApi api;
+
+  /// O Quartus que compila a FPGA; null procura o do computador.
+  final Quartus? quartus;
 
   /// As operações do SDK; null usa o [ToolsApi.runner].
   final SoftwareSdk? software;
@@ -59,6 +64,9 @@ class _EditorPageState extends State<EditorPage> {
   /// arquivo como está, e somem quando ele muda.
   AsicFiles? _asicFiles;
   Answer<AsicReport>? _asicReport;
+
+  late final Quartus? _quartus =
+      widget.quartus ?? Quartus.find(Platform.environment);
 
   Project get _project => widget.project;
   ToolsApi get _api => widget.api;
@@ -770,6 +778,56 @@ class _EditorPageState extends State<EditorPage> {
         };
       });
 
+  Future<void> _buildFpga(Quartus quartus) => _run('Compilando a FPGA', (
+    operation,
+  ) async {
+    final result = await buildFpga(
+      _api.runner,
+      quartus,
+      _project,
+      cancel: operation.cancel,
+      onLog: operation.onLog,
+    );
+    _status = switch (result.outcome) {
+      RunOutcome.cancelled => 'Compilação da FPGA: cancelada.',
+      RunOutcome.timedOut => 'Compilação da FPGA: passou do tempo limite.',
+      RunOutcome.done =>
+        result.ok
+            ? ['FPGA compilada.', ?FpgaSummary.read(_project)?.text].join('\n')
+            : 'Compilação da FPGA: falhou (código ${result.code}).',
+    };
+  });
+
+  /// Só os projetos de placa no formato atual têm o `project build`.
+  List<Widget> _boardSection() {
+    if (_project.legacy || _project.board.isEmpty || _view?.target != 'fpga') {
+      return const [];
+    }
+    final quartus = _quartus;
+    return [
+      const SizedBox(height: 24),
+      _title('Placa'),
+      Text(
+        quartus == null
+            ? 'Quartus não encontrado. Instale-o em $quartusDefaultRoot ou '
+                  'aponte QUARTUS_ROOT e QUARTUS_VERSION antes de abrir o app.'
+            : 'Compila o hardware com o Quartus ${quartus.version}. Leva '
+                  'alguns minutos e não grava a placa. Salve ou gere as '
+                  'alterações antes.',
+      ),
+      const SizedBox(height: 12),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: FilledButton(
+          onPressed: quartus == null || _busy || _dirty
+              ? null
+              : () => _buildFpga(quartus),
+          child: const Text('Compilar a FPGA'),
+        ),
+      ),
+    ];
+  }
+
   Future<void> _generateAsic() =>
       _run('Gerando o projeto ASIC', (operation) async {
         _forgetAsic();
@@ -856,6 +914,7 @@ class _EditorPageState extends State<EditorPage> {
           ),
         ],
       ),
+      ..._boardSection(),
     ]);
   }
 

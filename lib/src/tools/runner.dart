@@ -134,8 +134,10 @@ class ToolsRunner {
     List<String> command, {
     String? cwd,
     List<String> mounts = const [],
+    List<String> readOnlyMounts = const [],
     Map<String, String> environment = const {},
     String? input,
+    int cpus = 2,
     Duration timeout = defaultTimeout,
     CancelToken? cancel,
     void Function(String line)? onLog,
@@ -147,6 +149,8 @@ class ToolsRunner {
         command,
         cwd: cwd,
         mounts: mounts,
+        readOnlyMounts: readOnlyMounts,
+        cpus: cpus,
         environment: environment,
         input: input,
         timeout: timeout,
@@ -160,6 +164,8 @@ class ToolsRunner {
     List<String> command, {
     required String? cwd,
     required List<String> mounts,
+    required List<String> readOnlyMounts,
+    required int cpus,
     required Map<String, String> environment,
     required String? input,
     required Duration timeout,
@@ -169,6 +175,7 @@ class ToolsRunner {
     final allMounts = {...this.mounts, ...mounts};
     final bad = [
       ...allMounts,
+      ...readOnlyMounts,
       ?cwd,
     ].where((m) => m.contains(':') || m.contains('\n'));
     if (bad.isNotEmpty) {
@@ -198,7 +205,7 @@ class ToolsRunner {
         if (input != null) '-i',
         '--memory=$memory',
         '--memory-swap=$memory',
-        '--cpus=2',
+        '--cpus=$cpus',
         '--user',
         '${ids[0].stdout}:${ids[1].stdout}'.replaceAll('\n', ''),
         for (final entry in {
@@ -208,6 +215,7 @@ class ToolsRunner {
           ...environment,
         }.entries) ...['-e', '${entry.key}=${entry.value}'],
         for (final m in allMounts) ...['-v', '$m:$m'],
+        for (final m in readOnlyMounts) ...['-v', '$m:$m:ro'],
         if (cwd != null) ...['-w', cwd],
         image,
         ...command,

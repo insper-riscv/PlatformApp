@@ -99,9 +99,14 @@ Projetos criados por versões anteriores, com a pasta `Insper-RISC-V/`, continua
 
 A aplicação C/Rust para o VS Code (aba **Software**) vale só nesses projetos antigos. Abra a pasta principal no VS Code e escolha **Reopen in Container**. A aplicação requer uma base RV32I, uma região de instruções, uma de dados e as áreas reservadas `stdout`, `tohost` e `fromhost` dentro da RAM.
 
-## 5. Gravar a placa
+## 5. Compilar a FPGA e gravar a placa
 
-Compilar o hardware e programar a placa requer o Quartus no computador. Use `./rt project help` na pasta do projeto.
+Compilar o hardware e programar a placa requer o Quartus no computador.
+
+1. Instale o Quartus Prime Lite em `/opt/altera_lite`. Para outro lugar ou outra versão, defina `QUARTUS_ROOT` e `QUARTUS_VERSION` antes de abrir o app.
+2. Num projeto de placa, salve ou gere as alterações e abra a aba **Programas**.
+3. Clique em **Compilar a FPGA**. Ao terminar, o app mostra a ocupação da lógica e se o tempo fechou.
+4. Para gravar a placa, siga o `./rt project help` na pasta do projeto.
 
 ## 6. Desenvolvimento
 

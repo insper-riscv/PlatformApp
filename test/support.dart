@@ -27,7 +27,16 @@ RunResult fixtureResult(String name) => RunResult(
 );
 
 class Call {
-  Call(this.command, this.cwd, this.mounts, this.input, this.environment);
+  Call(
+    this.command,
+    this.cwd,
+    this.mounts,
+    this.input,
+    this.environment, [
+    this.readOnlyMounts = const [],
+  ]);
+
+  final List<String> readOnlyMounts;
 
   final List<String> command;
   final String? cwd;
@@ -55,13 +64,15 @@ class FakeRunner extends ToolsRunner {
     List<String> command, {
     String? cwd,
     List<String> mounts = const [],
+    List<String> readOnlyMounts = const [],
     Map<String, String> environment = const {},
     String? input,
+    int cpus = 2,
     Duration timeout = ToolsRunner.defaultTimeout,
     CancelToken? cancel,
     void Function(String line)? onLog,
   }) async {
-    final call = Call(command, cwd, mounts, input, environment);
+    final call = Call(command, cwd, mounts, input, environment, readOnlyMounts);
     calls.add(call);
     return await answer?.call(call, onLog, cancel) ?? RunResult(0, '', '');
   }
