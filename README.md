@@ -1,70 +1,65 @@
 # PlatformApp
 
-Aplicativo Flutter para Linux que cria e edita plataformas Insper-RISC-V e gera aplicações C ou Rust para o VS Code.
+Aplicativo Flutter para Linux que cria e edita projetos Insper-RISC-V. As escolhas são do usuário; quem gera, confere e grava os arquivos é o `riscv-tools`, que o app roda na imagem Docker `dev_tools`.
 
-## Criar hardware e software
+## 1. Requisitos
 
-1. Instale Docker e permita que seu usuário execute containers. Instale também VS Code com a extensão **Dev Containers**.
-2. No app, prepare os dados do repositório e a imagem de ferramentas. É necessário acesso à internet na primeira preparação.
-3. Em **Novo projeto**, escolha **Somente hardware**, **C** ou **Rust**, além da placa, núcleo, memória e periféricos.
-4. Crie o projeto. Para C/Rust, o SDK gera os drivers a partir dos endereços e instâncias do `platform.yaml` efetivamente criado.
-5. Abra a pasta principal no VS Code e escolha **Reopen in Container**. O ambiente instala a extensão RV32 incluída no SDK. Em um arquivo `.c` ou `.rs`, ela disponibiliza os comandos de programação e execução na FPGA.
+1. Linux com Docker, e o seu usuário com permissão para rodar contêineres.
+2. Acesso à internet na primeira abertura, para baixar a imagem `dev_tools` e a base.
+3. A imagem `dev_tools` com o Tools 1.49.0 ou mais novo. Com uma imagem mais antiga o app avisa e não segue.
 
-Projetos de hardware existentes têm uma aba **Software**, onde é possível adicionar uma aplicação, atualizar os drivers ou abrir a pasta no VS Code. O app não substitui uma aplicação existente. Preserve todo o projeto ao copiá-lo para outro computador: o SDK é incluído na subpasta `Insper-RISC-V`, sem exigir um SDK registrado globalmente.
+## 2. Criar um projeto
+
+1. Abra o app e espere a base ficar pronta. A base é a `insper-riscv/Platform` com os quatro módulos, guardada em `~/.cache/riscv-tools/base`.
+2. Dê um nome, escolha a pasta, o alvo e a placa.
+3. Ajuste o que quiser no núcleo, na memória, nos periféricos e no console. O que ficar em branco usa o padrão da base.
+4. Clique em **Criar projeto**. A saída aparece enquanto o Tools trabalha, e **Cancelar** interrompe a criação.
+
+Os alvos que aparecem como indisponíveis são os que a versão do Tools ainda não cria.
 
 ```text
 meu-projeto/
-├── project.yaml                 # projeto de hardware
-├── Insper-RISC-V/               # hardware e SDK local
-│   └── src/.../platform.yaml    # fonte das escolhas de hardware
-├── rv32.toml                    # aplicação vinculada a esse platform.yaml
-├── src/main.c ou src/main.rs
-├── vendor/                      # drivers e exemplos por periférico
-├── .devcontainer/               # ambiente de desenvolvimento
-├── .vscode/                     # tarefas e configurações
-└── SOFTWARE.md                  # instruções da aplicação
+├── project.yaml
+├── rt                         # riscv-tools com o Quartus do computador
+└── hardware/
+    ├── Platform/  Common-Components/  Core/  Memory/  Peripherals/
+    └── src/<família>/<nome>/platform.yaml
 ```
 
-A aplicação usa `platform = "project"`, `platform_file` relativo ao checkout incluído e `cpu_profile = "auto"`. Nesse modo, a ISA vem do bloco `core` do YAML; altere o hardware no app. Os exemplos em `vendor/<driver>/example` também são projetos independentes com Dev Container e referência ao mesmo SDK.
+## 3. Editar
 
-## Alterar a plataforma
+| Ação | O que faz |
+| :--- | :--- |
+| Conferir | Valida a plataforma, ou as alterações pendentes, sem gravar |
+| Salvar | Grava as alterações, mantendo os comentários do arquivo |
+| Gerar | Grava e gera o hardware |
+| Descartar | Volta ao que está no arquivo |
+| Reler | Lê o arquivo de novo |
 
-Edite núcleo, regiões de memória, periféricos ou relógios e salve o YAML. Ao executar **Gerar**, o app primeiro gera o hardware e depois atualiza os drivers, se houver aplicação. **Conferir** só valida o hardware. A aba **Software** também permite atualizar os drivers manualmente. O SDK recusa substituir arquivos gerados que foram editados pelo usuário; os erros aparecem no app.
+Se o Tools encontra um erro, nada é gravado e os achados aparecem na parte de baixo da tela.
 
-O `platform.yaml` determina os periféricos e seus endereços. Duas instâncias de GPIO, por exemplo, produzem os respectivos endereços e grupos na interface gerada; não são reduzidas a uma única instância. Rust recebe o runtime `no_std` com allocator C, `alloc`, `print!`/`println!`, entrada de programa e dependências locais dos drivers habilitados.
+A aba **Programas** compila os programas em C do projeto e os roda no Spike.
 
-## Limites atuais
+## 4. Projetos antigos
 
-- A aplicação C/Rust requer uma base **RV32I**, com extensões opcionais, uma região de instruções, uma região de dados e as áreas reservadas `stdout`, `tohost` e `fromhost` dentro da RAM. Outras bases e múltiplas regiões continuam disponíveis para projetos somente de hardware.
-- Plataformas físicas personalizadas não têm uma simulação completa de SoC/dispositivos no SDK. **Simulate** informa essa limitação; a geração de drivers não adiciona modelos de simulação dos periféricos. Use os fluxos de build e FPGA compatíveis com a placa.
-- Compilar hardware e programar a placa requer Quartus e o acesso local/remoto à FPGA configurados no ambiente. A validação desta integração cobre geração e compilação do software, não programação física de todas as placas.
+Projetos criados por versões anteriores, com a pasta `Insper-RISC-V/`, continuam abrindo para conferir, editar e gerar. Neles o Tools não deriva endereços nem interrupções a partir de uma alteração, então ajuste o que decorrer dela à mão.
 
-## Desenvolvimento e SDK incluído
+A aplicação C/Rust para o VS Code (aba **Software**) vale só nesses projetos antigos. Abra a pasta principal no VS Code e escolha **Reopen in Container**. A aplicação requer uma base RV32I, uma região de instruções, uma de dados e as áreas reservadas `stdout`, `tohost` e `fromhost` dentro da RAM.
 
-Use Flutter **3.50.0** (Dart 3.14), compatível com o lockfile do projeto:
+## 5. Gravar a placa
 
-```bash
-flutter pub get
-flutter analyze
-flutter test
-flutter build linux --release
-```
+Compilar o hardware e programar a placa requer o Quartus no computador. Use `./rt project help` na pasta do projeto.
 
-`assets/sdk-workspace.tar.gz` contém um recorte versionado do SDK, runtime, extensão e drivers C/Rust, sem builds, caches, toolchains ou RTL substituto. O manifesto interno `sdk/SDK-MANIFEST.json` registra a revisão de origem e o SHA-256 de cada arquivo. O SDK valida os hashes antes de instalar o recorte no novo checkout e preserva os arquivos substituídos em `.rv32/sdk-backup-*`. O Tools é fixado por revisão e patch, em vez de depender da versão global do computador.
+## 6. Desenvolvimento
 
-Para atualizar o pacote a partir de um checkout revisado do SDK, com os submódulos inicializados:
+Os comandos de verificação estão no [guia de contribuição](CONTRIBUTING.md). O executável Linux precisa ser distribuído com **toda** a pasta `build/linux/x64/release/bundle`.
+
+O `assets/sdk-workspace.tar.gz` é o SDK C/Rust embutido. Para atualizá-lo a partir de um checkout revisado do Insper-RISC-V, com os submódulos inicializados:
 
 ```bash
 tool/update_sdk_bundle.sh /caminho/Insper-RISC-V
 ```
 
-Não é necessário publicar a branch do SDK em `main` para usar o pacote incluído no aplicativo. O projeto de hardware continua sendo criado a partir dos dados que o app preparou da main; o pacote atualiza somente os arquivos do SDK e drivers, preservando o RTL desse checkout.
+## 7. Licença
 
-Os testes e a revisão do SDK usados nesta entrega estão descritos em
-[docs/software-validation.md](docs/software-validation.md).
-O executável Linux precisa ser distribuído com **toda** a pasta
-`build/linux/x64/release/bundle` (incluindo `lib/` e `data/`).
-
-## Licença
-
-O repositório é distribuído sob a [Apache License, Version 2.0](LICENSE). A exceção são os dados de teste de [test/fixtures/base/boards/mkr-vidor-4000](test/fixtures/base/boards/mkr-vidor-4000/README.md), sob a GPL versão 3.
+O repositório é distribuído sob a [Apache License, Version 2.0](LICENSE).
