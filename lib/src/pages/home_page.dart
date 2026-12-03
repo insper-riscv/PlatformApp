@@ -15,6 +15,9 @@ import 'settings_page.dart';
 
 enum _Mode { create, open }
 
+/// As páginas da criação de um projeto, na ordem.
+const _stepTitles = ['Início', 'Núcleo', 'Memória', 'Periféricos'];
+
 const _targetLabels = {
   'fpga': 'Placa FPGA',
   'simulation': 'Simulação',
@@ -42,6 +45,7 @@ class _HomePageState extends State<HomePage> {
   final _dcache = TextEditingController();
 
   _Mode _mode = _Mode.create;
+  int _step = 0;
   String _target = 'fpga';
   String? _board;
   String? _console;
@@ -93,25 +97,39 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// O `new-project --spec`: só o que o usuário escolheu; o resto é padrão.
-  Map<String, dynamic>? _spec(BaseDescription d) {
+  /// O que falta na primeira página, ou null quando ela está completa.
+  String? _startProblem(BaseDescription d) {
     final target = d.target(_target);
     if (target == null || !target.available) {
-      _fail('O alvo escolhido não está disponível nesta versão do Tools.');
-      return null;
+      return 'O alvo escolhido não está disponível nesta versão do Tools.';
     }
-    if (_name.text.trim().isEmpty) {
-      _fail('Dê um nome ao projeto.');
-      return null;
-    }
-    if (target.needsBoard && d.board(_board) == null) {
-      _fail('Escolha a placa.');
-      return null;
-    }
+    if (_name.text.trim().isEmpty) return 'Dê um nome ao projeto.';
+    if (target.needsBoard && d.board(_board) == null) return 'Escolha a placa.';
     if (_projects.text.trim().isEmpty) {
-      _fail('Escolha a pasta onde o projeto será criado.');
+      return 'Escolha a pasta onde o projeto será criado.';
+    }
+    return null;
+  }
+
+  /// Muda de página. Para sair da primeira, ela precisa estar completa.
+  void _goTo(BaseDescription d, int step) {
+    final problem = step > 0 ? _startProblem(d) : null;
+    setState(() {
+      _status = problem ?? '';
+      _problems = const [];
+      _log.clear();
+      _step = problem == null ? step : 0;
+    });
+  }
+
+  /// O `new-project --spec`: só o que o usuário escolheu; o resto é padrão.
+  Map<String, dynamic>? _spec(BaseDescription d) {
+    final problem = _startProblem(d);
+    if (problem != null) {
+      _fail(problem);
       return null;
     }
+    final target = d.target(_target)!;
     String? profile;
     if (_customCore) {
       profile = matchProfile(
@@ -375,7 +393,8 @@ class _HomePageState extends State<HomePage> {
       child: Text(text, style: theme.textTheme.titleMedium),
     );
 
-    return [
+    List<Widget> start() => [
+      if (_s.baseOutdated || _s.busy) _outdatedBase(),
       TextField(
         key: const ValueKey('project-name'),
         controller: _name,
@@ -427,6 +446,9 @@ class _HomePageState extends State<HomePage> {
             child: Text(_boardSummary(board), style: theme.textTheme.bodySmall),
           ),
       ],
+    ];
+
+    List<Widget> core() => [
       title('Núcleo'),
       SwitchListTile(
         key: const ValueKey('custom-core'),
@@ -449,8 +471,14 @@ class _HomePageState extends State<HomePage> {
             _extensions = selected;
           }),
         ),
+    ];
+
+    List<Widget> memory() => [
       title('Memória'),
       ..._memoryFields(d, board, target),
+    ];
+
+    List<Widget> peripherals() => [
       title('Periféricos'),
       if (offers.isEmpty)
         const Text('Escolha a placa para ver o que ela oferece.'),
@@ -503,20 +531,94 @@ class _HomePageState extends State<HomePage> {
         value: _generate,
         onChanged: (v) => setState(() => _generate = v ?? true),
       ),
+    ];
+
+    final last = _step == _stepTitles.length - 1;
+    return [
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final (i, name) in _stepTitles.indexed)
+            ChoiceChip(
+              key: ValueKey('step-$i'),
+              label: Text('${i + 1}  $name'),
+              selected: i == _step,
+              onSelected: _working ? null : (_) => _goTo(d, i),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      ...switch (_step) {
+        0 => start(),
+        1 => core(),
+        2 => memory(),
+        _ => peripherals(),
+      },
       if (_s.describeProblems.isNotEmpty)
         ProblemList(problems: _s.describeProblems),
-      const SizedBox(height: 12),
-      Align(
-        alignment: Alignment.centerRight,
-        child: FilledButton.icon(
-          key: const ValueKey('create-project'),
-          onPressed: _working ? null : () => _create(d),
-          icon: const Icon(Icons.check),
-          label: const Text('Criar projeto'),
-        ),
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          if (_step > 0)
+            OutlinedButton(
+              key: const ValueKey('previous-step'),
+              onPressed: _working ? null : () => _goTo(d, _step - 1),
+              child: const Text('Voltar'),
+            ),
+          const Spacer(),
+          if (last)
+            FilledButton.icon(
+              key: const ValueKey('create-project'),
+              onPressed: _working || _s.busy ? null : () => _create(d),
+              icon: const Icon(Icons.check),
+              label: const Text('Criar projeto'),
+            )
+          else
+            FilledButton(
+              key: const ValueKey('next-step'),
+              onPressed: () => _goTo(d, _step + 1),
+              child: const Text('Próximo'),
+            ),
+        ],
       ),
     ];
   }
+
+  /// A base local ficou para trás: alvos e recursos novos só aparecem depois
+  /// de atualizar.
+  Widget _outdatedBase() => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 12),
+    child: Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'A base local tem atualização. Alvos e recursos novos só aparecem '
+              'depois de atualizar. Os projetos já criados não mudam.',
+            ),
+            OperationPanel(
+              running: _s.busy,
+              lines: _s.log,
+              status: _s.message,
+              onCancel: _s.cancel,
+            ),
+            if (!_s.busy)
+              Align(
+                alignment: Alignment.centerRight,
+                child: OutlinedButton(
+                  key: const ValueKey('update-base'),
+                  onPressed: _working ? null : _s.updateBase,
+                  child: const Text('Atualizar a base'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   String _boardSummary(BoardInfo board) {
     final io = [

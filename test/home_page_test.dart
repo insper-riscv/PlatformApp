@@ -41,6 +41,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Abre a página [step] da criação (0 é a primeira).
+  Future<void> goTo(WidgetTester tester, int step) async {
+    await tester.tap(find.byKey(ValueKey('step-$step')));
+    await tester.pumpAndSettle();
+  }
+
   ChoiceChip chip(WidgetTester tester, String target) =>
       tester.widget<ChoiceChip>(find.byKey(ValueKey('target-$target')));
 
@@ -79,18 +85,57 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('target-simulation')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('board')), findsNothing);
-    expect(find.byKey(const ValueKey('offer-timer')), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('project-name')), 'x');
+    await goTo(tester, 2);
     expect(find.text('padrão: 65536'), findsNWidgets(2));
+    await goTo(tester, 3);
+    expect(find.byKey(const ValueKey('offer-timer')), findsOneWidget);
   });
 
   testWidgets('a placa mostra os padrões e as ofertas', (tester) async {
     await open(tester);
+    await tester.enterText(find.byKey(const ValueKey('project-name')), 'x');
     await chooseBoard(tester, 'Terasic DE0-CV');
-    expect(find.byKey(const ValueKey('offer-ledr')), findsOneWidget);
+    await goTo(tester, 2);
     expect(find.text('padrão: 126976'), findsOneWidget);
+    await goTo(tester, 3);
+    expect(find.byKey(const ValueKey('offer-ledr')), findsOneWidget);
     expect(find.byKey(const ValueKey('console')), findsNothing);
+    await goTo(tester, 0);
     await chooseBoard(tester, state.description!.board('de2-115')!.title);
+    await goTo(tester, 3);
     expect(find.byKey(const ValueKey('console')), findsOneWidget);
+  });
+
+  testWidgets('a criação anda em páginas e guarda as escolhas', (tester) async {
+    await open(tester);
+    expect(find.byKey(const ValueKey('custom-core')), findsNothing);
+    expect(find.byKey(const ValueKey('create-project')), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('project-name')), 'x');
+    await chooseBoard(tester, 'Terasic DE0-CV');
+    await tester.tap(find.byKey(const ValueKey('next-step')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('custom-core')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('next-step')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('ram')), '64K');
+    await tester.tap(find.byKey(const ValueKey('previous-step')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('next-step')));
+    await tester.pumpAndSettle();
+    expect(find.text('64K'), findsOneWidget);
+  });
+
+  testWidgets('a base desatualizada é avisada e pode ser atualizada', (
+    tester,
+  ) async {
+    state.base = BaseStatus({'present': true, 'update_available': true});
+    await open(tester);
+    expect(find.byKey(const ValueKey('update-base')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('update-base')));
+    await tester.pumpAndSettle();
+    expect(runner.calls, isNotEmpty);
+    expect(runner.calls.first.command, containsAllInOrder(['base', 'status']));
   });
 
   testWidgets('criar manda o spec só com o que foi escolhido', (tester) async {
@@ -105,8 +150,10 @@ void main() {
       'Meu Projeto',
     );
     await chooseBoard(tester, 'Terasic DE0-CV');
+    await goTo(tester, 2);
     await tester.enterText(find.byKey(const ValueKey('ram')), '64K');
     await tester.enterText(find.byKey(const ValueKey('dcache')), '0');
+    await goTo(tester, 3);
     await tester.tap(find.byKey(const ValueKey('offer-ledr')));
     await tester.tap(find.byKey(const ValueKey('create-project')));
     await tester.pumpAndSettle();
@@ -128,13 +175,13 @@ void main() {
 
   testWidgets('sem nome ou placa nada é executado', (tester) async {
     await open(tester);
-    await tester.tap(find.byKey(const ValueKey('create-project')));
+    await tester.tap(find.byKey(const ValueKey('next-step')));
     await tester.pump();
     expect(find.text('Dê um nome ao projeto.'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('project-name')), 'x');
-    await tester.tap(find.byKey(const ValueKey('create-project')));
-    await tester.pump();
+    await goTo(tester, 3);
     expect(find.text('Escolha a placa.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('create-project')), findsNothing);
     expect(runner.calls, isEmpty);
   });
 
@@ -146,6 +193,7 @@ void main() {
     await open(tester);
     await tester.enterText(find.byKey(const ValueKey('project-name')), 'x');
     await chooseBoard(tester, 'Terasic DE0-CV');
+    await goTo(tester, 3);
     await tester.tap(find.byKey(const ValueKey('create-project')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('cancel-operation')));

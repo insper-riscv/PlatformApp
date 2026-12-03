@@ -51,9 +51,14 @@ No Wayland, com telas de escalas diferentes (por exemplo 125% numa e 100% na out
 
 ## 2. Criar um projeto
 
-1. Dê um nome, escolha a pasta, o alvo e a placa.
-2. Ajuste o que quiser no núcleo, na memória, nos periféricos e no console. O que ficar em branco usa o padrão da base.
-3. Clique em **Criar projeto**. A saída aparece enquanto o Tools trabalha, e **Cancelar** interrompe a criação.
+A criação tem quatro páginas. Use **Próximo** e **Voltar**, ou clique no nome da página. O que ficar em branco usa o padrão da base.
+
+1. **Início:** dê um nome, escolha a pasta, o alvo e a placa.
+2. **Núcleo:** use o núcleo padrão ou escolha as extensões.
+3. **Memória:** ajuste os tamanhos de ROM, RAM e caches.
+4. **Periféricos:** escolha os periféricos e o console, e clique em **Criar projeto**. A saída aparece enquanto o Tools trabalha, e **Cancelar** interrompe a criação.
+
+Quando a base local fica para trás, a primeira página avisa e oferece **Atualizar a base**.
 
 Fechar a janela também cancela o que estiver em andamento: o app encerra o contêiner e apaga a pasta provisória antes de sair. Se o processo for morto à força, apague à mão a pasta `.criando-*` que sobrar na pasta de projetos e pare o contêiner `platformapp-*` que aparecer em `docker ps`.
 
