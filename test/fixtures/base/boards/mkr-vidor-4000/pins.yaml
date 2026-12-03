@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-only
 # pins.yaml da placa, no esquema do documento 02, seção 3.3. confirmed: manual (lido no manual) | repo (lido no .qsf do repositório) | inferred (deduzido de fonte de terceiro).
 # Pinos do FPGA 10CL016YU256C8G da Arduino MKR Vidor 4000
 # Fonte de todos os pinos: vidor_s_pins.qsf (VidorBitstream/constraints/MKRVIDOR4000), https://github.com/vidor-libraries/VidorBitstream/blob/master/constraints/MKRVIDOR4000/vidor_s_pins.qsf

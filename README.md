@@ -64,3 +64,7 @@ Os testes e a revisão do SDK usados nesta entrega estão descritos em
 [docs/software-validation.md](docs/software-validation.md).
 O executável Linux precisa ser distribuído com **toda** a pasta
 `build/linux/x64/release/bundle` (incluindo `lib/` e `data/`).
+
+## Licença
+
+O repositório é distribuído sob a [Apache License, Version 2.0](LICENSE). A exceção são os dados de teste de [test/fixtures/base/boards/mkr-vidor-4000](test/fixtures/base/boards/mkr-vidor-4000/README.md), sob a GPL versão 3.
