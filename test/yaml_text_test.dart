@@ -64,8 +64,8 @@ void main() {
 
   test('platform.yaml real da DE0-CV sobrevive a uma edição', () {
     const path =
-        '../../doom-plataforma/Insper-RISC-V/src/calibration/de0-cv/platform.yaml';
-    if (!File(path).existsSync()) return;
+        'test/fixtures/base/src/calibration/de0-cv/platform.yaml';
+    if (!File(path).existsSync()) fail('falta um dado em test/fixtures');
     final original = File(path).readAsStringSync();
     final y = YamlText(original)..setFlowField('core', 'mhz', '60');
     final diff = [

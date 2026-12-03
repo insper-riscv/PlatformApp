@@ -53,8 +53,8 @@ void impliedTests() {
 
 void realMatrixTest() {
   test('o matrix.yaml real: Zihpm e Zicntr incluem Zicsr, M inclui Zmmul', () {
-    final f = File('${Platform.environment['HOME']}/.insper-cache/Insper-RISC-V/Core/profiles/matrix.yaml');
-    if (!f.existsSync()) return;
+    final f = File('test/fixtures/base/Core/profiles/matrix.yaml');
+    if (!f.existsSync()) fail('falta um dado em test/fixtures');
     final m = ProfileMatrix.fromYaml(f.readAsStringSync(), {'rv32i'})!;
     expect(m.implied({'Zihpm'}), {'Zicsr'});
     expect(m.implied({'Zicntr'}), {'Zicsr'});
@@ -66,8 +66,8 @@ void realMatrixTest() {
 void rv64Tests() {
   group('RV64', () {
     test('o matrix.yaml real ganha as bases RV64 virtuais, não suportadas', () {
-      final f = File('${Platform.environment['HOME']}/.insper-cache/Insper-RISC-V/Core/profiles/matrix.yaml');
-      if (!f.existsSync()) return;
+      final f = File('test/fixtures/base/Core/profiles/matrix.yaml');
+      if (!f.existsSync()) fail('falta um dado em test/fixtures');
       final m = ProfileMatrix.fromYaml(f.readAsStringSync(), {'rv32i', 'rv32im', 'rv32i_zicsr'})!;
       expect(m.bases, ['rv32i', 'rv32e', 'rv64i', 'rv64e']);
       // As regras valem como no RV32, mas o Tools ainda não aceita o nome.
