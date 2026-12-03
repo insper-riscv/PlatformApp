@@ -116,7 +116,11 @@ Compilar o hardware e programar a placa requer o Quartus no computador.
 1. Instale o Quartus Prime Lite em `/opt/altera_lite`. Para outro lugar ou outra versão, defina `QUARTUS_ROOT` e `QUARTUS_VERSION` antes de abrir o app.
 2. Num projeto de placa, salve ou gere as alterações e abra a aba **Programas**.
 3. Clique em **Compilar a FPGA**. Ao terminar, o app mostra a ocupação da lógica e se o tempo fechou.
-4. Para gravar a placa, siga o `./rt project help` na pasta do projeto.
+4. Para gravar, ligue a placa pelo cabo USB-Blaster e compile um programa com o botão **Compilar**.
+5. Escolha o programa e clique em **Gravar a placa**. O app pergunta antes, compila a FPGA com o programa embutido e grava. Se outra pessoa estiver com a placa neste computador, ele espera a vez.
+6. Com a placa já gravada, **Conferir na placa** carrega o programa escolhido e confere o resultado, sem compilar a FPGA.
+
+A gravação exige a imagem `dev_tools` com o Tools 1.52.0 ou mais novo.
 
 ## 6. Desenvolvimento
 

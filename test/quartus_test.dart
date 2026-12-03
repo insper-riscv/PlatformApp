@@ -94,4 +94,71 @@ void main() {
     expect(call.environment['QUARTUS_BIN'], quartus.bin);
     expect(find.textContaining('O tempo fechou.'), findsOneWidget);
   });
+
+  testWidgets('gravar pergunta antes e só então fala com a placa', (
+    tester,
+  ) async {
+    final quartus = install();
+    final project = makeProject(root);
+    final mif = File(p.join(project.workspace, 'build/real/ola.mif'))
+      ..createSync(recursive: true);
+    var flashAnswer = RunResult(0, '', '');
+    final runner = FakeRunner((call, _, _) {
+      if (call.command.first == 'sh') return flashAnswer;
+      return fixtureResult(fixtureFor(call.command));
+    });
+    await tester.binding.setSurfaceSize(const Size(1300, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EditorPage(
+          project: project,
+          api: fakeApi(runner, root),
+          quartus: quartus,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(Tab, 'Programas'));
+    await tester.pumpAndSettle();
+    final flash = find.widgetWithText(FilledButton, 'Gravar a placa');
+    Iterable<Call> board() =>
+        runner.calls.where((c) => c.command.first == 'sh');
+
+    // Sem programa escolhido não há o que gravar.
+    expect(tester.widget<FilledButton>(flash).onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('board-program')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ola').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(flash);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(board(), isEmpty);
+
+    await tester.tap(flash);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Gravar'));
+    await tester.pumpAndSettle();
+    final call = board().single;
+    expect(
+      call.command,
+      containsAllInOrder(['project', 'flash', mif.path, '--dir']),
+    );
+    expect(call.hostNetwork, isTrue);
+    expect(call.mounts, [project.folder, '/tmp']);
+    expect(call.environment['RISCV_TOOLS_HOST'], shortHostName());
+    expect(find.textContaining('Placa gravada.'), findsOneWidget);
+
+    flashAnswer = RunResult(1, '', 'project: x; prepare Tests first');
+    await tester.tap(find.widgetWithText(FilledButton, 'Conferir na placa'));
+    await tester.pumpAndSettle();
+    expect(
+      board().last.command,
+      containsAllInOrder(['run', '--skip-reconfigure', '--only', 'ola']),
+    );
+    expect(find.textContaining('dev_tools é antiga'), findsOneWidget);
+  });
 }

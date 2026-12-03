@@ -34,9 +34,11 @@ class Call {
     this.input,
     this.environment, [
     this.readOnlyMounts = const [],
+    this.hostNetwork = false,
   ]);
 
   final List<String> readOnlyMounts;
+  final bool hostNetwork;
 
   final List<String> command;
   final String? cwd;
@@ -68,11 +70,20 @@ class FakeRunner extends ToolsRunner {
     Map<String, String> environment = const {},
     String? input,
     int cpus = 2,
+    bool hostNetwork = false,
     Duration timeout = ToolsRunner.defaultTimeout,
     CancelToken? cancel,
     void Function(String line)? onLog,
   }) async {
-    final call = Call(command, cwd, mounts, input, environment, readOnlyMounts);
+    final call = Call(
+      command,
+      cwd,
+      mounts,
+      input,
+      environment,
+      readOnlyMounts,
+      hostNetwork,
+    );
     calls.add(call);
     return await answer?.call(call, onLog, cancel) ?? RunResult(0, '', '');
   }
