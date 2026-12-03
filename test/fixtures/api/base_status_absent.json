@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "command": "base.status",
+  "tools_version": "1.49.0",
+  "ok": true,
+  "data": {
+    "path": "/work/base",
+    "present": false,
+    "source": null,
+    "platform_commit": null,
+    "modules": {},
+    "remote_commit": null,
+    "update_available": null
+  },
+  "problems": []
+}

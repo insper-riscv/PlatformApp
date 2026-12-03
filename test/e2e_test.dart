@@ -1,0 +1,141 @@
+/// Cria, confere e edita um projeto com o Docker e o Tools de verdade. Fica
+/// pulado sem `PAPP_E2E=1`. Com `PAPP_E2E_VENV`, usa o Tools desse ambiente
+/// (montado no contêiner, com o código em `PAPP_E2E_TOOLS`) em vez do que a
+/// imagem traz.
+library;
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:platform_app/src/project.dart';
+import 'package:platform_app/src/project_create.dart';
+import 'package:platform_app/src/tools/api.dart';
+import 'package:platform_app/src/tools/changes.dart';
+import 'package:platform_app/src/tools/envelope.dart';
+import 'package:platform_app/src/tools/runner.dart';
+
+/// Só um contêiner pesado por vez nesta máquina: o `run` espera os outros.
+Future<Process> _oneAtATime(String executable, List<String> args) async {
+  while (args.first == 'run') {
+    final busy = await Process.run('docker', [
+      'ps',
+      '-q',
+      '--filter',
+      'name=papp',
+    ]);
+    final tools = await Process.run('docker', [
+      'ps',
+      '-q',
+      '--filter',
+      'ancestor=$toolsImage',
+    ]);
+    if ('${busy.stdout}${tools.stdout}'.trim().isEmpty) break;
+    await Future<void>.delayed(const Duration(seconds: 5));
+  }
+  return Process.start(executable, args);
+}
+
+void main() {
+  final env = Platform.environment;
+  final venv = env['PAPP_E2E_VENV'];
+
+  test(
+    'base, describe, new-project, show, check, apply e cancelamento',
+    () async {
+      final root = Directory.systemTemp.createTempSync('platformapp-e2e-');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final api = ToolsApi(
+        ToolsRunner(
+          start: _oneAtATime,
+          memory: '4g',
+          environment: {
+            if (venv != null)
+              'PATH':
+                  '$venv/bin:${env['PAPP_E2E_PATH'] ?? '/usr/local/bin:/usr/bin:/bin'}',
+          },
+          mounts: [?venv, ?env['PAPP_E2E_TOOLS'], ?env['PAPP_E2E_PYTHON']],
+        ),
+        baseFolder: p.join(root.path, 'cache', 'base'),
+      );
+      final log = <String>[];
+      final operation = Operation(onLog: log.add);
+
+      expect((await api.baseStatus()).present, isFalse);
+      expect((await api.baseFetch(operation: operation)).present, isTrue);
+      final description = (await api.describe(board: 'de0-cv')).value;
+      expect(description.boards, isNotEmpty);
+
+      final projects = p.join(root.path, 'projetos');
+      final spec = {
+        'name': 'Meu Projeto',
+        'target': 'fpga',
+        'board': 'de0-cv',
+        'peripherals': ['clint', 'plic', 'ledr'],
+      };
+      final made = await createProject(
+        api,
+        spec,
+        projects,
+        operation: operation,
+      );
+      expect(made.generationError, isNull);
+      final project = Project.open(made.folder);
+      // O projeto movido da pasta provisória não guarda o caminho dela.
+      final grep = await Process.run('grep', [
+        '-rIl',
+        '--exclude-dir=.git',
+        '.criando-',
+        made.folder,
+      ]);
+      expect(grep.stdout, isEmpty);
+      final git = await Process.run('git', [
+        '-C',
+        project.workspace,
+        'submodule',
+        'status',
+      ]);
+      expect(git.exitCode, 0);
+      final view = (await api.show(project)).value;
+      expect((await api.check(project)).value, isTrue);
+      final applied = await api.apply(
+        project,
+        const [
+          Change.delete(['peripherals', 'LEDR']),
+        ],
+        revision: view.revision,
+        generate: true,
+        operation: operation,
+      );
+      expect(applied.value.applied, isTrue);
+      expect(log.where((l) => l.startsWith('==>')), isNotEmpty);
+
+      final cancel = CancelToken();
+      final creating = createProject(
+        api,
+        {...spec, 'name': 'cancelado'},
+        projects,
+        operation: Operation(cancel: cancel, onLog: (_) => cancel.cancel()),
+      );
+      await expectLater(
+        creating,
+        throwsA(isA<ToolsError>().having((e) => e.code, 'code', 'cancelled')),
+      );
+      expect(
+        [for (final e in Directory(projects).listSync()) p.basename(e.path)],
+        ['meu-projeto'],
+      );
+      final left = await Process.run('docker', [
+        'ps',
+        '-q',
+        '--filter',
+        'name=platformapp-',
+      ]);
+      expect(left.stdout, isEmpty);
+    },
+    skip: env['PAPP_E2E'] != '1'
+        ? 'defina PAPP_E2E=1 (precisa de Docker e rede)'
+        : false,
+    timeout: const Timeout(Duration(minutes: 20)),
+  );
+}

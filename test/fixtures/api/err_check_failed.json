@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "command": "platform.apply",
+  "tools_version": "1.49.0",
+  "ok": false,
+  "data": null,
+  "problems": [
+    {
+      "severity": "error",
+      "code": "console",
+      "message": "the console jtag needs the peripheral UART; the board top does not elaborate without it",
+      "path": [
+        "peripherals",
+        "UART"
+      ]
+    }
+  ],
+  "error": {
+    "code": "check_failed",
+    "message": "the result has errors"
+  }
+}

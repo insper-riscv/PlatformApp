@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "command": "base.fetch",
+  "tools_version": "1.49.0",
+  "ok": true,
+  "data": {
+    "path": "/work/base",
+    "present": true,
+    "source": "https://github.com/insper-riscv/Platform.git",
+    "platform_commit": "7ac37a3ea15c0fbb87970c82e4bcbfa853aaffc5",
+    "modules": {
+      "Common-Components": "a2d52b4beed27c67dacf15f77b997de7f9ea5eec",
+      "Core": "ff14dc77db72a9de965d1870fdc01aa5d096132e",
+      "Memory": "fae441f5c986b36bd87d24544d6a9b0e64371565",
+      "Peripherals": "0e38e90e43775a1e35d78a1dc351745dcfb837f3"
+    },
+    "remote_commit": "7ac37a3ea15c0fbb87970c82e4bcbfa853aaffc5",
+    "update_available": false
+  },
+  "problems": []
+}

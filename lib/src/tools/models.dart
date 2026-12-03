@@ -1,0 +1,249 @@
+/// Leitura tipada do que o `base`, o `describe` e o `platform show|apply`
+/// respondem. O app não calcula nada daqui: só mostra e devolve ao Tools.
+library;
+
+Map<String, dynamic> _map(Object? value) =>
+    value is Map<String, dynamic> ? value : const {};
+
+List<Map<String, dynamic>> _maps(Object? value) => [
+  if (value is List)
+    for (final v in value)
+      if (v is Map<String, dynamic>) v,
+];
+
+List<String> _strings(Object? value) => [
+  if (value is List)
+    for (final v in value) '$v',
+];
+
+String? _text(Object? value) => value == null ? null : '$value';
+
+/// `base status|fetch|update`.
+class BaseStatus {
+  BaseStatus(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get path => '${json['path'] ?? ''}';
+  bool get present => json['present'] == true;
+  String? get source => _text(json['source']);
+  String? get platformCommit => _text(json['platform_commit']);
+  String? get remoteCommit => _text(json['remote_commit']);
+
+  /// Null quando o remoto não foi consultado.
+  bool? get updateAvailable => json['update_available'] as bool?;
+  Map<String, dynamic> get modules => _map(json['modules']);
+}
+
+/// Um periférico que uma placa ou um alvo oferece.
+class Offer {
+  Offer(this.json);
+
+  final Map<String, dynamic> json;
+
+  /// O nome que o `new-project` recebe.
+  String get name => '${json['offer']}';
+
+  /// A chave em `peripherals`.
+  String get key => '${json['key']}';
+  String? get kind => _text(json['kind']);
+
+  /// O valor a gravar em `peripherals.<key>`.
+  Map<String, dynamic> get block => _map(json['block']);
+  List<String> get signals => _strings(json['signals']);
+}
+
+class TargetInfo {
+  TargetInfo(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get name => '${json['name']}';
+  bool get available => json['available'] == true;
+  bool get needsBoard => json['needs_board'] == true;
+
+  /// Padrões e ofertas dos alvos sem placa.
+  Map<String, dynamic> get defaults => _map(json['defaults']);
+  List<Offer> get peripherals => [
+    for (final o in _maps(json['peripherals'])) Offer(o),
+  ];
+}
+
+class PinInfo {
+  PinInfo(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get name => '${json['name']}';
+  String get pin => '${json['pin']}';
+  String get direction => '${json['direction'] ?? ''}';
+  String get confirmed => '${json['confirmed'] ?? ''}';
+  bool get conflict => json['conflict'] == true;
+}
+
+class BoardInfo {
+  BoardInfo(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get name => '${json['name']}';
+  String get title => '${json['title'] ?? name}';
+  String get family => '${json['family'] ?? ''}';
+  String get device => '${json['device'] ?? ''}';
+  Map<String, dynamic> get io => _map(json['io']);
+  Map<String, dynamic> get memories => _map(json['memories']);
+  Map<String, dynamic>? get video => json['video'] as Map<String, dynamic>?;
+  bool get uartPins => _map(json['console'])['uart_pins'] == true;
+
+  /// Null se a base não tem os padrões da placa.
+  Map<String, dynamic>? get defaults =>
+      json['defaults'] as Map<String, dynamic>?;
+  List<Offer> get peripherals => [
+    for (final o in _maps(json['peripherals'])) Offer(o),
+  ];
+
+  /// Só vêm no `describe --board`.
+  List<PinInfo> get pins => [for (final p in _maps(json['pins'])) PinInfo(p)];
+  List<String> get notes => _strings(json['notes']);
+}
+
+class ExtensionInfo {
+  ExtensionInfo(this.name, this.implies);
+
+  final String name;
+  final List<String> implies;
+}
+
+class ProfilesInfo {
+  ProfilesInfo(this.json);
+
+  final Map<String, dynamic> json;
+
+  List<String> get bases => _strings(json['bases']);
+  late final List<ExtensionInfo> extensions = [
+    for (final e in _maps(json['extensions']))
+      ExtensionInfo('${e['name']}', _strings(e['implies'])),
+  ];
+  List<String> get extras => _strings(json['extras']);
+  late final List<List<String>> mutuallyExclusive = [
+    for (final g in json['mutually_exclusive'] as List? ?? const [])
+      _strings(g),
+  ];
+  late final List<String> valid = _strings(json['valid']);
+
+  Map<String, List<String>> get implies => {
+    for (final e in extensions) e.name: e.implies,
+  };
+}
+
+class KindField {
+  KindField(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get name => '${json['name']}';
+
+  /// `int`, `bool`, `choice`, `hex` ou `addr7`.
+  String get type => '${json['type']}';
+  List<String> get choices => _strings(json['choices']);
+
+  /// As variantes em que o campo vale; vazio vale em todas.
+  List<String> get only => _strings(json['only']);
+}
+
+class PeripheralKindInfo {
+  PeripheralKindInfo(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get kind => '${json['kind']}';
+  List<String> get roles => _strings(json['roles']);
+  List<KindField> get fields => [
+    for (final f in _maps(json['fields'])) KindField(f),
+  ];
+}
+
+/// `describe`: tudo o que o app sabe sobre a base.
+class BaseDescription {
+  BaseDescription(this.json);
+
+  final Map<String, dynamic> json;
+
+  String? get platformCommit => _text(_map(json['source'])['platform_commit']);
+  late final List<TargetInfo> targets = [
+    for (final t in _maps(json['targets'])) TargetInfo(t),
+  ];
+  late final List<BoardInfo> boards = [
+    for (final b in _maps(json['boards'])) BoardInfo(b),
+  ];
+  late final ProfilesInfo profiles = ProfilesInfo(_map(json['profiles']));
+  late final List<PeripheralKindInfo> kinds = [
+    for (final k in _maps(json['peripheral_kinds'])) PeripheralKindInfo(k),
+  ];
+  int? get romMultiple => _map(json['limits'])['rom_multiple_bytes'] as int?;
+  int? get ramMultiple => _map(json['limits'])['ram_multiple_bytes'] as int?;
+
+  BoardInfo? board(String? name) =>
+      boards.where((b) => b.name == name).firstOrNull;
+  TargetInfo? target(String name) =>
+      targets.where((t) => t.name == name).firstOrNull;
+}
+
+class Region {
+  Region(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get name => '${json['name']}';
+  String? get kind => _text(json['kind']);
+  String get base => '${json['base']}';
+  int get sizeBytes => json['size_bytes'] as int? ?? 0;
+}
+
+/// `platform show`.
+class PlatformView {
+  PlatformView(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get platform => '${json['platform'] ?? ''}';
+  String get revision => '${json['revision'] ?? ''}';
+  String get target => '${json['target'] ?? 'fpga'}';
+  String? get board => _text(json['board']);
+  String? get profile => _text(json['profile']);
+  Map<String, dynamic> get document => _map(json['document']);
+  List<Region> get regions => [
+    for (final r in _maps(_map(json['resolved'])['regions'])) Region(r),
+  ];
+  List<Region> get peripherals => [
+    for (final r in _maps(_map(json['resolved'])['peripherals'])) Region(r),
+  ];
+}
+
+/// `platform apply`.
+class ApplyResult {
+  ApplyResult(this.json);
+
+  final Map<String, dynamic> json;
+
+  bool get applied => json['applied'] == true;
+  String get revision => '${json['revision'] ?? ''}';
+  Map<String, dynamic> get document => _map(json['document']);
+
+  /// Os caminhos que o Tools atualizou por decorrência.
+  List<List<Object?>> get derived => [
+    for (final p in json['derived'] as List? ?? const [])
+      if (p is List) List<Object?>.from(p),
+  ];
+  List<String> get files => _strings(json['files']);
+}
+
+/// A resposta do `new-project --spec`.
+class NewProjectResult {
+  NewProjectResult(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get project => '${json['project'] ?? ''}';
+  String get slug => '${json['slug'] ?? ''}';
+}
