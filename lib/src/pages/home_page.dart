@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../project.dart';
 import '../project_create.dart';
+import '../software.dart';
 import '../tools/api.dart';
 import '../tools/envelope.dart';
 import '../tools/models.dart';
@@ -47,7 +48,7 @@ class _HomePageState extends State<HomePage> {
   int _step = 0;
   String _target = 'fpga';
   String? _board;
-  bool _software = true;
+  final _languages = <SoftwareLanguage>{SoftwareLanguage.c};
 
   /// O projeto em montagem, depois da primeira página, e as escolhas da
   /// primeira página que o criaram.
@@ -110,7 +111,7 @@ class _HomePageState extends State<HomePage> {
     _target,
     _board,
     _projects.text.trim(),
-    _software,
+    _languages.isNotEmpty,
   ].join('|');
 
   /// Muda de página. Ao sair da primeira, o Tools cria o rascunho.
@@ -141,7 +142,7 @@ class _HomePageState extends State<HomePage> {
           'name': _name.text.trim(),
           'target': _target,
           if (target.needsBoard) 'board': _board,
-          'software': _software,
+          'software': _languages.isNotEmpty,
         },
         _s.settings.projects,
         operation: operation,
@@ -242,15 +243,43 @@ class _HomePageState extends State<HomePage> {
       _draft = null;
       _draftKey = null;
       _step = 0;
+      final failed = await _createApplications(made!.folder, operation);
       _status = made!.generationError == null
           ? 'Projeto criado em ${made!.folder}.'
           : 'O projeto ficou em ${made!.folder}, mas a geração falhou: ${made!.generationError!.message}';
       _problems = made!.problems;
+      if (failed.isNotEmpty) {
+        _status = '$_status\n${failed.join('\n')}';
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(failed.join('\n'))));
+        }
+      }
     });
     if (made != null && mounted) {
       setState(() {});
       _openFolder(made!.folder);
     }
+  }
+
+  /// Cria a aplicação de cada linguagem marcada; devolve o que falhou.
+  Future<List<String>> _createApplications(
+    String folder,
+    Operation operation,
+  ) async {
+    final failed = <String>[];
+    if (_languages.isEmpty) return failed;
+    final project = Project.open(folder);
+    final sdk = SoftwareSdk(_s.runner);
+    for (final language in SoftwareLanguage.values) {
+      if (!_languages.contains(language)) continue;
+      final result = await sdk.create(project, language, operation: operation);
+      if (!result.ok) {
+        final reason = '${result.out}${result.err}'.trim();
+        failed.add('A aplicação ${language.label} não foi criada: $reason');
+      }
+    }
+    return failed;
   }
 
   void _openFolder(String folder) {
@@ -471,11 +500,22 @@ class _HomePageState extends State<HomePage> {
         ),
         if (board != null) BoardTags(board: board),
       ],
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Preparar a compilação de programas em C'),
-        value: _software,
-        onChanged: (v) => setState(() => _software = v ?? true),
+      title('Preparar a compilação em'),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final language in SoftwareLanguage.values)
+            FilterChip(
+              key: ValueKey('language-${language.argument}'),
+              avatar: const Icon(Icons.code, size: 18),
+              label: Text(language.label),
+              selected: _languages.contains(language),
+              onSelected: (on) => setState(
+                () =>
+                    on ? _languages.add(language) : _languages.remove(language),
+              ),
+            ),
+        ],
       ),
     ];
 

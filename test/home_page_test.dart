@@ -153,6 +153,20 @@ void main() {
     expect(apply.input, contains('KBD'));
   });
 
+  testWidgets('as três linguagens podem ser marcadas juntas', (tester) async {
+    await open(tester);
+    for (final name in ['cpp', 'rust']) {
+      await tester.tap(find.byKey(ValueKey('language-$name')));
+      await tester.pumpAndSettle();
+    }
+    for (final name in ['c', 'cpp', 'rust']) {
+      final chip = tester.widget<FilterChip>(
+        find.byKey(ValueKey('language-$name')),
+      );
+      expect(chip.selected, isTrue, reason: name);
+    }
+  });
+
   testWidgets('um erro do Tools mantém a primeira página', (tester) async {
     runner.answer = (call, onLog, _) {
       onLog?.call('==> Platform');

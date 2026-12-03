@@ -53,7 +53,7 @@ No Wayland, com telas de escalas diferentes (por exemplo 125% numa e 100% na out
 
 A criação tem quatro páginas. Use **Próximo** e **Voltar**, ou clique no nome da página.
 
-1. **Início:** dê um nome, escolha a pasta, o alvo e a placa. As etiquetas mostram o que a placa tem.
+1. **Início:** dê um nome, escolha a pasta, o alvo e a placa. As etiquetas mostram o que a placa tem. Marque as linguagens (C, C++ e Rust) que quer preparar; cada uma ganha a sua pasta em `software/`.
 2. **Core:** escolha a base e as extensões. Vêm marcadas as do padrão da placa.
 3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, a ROM, a RAM e as caches.
 4. **Periféricos:** acrescente, ajuste ou remova periféricos, confira com **Conferir** e clique em **Criar projeto**. **Cancelar** interrompe a operação em andamento.
@@ -102,9 +102,9 @@ O relatório traz os erros, as macros, as caixas-pretas encontradas, os bits sem
 
 ### 3.2 Aplicação C, C++ ou Rust
 
-Num projeto novo, a aba **Software** cria a aplicação na pasta do projeto com o SDK da base (`hardware/Platform/sdk`) e gera os drivers dos periféricos da plataforma. Depois de **Gerar**, os drivers são atualizados.
+Num projeto novo, a aba **Software** cria as aplicações em C, C++ e Rust, cada uma em `software/<c|cpp|rust>`, com o SDK da base (`hardware/Platform/sdk`) e os drivers dos periféricos da plataforma. Depois de **Gerar**, os drivers são atualizados.
 
-1. Escolha a linguagem e clique em **Criar aplicação e drivers**.
+1. Na linguagem que quiser, clique em **Criar em C**, **Criar em C++** ou **Criar em Rust**. As marcadas na criação do projeto já vêm criadas.
 2. Clique em **Abrir no VS Code** e escolha **Reopen in Container**.
 3. Use as tarefas `RV32:`. O guia está em `hardware/Platform/sdk/README.md`.
 

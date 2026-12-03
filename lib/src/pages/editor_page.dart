@@ -58,7 +58,6 @@ class _EditorPageState extends State<EditorPage> {
   String _status = '';
   CancelToken? _cancel;
   int _generation = 0;
-  SoftwareLanguage _language = SoftwareLanguage.c;
 
   /// O que o `asic generate` e o `asic check` responderam; valem para o
   /// arquivo como está, e somem quando ele muda.
@@ -1017,19 +1016,14 @@ class _EditorPageState extends State<EditorPage> {
     ]);
   }
 
-  Future<void> _createApplication() => _run(
-    'Criando o projeto ${_language.label}',
-    (operation) async {
-      final result = await _sdk.create(
-        _project,
-        _language,
-        operation: operation,
-      );
-      _status = result.ok
-          ? 'Projeto ${_language.label} criado com os drivers desta plataforma.'
-          : 'Não foi possível criar o software:\n${result.out}${result.err}';
-    },
-  );
+  Future<void> _createApplication(
+    SoftwareLanguage language,
+  ) => _run('Criando o projeto ${language.label}', (operation) async {
+    final result = await _sdk.create(_project, language, operation: operation);
+    _status = result.ok
+        ? 'Projeto ${language.label} criado com os drivers desta plataforma.'
+        : 'Não foi possível criar o software:\n${result.out}${result.err}';
+  });
 
   Future<void> _refreshDrivers() =>
       _run('Atualizando os drivers', (operation) async {
@@ -1039,68 +1033,73 @@ class _EditorPageState extends State<EditorPage> {
             : 'Os drivers não foram atualizados:\n${result.out}${result.err}';
       }, keepProblems: true);
 
-  Future<void> _openVSCode() async {
+  Future<void> _openVSCode(String folder) async {
     String message;
     try {
-      final result = await Process.run('code', [_project.folder]);
+      final result = await Process.run('code', [folder]);
       message = result.exitCode == 0
           ? 'Projeto aberto no VS Code.'
-          : 'Abra a pasta no VS Code: ${_project.folder}\n${result.stderr}';
+          : 'Abra a pasta no VS Code: $folder\n${result.stderr}';
     } on ProcessException {
-      message = 'Abra esta pasta no VS Code: ${_project.folder}';
+      message = 'Abra esta pasta no VS Code: $folder';
     }
     if (mounted) setState(() => _status = message);
   }
 
+  Widget _application(String name, String folder, VoidCallback? create) {
+    final exists = hasApplication(folder);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: ListTile(
+        leading: Icon(exists ? Icons.check_circle_outline : Icons.code),
+        title: Text(name),
+        subtitle: Text(exists ? folder : 'Ainda não criada.'),
+        trailing: exists
+            ? FilledButton(
+                key: ValueKey('open-$name'),
+                onPressed: _busy ? null : () => _openVSCode(folder),
+                child: const Text('Abrir no VS Code'),
+              )
+            : OutlinedButton(
+                key: ValueKey('create-$name'),
+                onPressed: create,
+                child: Text('Criar em $name'),
+              ),
+      ),
+    );
+  }
+
   Widget _softwareTab() {
+    final reason = sdkUnavailable(_project);
     final existing = hasSoftware(_project);
-    final reason = existing ? null : sdkUnavailable(_project);
-    if (reason != null) {
-      return _page([_title('Aplicação C, C++ ou Rust'), Text(reason)]);
+    if (reason != null && !existing) {
+      return _page([_title('Aplicações C, C++ e Rust'), Text(reason)]);
     }
     return _page([
-      _title(
-        existing
-            ? 'Aplicação C, C++ ou Rust'
-            : 'Adicionar aplicação C, C++ ou Rust',
-      ),
+      _title('Aplicações C, C++ e Rust'),
       const Text(
         'O código, os drivers e as configurações do VS Code usam o mapa e o núcleo '
         'deste projeto. O Dev Container usa o SDK incluído na própria pasta.',
       ),
       const SizedBox(height: 16),
-      if (!existing) ...[
-        SoftwareLanguagePicker(
-          value: _language,
-          onChanged: _busy ? null : (v) => setState(() => _language = v),
-        ),
-        const SizedBox(height: 12),
+      if (hasApplication(_project.folder))
+        _application('Raiz do projeto', _project.folder, null),
+      if (reason == null)
+        for (final language in SoftwareLanguage.values)
+          _application(
+            language.label,
+            softwareFolder(_project, language),
+            _busy || _dirty ? null : () => _createApplication(language),
+          ),
+      if (_dirty) const Text('Salve as alterações antes.'),
+      if (existing)
         Align(
           alignment: Alignment.centerLeft,
-          child: FilledButton(
-            onPressed: _busy || _dirty ? null : _createApplication,
-            child: const Text('Criar aplicação e drivers'),
+          child: OutlinedButton(
+            onPressed: _busy ? null : _refreshDrivers,
+            child: const Text('Atualizar drivers'),
           ),
         ),
-        if (_dirty) const Text('Salve as alterações antes.'),
-      ] else ...[
-        SelectableText(_project.folder),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          children: [
-            FilledButton(
-              onPressed: _busy ? null : _openVSCode,
-              child: const Text('Abrir no VS Code'),
-            ),
-            OutlinedButton(
-              onPressed: _busy ? null : _refreshDrivers,
-              child: const Text('Atualizar drivers'),
-            ),
-          ],
-        ),
-      ],
     ]);
   }
 }

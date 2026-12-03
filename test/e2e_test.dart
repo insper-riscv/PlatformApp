@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:platform_app/src/project.dart';
 import 'package:platform_app/src/project_create.dart';
+import 'package:platform_app/src/software.dart';
 import 'package:platform_app/src/tools/api.dart';
 import 'package:platform_app/src/tools/changes.dart';
 import 'package:platform_app/src/tools/envelope.dart';
@@ -88,6 +89,17 @@ void main() {
       draft.pending.delete(['memory', 'data', 0, 'cache']);
       final made = await draft.finish(api, projects, operation: operation);
       expect(made.generationError, isNull);
+      // As três linguagens lado a lado, cada uma com os seus drivers.
+      final sdk = SoftwareSdk(api.runner);
+      for (final language in SoftwareLanguage.values) {
+        final result = await sdk.create(
+          Project.open(made.folder),
+          language,
+          operation: operation,
+        );
+        expect(result.ok, isTrue, reason: '${result.out}${result.err}');
+      }
+      expect(applicationFolders(Project.open(made.folder)), hasLength(3));
       final project = Project.open(made.folder);
       // O projeto movido da pasta provisória não guarda o caminho dela.
       final grep = await Process.run('grep', [
