@@ -69,7 +69,7 @@ final peripheralKinds = <PeripheralKind>[
 const toolsKinds = {'timer', 'gpio', 'seg_display', ...externalKinds};
 
 /// Os `kind` dos periféricos externos (`EXTERNAL` do Tools).
-const externalKinds = {'ps2', 'video', 'hdmi', 'audio', 'sd_spi', 'sd_native', 'eth', 'adc', 'spi', 'adxl345', 'i2c', 'lcd', 'ir', 'usb', 'tv'};
+const externalKinds = {'ps2', 'video', 'hdmi', 'hdmi_audio', 'hdmi_tmds', 'wifi', 'mipi', 'uart_serial', 'audio', 'sd_spi', 'sd_native', 'eth', 'adc', 'spi', 'adxl345', 'i2c', 'lcd', 'ir', 'usb', 'tv'};
 
 /// O nome fixo da janela de um tipo que o Tools identifica pelo nome
 /// (`UART`, `CLINT`…), ou null para os tipos de nome livre. As três UARTs do
@@ -243,7 +243,9 @@ List<PeripheralInstance> instancesOf(Map<String, dynamic> doc) {
     var kind = '${e.value['kind'] ?? inferred?.kind ?? ''}';
     if (kind.isEmpty) continue;
     // A janela `UART` é a mesma nos dois meios; o `console` diz qual.
-    if (kind == 'uart') kind = '${doc['console']}' == 'pinos' ? 'uart_pins' : 'uart_jtag';
+    if (kind == 'uart') {
+      kind = e.value['kind'] == 'uart' ? 'uart_serial' : '${doc['console']}' == 'pinos' ? 'uart_pins' : 'uart_jtag';
+    }
     final role = e.value['role'] ?? inferred?.role;
     final def = kindOf(kind);
     final groups = e.value['groups'];
@@ -522,7 +524,7 @@ Map<String, dynamic> peripheralMap(List<PeripheralInstance> instances) => {
           fixedName(i.kind) ?? i.name: {
             // O Tools só aceita `kind` em timer, gpio e seg_display; os
             // demais são janelas que ele reconhece pelo nome.
-            if (toolsKinds.contains(i.kind)) 'kind': i.kind,
+            if (toolsKinds.contains(i.kind)) 'kind': externalOf(i.kind)?.yamlKind ?? i.kind,
             if (i.role != null && (kindOf(i.kind)?.roles.isNotEmpty ?? false)) 'role': i.role,
             'base': i.address,
             // A janela do gpio e do seg_display vem dos grupos: não se escreve.
@@ -663,6 +665,8 @@ List<BoardFeature> boardFeatures(BoardInfo board) {
   if (count(RegExp(r'^[ob]?HDMI_(TX|CLK|S[CD][AL])')) > 0) out.add(const BoardFeature('Vídeo HDMI', null, supported: true));
   add('Áudio HDMI (I2S)', RegExp(r'^HDMI_(I2S|LRCLK|MCLK|SCLK)'));
   add('Áudio (codec)', RegExp(r'^AUD_'));
+  add('Câmera MIPI', RegExp(r'^[iob]MIPI_'), supported: true);
+  add('Wi-Fi (NINA)', RegExp(r'^[iob]WM_'), supported: true);
   if (board.uart.isNotEmpty) out.add(const BoardFeature('UART em pinos', null, supported: true));
   final ps2 = busCount('ps2', board);
   if (ps2 > 0) out.add(BoardFeature('PS/2', ps2 > 1 ? 'Teclado e Mouse (Cabo Y)' : 'Teclado ou Mouse', supported: true));
@@ -736,7 +740,7 @@ class ExtField {
 /// janela de cada uma em bytes e os campos extras.
 class ExternalSpec {
   const ExternalSpec(this.kind, this.role, this.title, this.description, this.variants,
-      {this.variantField = '', this.fields = const []});
+      {this.variantField = '', this.fields = const [], String? yamlKind}) : yamlKind = yamlKind ?? kind;
   final String kind;
   final String role;
   final String title;
@@ -746,6 +750,10 @@ class ExternalSpec {
   final Map<String, (String, int)> variants;
   final String variantField;
   final List<ExtField> fields;
+
+  /// O `kind` que o Tools grava no `platform.yaml`; difere de [kind] só no UART
+  /// externo, cujo nome no app (`uart_serial`) não colide com o do console.
+  final String yamlKind;
 
   String get defaultVariant => variants.keys.first;
   int bytesOf(String? variant) => (variants[variant ?? defaultVariant] ?? variants.values.first).$2;
@@ -759,8 +767,16 @@ const externalSpecs = <ExternalSpec>[
   ExternalSpec('audio', 'audio', 'Áudio (codec)', 'Codec de áudio da placa.', {'': ('', 64)}),
   ExternalSpec('sd_spi', 'sd', 'Cartão SD · SPI', 'Cartão SD pelo modo SPI.', {'': ('', 32)}),
   ExternalSpec('sd_native', 'sd', 'Cartão SD · nativo', 'Cartão SD no modo nativo, blocos de 512 bytes.', {'': ('', 64)}),
-  ExternalSpec('eth', 'eth', 'Ethernet (RGMII)', 'MAC de 10, 100 e 1000 Mbit/s.', {'': ('', 256)},
-      fields: [ExtField('phy_addr', 'Endereço do PHY', initial: 0)]),
+  ExternalSpec('hdmi_audio', 'hdmi_audio', 'Áudio do HDMI', 'Áudio I2S enviado ao transmissor HDMI.', {'': ('', 64)}),
+  ExternalSpec('hdmi_tmds', 'hdmi_tmds', 'HDMI direto (TMDS)', 'Saída HDMI com TMDS gerado pela FPGA, sem conversor de vídeo.', {'': ('', 256 * 1024)}),
+  ExternalSpec('wifi', 'wifi', 'Wi-Fi (módulo NINA)', 'Ponte para o módulo Wi-Fi, por SPI ou UART.', {'': ('', 128)}),
+  ExternalSpec('mipi', 'mipi', 'Câmera MIPI', 'Entrada da câmera MIPI CSI-2.', {'': ('', 64)}),
+  ExternalSpec('eth', 'eth', 'Ethernet', 'MAC de 10, 100 e, no RGMII, 1000 Mbit/s.',
+      {'mii': ('MII (10/100)', 256), 'rgmii': ('RGMII (1000)', 256)},
+      variantField: 'mode', fields: [ExtField('phy_addr', 'Endereço do PHY', initial: 0)]),
+  ExternalSpec('uart_serial', 'serial', 'UART serial externa', 'Porta serial além do console (rx, tx, e cts/rts opcionais).',
+      {'': ('', 16)},
+      yamlKind: 'uart', fields: [ExtField('has_flow_control', 'Controle de fluxo (RTS/CTS)', isBool: true, initial: false)]),
   ExternalSpec('adc', 'adc', 'ADC', 'Conversor analógico-digital.',
       {'adc128s022': ('ADC128S022', 64), 'ltc2308': ('LTC2308', 64), 'max10': ('ADC interno do MAX 10', 128)},
       variantField: 'chip'),
@@ -790,12 +806,17 @@ ExternalSpec? externalOf(String kind) {
 int busCount(String role, BoardInfo board) {
   final declared = board.buses[role];
   if (declared != null) return declared.length;
+  // Com `buses` na placa, só vale o que ela declara: o Tools recusa o papel que falta.
+  if (board.buses.isNotEmpty && role != 'video') return 0;
   final names = [for (final s in board.pins) s.name];
   bool any(RegExp re) => names.any(re.hasMatch);
   return switch (role) {
     'ps2' => names.where(RegExp(r'^PS2_(KBCLK|CLK|MSCLK|CLK2)$').hasMatch).length,
     'video' => board.video.isNotEmpty || any(RegExp(r'^VGA_')) ? 1 : 0,
-    'hdmi' => any(RegExp(r'^[ob]?HDMI_TX')) ? 1 : 0,
+    'hdmi' => any(RegExp(r'^HDMI_TX_D')) ? 1 : 0,
+    'hdmi_tmds' => any(RegExp(r'^oHDMI_TX')) ? 1 : 0,
+    'wifi' => any(RegExp(r'^[iob]WM_')) ? 1 : 0,
+    'mipi' => any(RegExp(r'^[iob]MIPI_')) ? 1 : 0,
     'audio' => any(RegExp(r'^AUD_')) ? 1 : 0,
     'sd' => any(RegExp(r'^SD_')) ? 1 : 0,
     'eth' => any(RegExp(r'^ENET')) ? 1 : 0,
@@ -806,6 +827,7 @@ int busCount(String role, BoardInfo board) {
     'ir' => any(RegExp(r'^(IRDA|IR_)')) ? 1 : 0,
     'usb' => any(RegExp(r'^(OTG|USB)_')) ? 1 : 0,
     'tv' => any(RegExp(r'^TD_')) ? 1 : 0,
+    'hdmi_audio' => any(RegExp(r'^HDMI_(MCLK|SCLK|LRCLK|I2S)')) ? 1 : 0,
     _ => 0,
   };
 }
