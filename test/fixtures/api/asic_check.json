@@ -1,0 +1,644 @@
+{
+  "schema_version": 1,
+  "command": "asic.check",
+  "tools_version": "1.51.0",
+  "ok": true,
+  "data": {
+    "passed": true,
+    "top": "chip_asic_top",
+    "macros": [
+      {
+        "name": "io_pad_bidir",
+        "generics": {
+          "width": 10
+        },
+        "instances": 1
+      },
+      {
+        "name": "io_pad_bidir",
+        "generics": {
+          "width": 4
+        },
+        "instances": 1
+      },
+      {
+        "name": "rom_1r",
+        "generics": {
+          "address_width": 10,
+          "data_width": 32,
+          "init_file": "./boot_memory_init.mif",
+          "word_count": 1024
+        },
+        "instances": 1
+      },
+      {
+        "name": "rom_1r",
+        "generics": {
+          "address_width": 14,
+          "data_width": 32,
+          "init_file": "./init.mif",
+          "word_count": 16384
+        },
+        "instances": 2
+      },
+      {
+        "name": "sram_1rw",
+        "generics": {
+          "address_width": 14,
+          "byte_lanes": 4,
+          "data_width": 32,
+          "word_count": 16384
+        },
+        "instances": 1
+      }
+    ],
+    "simulation": "not run by this command",
+    "cells": 4834,
+    "cell_types": {
+      "$add": 168,
+      "$adff": 63,
+      "$adffe": 324,
+      "$and": 1292,
+      "$bmux": 157,
+      "$dff": 36,
+      "$dffe": 69,
+      "$eq": 418,
+      "$ge": 12,
+      "$gt": 6,
+      "$le": 1,
+      "$logic_not": 48,
+      "$lt": 22,
+      "$mul": 1,
+      "$mux": 893,
+      "$ne": 18,
+      "$neg": 4,
+      "$not": 270,
+      "$or": 551,
+      "$pmux": 83,
+      "$reduce_and": 21,
+      "$reduce_bool": 33,
+      "$reduce_or": 18,
+      "$sdff": 3,
+      "$sdffce": 3,
+      "$sdffe": 85,
+      "$shiftx": 30,
+      "$shl": 2,
+      "$sub": 4,
+      "$xnor": 10,
+      "$xor": 183,
+      "io_pad_bidir": 2,
+      "rom_1r": 3,
+      "sram_1rw": 1
+    },
+    "flip_flop_bits": 5772,
+    "init_values": {
+      "reset_covered": 4766,
+      "power_up": 750,
+      "no_init": 256,
+      "items": [
+        {
+          "signal": "u_soc.gen_interrupts.u_clint.cmp_hi",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_interrupts.u_clint.cmp_lo",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_keys.u_keys.gen_groups[0].u_group.dout_array",
+          "bits": 8,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_keys.u_keys.gen_groups[0].u_group.gen_cells[0].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_keys.u_keys.gen_groups[0].u_group.gen_cells[0].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_keys.u_keys.gen_groups[0].u_group.gen_cells[1].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_keys.u_keys.gen_groups[0].u_group.gen_cells[1].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_keys.u_keys.gen_groups[0].u_group.gen_cells[2].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_keys.u_keys.gen_groups[0].u_group.gen_cells[2].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_keys.u_keys.gen_groups[0].u_group.gen_cells[3].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_keys.u_keys.gen_groups[0].u_group.gen_cells[3].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.dout_array",
+          "bits": 20,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[0].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[0].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[1].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[1].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[2].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[2].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[3].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[3].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[4].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[4].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[5].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[5].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[6].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[6].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[7].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[7].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[8].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[8].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[9].u_gpio_cell.prev_pin_input",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_switches.u_switches.gen_groups[0].u_group.gen_cells[9].u_gpio_cell.u_sync.chain",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_timer[0].u_timer.duty_reg",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_timer[0].u_timer.irq_enabled",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_timer[0].u_timer.prescaler_reg",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_timer[0].u_timer.top_reg",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[0]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[10]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[11]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[12]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[13]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[14]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[15]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[1]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[2]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[3]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[4]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[5]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[6]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[7]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[8]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory[9]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[0]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[10]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[11]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[12]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[13]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[14]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[15]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[1]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[2]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[3]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[4]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[5]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[6]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[7]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[8]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory[9]",
+          "bits": 8,
+          "init": false
+        },
+        {
+          "signal": "u_soc.irq_external_q",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.irq_software_q",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.irq_timer_q",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.ex_fwd_rs1",
+          "bits": 8,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.ex_fwd_rs2",
+          "bits": 8,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.ex_imm",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.ex_pc",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.ex_pc4",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.ex_rs1_val",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.ex_rs2_val",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.exmem_alu_out",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.exmem_byteena",
+          "bits": 4,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.exmem_funct3",
+          "bits": 3,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.exmem_pc",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.exmem_store_data",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.id_funct3",
+          "bits": 3,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.id_rd_idx",
+          "bits": 5,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.id_rs1_idx",
+          "bits": 5,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.ifid_instr",
+          "bits": 12,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.ifid_pc",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.ifid_pc4",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.memwb_alu_out",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.mis_stall_q",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.u_stage_ex.gen_csr.u_csr_file.gen_zihpm.u_hpm_bank.event_q",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.u_stage_ex.gen_csr.u_csr_file.gen_zihpm.u_hpm_bank.eventh_q",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.u_stage_ex.gen_csr.u_csr_file.gen_zihpm.u_hpm_bank.hi_q",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.u_stage_ex.gen_csr.u_csr_file.gen_zihpm.u_hpm_bank.lo_q",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.u_core.u_stage_ex.gen_m.u_muldiv.gen_divider.u_divider.start_inhibit",
+          "bits": 1,
+          "init": true
+        }
+      ]
+    },
+    "multipliers": 1,
+    "inferred_memories": [
+      {
+        "name": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_rx_fifo.memory",
+        "words": 16,
+        "width": 8
+      },
+      {
+        "name": "u_soc.gen_uart_pins.u_uart_pins.gen_pins.u_uart.u_tx_fifo.memory",
+        "words": 16,
+        "width": 8
+      }
+    ],
+    "black_boxes": [
+      {
+        "name": "io_pad_bidir",
+        "generics": {
+          "width": 10
+        },
+        "instances": 1
+      },
+      {
+        "name": "io_pad_bidir",
+        "generics": {
+          "width": 4
+        },
+        "instances": 1
+      },
+      {
+        "name": "rom_1r",
+        "generics": {
+          "address_width": 10,
+          "data_width": 32,
+          "init_file": "./boot_memory_init.mif",
+          "word_count": 1024
+        },
+        "instances": 1
+      },
+      {
+        "name": "rom_1r",
+        "generics": {
+          "address_width": 14,
+          "data_width": 32,
+          "init_file": "./init.mif",
+          "word_count": 16384
+        },
+        "instances": 2
+      },
+      {
+        "name": "sram_1rw",
+        "generics": {
+          "address_width": 14,
+          "byte_lanes": 4,
+          "data_width": 32,
+          "word_count": 16384
+        },
+        "instances": 1
+      }
+    ],
+    "report": "build/asic/chip/asic-check.json",
+    "netlist": "build/asic/chip/netlist.v"
+  },
+  "problems": []
+}

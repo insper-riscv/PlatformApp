@@ -12,6 +12,9 @@ const schemaVersion = 1;
 /// A versão do Tools que trouxe os comandos JSON.
 const minimumTools = '1.49.0';
 
+/// A versão do Tools que trouxe o `asic generate|check`.
+const minimumAsicTools = '1.51.0';
+
 /// Um achado sobre a plataforma ou o pedido.
 class Problem {
   const Problem(this.severity, this.code, this.message, [this.path]);

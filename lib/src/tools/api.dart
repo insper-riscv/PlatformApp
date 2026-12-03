@@ -31,6 +31,7 @@ class Timeouts {
   static const check = Duration(minutes: 5);
   static const apply = Duration(minutes: 5);
   static const generate = Duration(minutes: 15);
+  static const asicCheck = Duration(minutes: 30);
 }
 
 /// Resposta de uma operação já tipada.
@@ -257,5 +258,72 @@ class ToolsApi {
       operation: operation,
     );
     return Answer(ApplyResult(reply.data), reply.problems);
+  }
+
+  Future<Reply> _asic(
+    Project project,
+    String action, {
+    required Duration timeout,
+    Operation? operation,
+  }) async {
+    try {
+      return await _call(
+        [
+          '--root',
+          project.workspace,
+          'asic',
+          action,
+          '--platform',
+          project.platformRelative,
+        ],
+        cwd: project.workspace,
+        mounts: [project.folder],
+        timeout: timeout,
+        operation: operation,
+      );
+    } on ToolsError catch (e) {
+      if (e.code != 'unsupported_tools') rethrow;
+      throw ToolsError(
+        e.code,
+        'O riscv-tools da imagem dev_tools não tem o asic. É preciso o Tools '
+        '$minimumAsicTools ou mais novo: atualize a imagem em Configurações.',
+        log: e.log,
+      );
+    }
+  }
+
+  /// `asic generate`: escreve o topo e os arquivos de entrega.
+  Future<Answer<AsicFiles>> asicGenerate(
+    Project project, {
+    Operation? operation,
+  }) async {
+    final reply = await _asic(
+      project,
+      'generate',
+      timeout: Timeouts.generate,
+      operation: operation,
+    );
+    return Answer(AsicFiles(reply.data), reply.problems);
+  }
+
+  /// `asic check`. Uma netlist reprovada é uma resposta, com o mesmo `data`
+  /// e os achados; só lança quando não há relatório para mostrar.
+  Future<Answer<AsicReport>> asicCheck(
+    Project project, {
+    Operation? operation,
+  }) async {
+    try {
+      final reply = await _asic(
+        project,
+        'check',
+        timeout: Timeouts.asicCheck,
+        operation: operation,
+      );
+      return Answer(AsicReport(reply.data), reply.problems);
+    } on ToolsError catch (e) {
+      final data = e.data;
+      if (e.code != 'check_failed' || data == null) rethrow;
+      return Answer(AsicReport(data), e.problems);
+    }
   }
 }

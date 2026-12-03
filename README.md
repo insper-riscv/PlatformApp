@@ -38,7 +38,18 @@ meu-projeto/
 
 Se o Tools encontra um erro, nada é gravado e os achados aparecem na parte de baixo da tela.
 
-A aba **Programas** compila os programas em C do projeto e os roda no Spike.
+A aba **Programas** compila os programas em C do projeto e os roda no Spike. Nos alvos de simulação e ASIC, **Simular** os roda no hardware.
+
+### 3.1 Projetos ASIC
+
+O alvo ASIC aparece na criação quando a base o oferece e precisa do Tools 1.51.0 ou mais novo na imagem `dev_tools`. Um projeto ASIC não tem placa e ganha a aba **ASIC**, que trabalha sobre o arquivo salvo.
+
+| Ação | O que faz |
+| :--- | :--- |
+| Gerar projeto ASIC | Escreve o topo, as restrições de tempo, a lista de fontes e o manifesto de macros |
+| Conferir netlist | Sintetiza o projeto e mostra o relatório |
+
+O relatório traz os erros, as macros, as caixas-pretas encontradas, os bits sem reset e as células. A conferência é estrutural; rode os programas em **Simular** antes de considerar a netlist verificada.
 
 ## 4. Projetos antigos
 

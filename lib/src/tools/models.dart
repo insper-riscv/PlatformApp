@@ -247,3 +247,75 @@ class NewProjectResult {
   String get project => '${json['project'] ?? ''}';
   String get slug => '${json['slug'] ?? ''}';
 }
+
+/// Uma macro do projeto ASIC, ou uma caixa-preta encontrada na netlist.
+class AsicMacro {
+  AsicMacro(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get name => '${json['name']}';
+  int? get instances => json['instances'] as int?;
+  Map<String, dynamic> get generics => _map(json['generics']);
+}
+
+/// `asic generate`.
+class AsicFiles {
+  AsicFiles(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get top => '${json['top'] ?? ''}';
+
+  /// O papel de cada arquivo escrito (`top`, `sdc`...) e o caminho dele.
+  Map<String, dynamic> get files => _map(json['files']);
+  List<String> get sources => _strings(json['sources']);
+  List<AsicMacro> get macros => [
+    for (final m in _maps(json['macros'])) AsicMacro(m),
+  ];
+}
+
+/// Os bits sem reset de um sinal.
+class InitItem {
+  InitItem(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get signal => '${json['signal']}';
+  int get bits => json['bits'] as int? ?? 0;
+
+  /// O sinal tem valor inicial no VHDL, que um ASIC ignora.
+  bool get init => json['init'] == true;
+}
+
+/// `asic check`. Sem síntese (topo velho, fonte recusada) os números faltam.
+class AsicReport {
+  AsicReport(this.json);
+
+  final Map<String, dynamic> json;
+
+  bool get passed => json['passed'] == true;
+  String get top => '${json['top'] ?? ''}';
+  String? get simulation => _text(json['simulation']);
+  String? get netlist => _text(json['netlist']);
+  String? get report => _text(json['report']);
+  List<AsicMacro> get macros => [
+    for (final m in _maps(json['macros'])) AsicMacro(m),
+  ];
+  List<AsicMacro> get blackBoxes => [
+    for (final m in _maps(json['black_boxes'])) AsicMacro(m),
+  ];
+  int? get cells => json['cells'] as int?;
+  Map<String, dynamic> get cellTypes => _map(json['cell_types']);
+  int? get flipFlopBits => json['flip_flop_bits'] as int?;
+  int? get multipliers => json['multipliers'] as int?;
+
+  /// Null quando a síntese não rodou.
+  Map<String, dynamic>? get initValues =>
+      json['init_values'] as Map<String, dynamic>?;
+  List<InitItem> get initItems => [
+    for (final i in _maps(initValues?['items'])) InitItem(i),
+  ];
+  List<Map<String, dynamic>> get inferredMemories =>
+      _maps(json['inferred_memories']);
+}
