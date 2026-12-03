@@ -1,0 +1,216 @@
+/// Execução de programas na imagem `dev_tools`, sem passar por shell: saída
+/// ao vivo, cancelamento (o contêiner tem nome e é morto) e tempo limite.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+/// Imagem do Docker que traz o `riscv-tools`.
+const toolsImage = 'ghcr.io/insper-riscv/dev_tools:latest';
+
+/// Como uma execução terminou.
+enum RunOutcome { done, cancelled, timedOut }
+
+/// Resultado de uma execução.
+class RunResult {
+  RunResult(this.code, this.out, this.err, {this.outcome = RunOutcome.done});
+
+  final int code;
+  final String out;
+  final String err;
+  final RunOutcome outcome;
+
+  bool get ok => code == 0 && outcome == RunOutcome.done;
+}
+
+/// Pedido de cancelamento de uma operação em andamento.
+class CancelToken {
+  final _done = Completer<void>();
+
+  bool get cancelled => _done.isCompleted;
+  Future<void> get whenCancelled => _done.future;
+
+  void cancel() {
+    if (!_done.isCompleted) _done.complete();
+  }
+}
+
+/// Inicia um processo; os testes trocam por um falso.
+typedef ProcessStarter = Future<Process> Function(
+  String executable,
+  List<String> arguments,
+);
+
+/// Executa o `riscv-tools` sempre num contêiner [image], com as pastas de
+/// [mounts] montadas no mesmo caminho de fora, para que os caminhos dos
+/// argumentos valham dentro.
+class ToolsRunner {
+  ToolsRunner({
+    ProcessStarter? start,
+    this.image = toolsImage,
+    this.memory = '8g',
+    this.environment = const {},
+    this.mounts = const [],
+    this.killInterval = const Duration(milliseconds: 500),
+  }) : _start = start ?? Process.start;
+
+  final ProcessStarter _start;
+  final String image;
+
+  /// Limite de memória de cada contêiner.
+  final String memory;
+
+  /// Variáveis e pastas acrescentadas a toda execução.
+  final Map<String, String> environment;
+  final List<String> mounts;
+
+  /// Intervalo entre as tentativas de matar o contêiner.
+  final Duration killInterval;
+
+  static int _sequence = 0;
+
+  static const defaultTimeout = Duration(minutes: 5);
+  static const _killAttempts = 10;
+
+  Future<RunResult> run(
+    List<String> args, {
+    String? cwd,
+    List<String> mounts = const [],
+    String? input,
+    Duration timeout = defaultTimeout,
+    CancelToken? cancel,
+    void Function(String line)? onLog,
+  }) => runProgram(
+    ['riscv-tools', ...args],
+    cwd: cwd,
+    mounts: mounts,
+    input: input,
+    timeout: timeout,
+    cancel: cancel,
+    onLog: onLog,
+  );
+
+  Future<RunResult> runProgram(
+    List<String> command, {
+    String? cwd,
+    List<String> mounts = const [],
+    Map<String, String> environment = const {},
+    String? input,
+    Duration timeout = defaultTimeout,
+    CancelToken? cancel,
+    void Function(String line)? onLog,
+  }) async {
+    final allMounts = {...this.mounts, ...mounts};
+    final bad = [
+      ...allMounts,
+      ?cwd,
+    ].where((m) => m.contains(':') || m.contains('\n'));
+    if (bad.isNotEmpty) {
+      return RunResult(
+        2,
+        '',
+        'Caminho recusado para o docker: "${bad.first}".',
+      );
+    }
+    if (cancel?.cancelled ?? false) {
+      return RunResult(130, '', '', outcome: RunOutcome.cancelled);
+    }
+    final name =
+        'platformapp-$pid-${DateTime.now().microsecondsSinceEpoch}-${_sequence++}';
+    try {
+      final ids = await Future.wait([
+        Process.run('id', ['-u']),
+        Process.run('id', ['-g']),
+      ]);
+      final argv = [
+        'run',
+        '--rm',
+        '--name',
+        name,
+        // A imagem é baixada pelo app, com progresso: nunca escondida aqui.
+        '--pull=never',
+        if (input != null) '-i',
+        '--memory=$memory',
+        '--memory-swap=$memory',
+        '--cpus=2',
+        '--user',
+        '${ids[0].stdout}:${ids[1].stdout}'.replaceAll('\n', ''),
+        for (final entry in {
+          'HOME': '/tmp',
+          'PYTHONUNBUFFERED': '1',
+          ...this.environment,
+          ...environment,
+        }.entries) ...['-e', '${entry.key}=${entry.value}'],
+        for (final m in allMounts) ...['-v', '$m:$m'],
+        if (cwd != null) ...['-w', cwd],
+        image,
+        ...command,
+      ];
+      return await _watch(argv, name, input, timeout, cancel, onLog);
+    } on ProcessException catch (e) {
+      return RunResult(127, '', 'Falha ao executar o docker: ${e.message}');
+    }
+  }
+
+  Future<RunResult> _watch(
+    List<String> argv,
+    String name,
+    String? input,
+    Duration timeout,
+    CancelToken? cancel,
+    void Function(String line)? onLog,
+  ) async {
+    final process = await _start('docker', argv);
+    const decoder = Utf8Decoder(allowMalformed: true);
+    final out = process.stdout.transform(decoder).join();
+    final err = StringBuffer();
+    final errDone = process.stderr
+        .transform(decoder)
+        .transform(const LineSplitter())
+        .forEach((line) {
+          err.writeln(line);
+          onLog?.call(line);
+        });
+    if (input != null) {
+      try {
+        process.stdin.write(input);
+        await process.stdin.close();
+      } on IOException {
+        // O processo já saiu: o código de saída diz por quê.
+      }
+    }
+
+    var outcome = RunOutcome.done;
+    var exited = false;
+    final code = process.exitCode.then((c) {
+      exited = true;
+      return c;
+    });
+    final timer = Completer<void>();
+    final clock = Timer(timeout, timer.complete);
+    await Future.any<void>([
+      code,
+      timer.future.then((_) => outcome = RunOutcome.timedOut),
+      if (cancel != null)
+        cancel.whenCancelled.then((_) => outcome = RunOutcome.cancelled),
+    ]);
+    clock.cancel();
+    if (exited) {
+      outcome = RunOutcome.done;
+    } else {
+      // O contêiner pode ainda não existir: tenta até o cliente sair.
+      for (var i = 0; i < _killAttempts && !exited; i++) {
+        final kill = await _start('docker', ['kill', name]);
+        unawaited(kill.stdout.drain<void>());
+        unawaited(kill.stderr.drain<void>());
+        await kill.exitCode;
+        await Future.any<void>([code, Future<void>.delayed(killInterval)]);
+      }
+      if (!exited) process.kill(ProcessSignal.sigkill);
+    }
+    final exit = await code;
+    await errDone;
+    return RunResult(exit, await out, '$err', outcome: outcome);
+  }
+}
