@@ -65,6 +65,9 @@ class _EditorPageState extends State<EditorPage> {
   AsicFiles? _asicFiles;
   Answer<AsicReport>? _asicReport;
 
+  /// O programa escolhido para a placa.
+  String? _boardProgram;
+
   late final Quartus? _quartus =
       widget.quartus ?? Quartus.find(Platform.environment);
 
@@ -798,12 +801,58 @@ class _EditorPageState extends State<EditorPage> {
     };
   });
 
+  /// Gravar apaga o que roda na placa: sempre pergunta antes.
+  Future<void> _flash(Quartus quartus, String name, String mif) async {
+    final accepted = await confirm(
+      context,
+      title: 'Gravar a placa?',
+      text:
+          'A FPGA é compilada de novo com o programa "$name" e a placa ligada '
+          'a este computador é reprogramada. O que está rodando nela é perdido.',
+      accept: 'Gravar',
+      refuse: 'Cancelar',
+    );
+    if (!accepted || !mounted) return;
+    await _board(
+      'Gravando a placa',
+      'Placa gravada.',
+      (operation) => flashBoard(
+        _api.runner,
+        quartus,
+        _project,
+        mif,
+        cancel: operation.cancel,
+        onLog: operation.onLog,
+      ),
+    );
+  }
+
+  Future<void> _board(
+    String label,
+    String done,
+    Future<RunResult> Function(Operation) action,
+  ) => _run(label, (operation) async {
+    final result = await action(operation);
+    _status = switch (result.outcome) {
+      RunOutcome.cancelled => '$label: cancelado.',
+      RunOutcome.timedOut => '$label: passou do tempo limite.',
+      RunOutcome.done when result.ok => done,
+      // Um Tools antigo na imagem ainda pede o repositório Tests.
+      RunOutcome.done when result.err.contains('prepare Tests first') =>
+        '$label: a imagem dev_tools é antiga. Atualize-a nas configurações.',
+      RunOutcome.done => '$label: falhou (código ${result.code}).',
+    };
+  });
+
   /// Só os projetos de placa no formato atual têm o `project build`.
   List<Widget> _boardSection() {
     if (_project.legacy || _project.board.isEmpty || _view?.target != 'fpga') {
       return const [];
     }
     final quartus = _quartus;
+    final programs = boardPrograms(_project);
+    final name = programs.containsKey(_boardProgram) ? _boardProgram : null;
+    final ready = quartus != null && !_busy && !_dirty && name != null;
     return [
       const SizedBox(height: 24),
       _title('Placa'),
@@ -824,6 +873,56 @@ class _EditorPageState extends State<EditorPage> {
               : () => _buildFpga(quartus),
           child: const Text('Compilar a FPGA'),
         ),
+      ),
+      const SizedBox(height: 16),
+      Text(
+        programs.isEmpty
+            ? 'Para gravar a placa, compile antes um programa (botão Compilar).'
+            : 'Escolha o programa. Gravar a placa compila a FPGA com ele; '
+                  'Conferir na placa o carrega na placa já gravada.',
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          DropdownButton<String>(
+            key: const ValueKey('board-program'),
+            value: name,
+            hint: const Text('Programa'),
+            items: [
+              for (final program in programs.keys)
+                DropdownMenuItem(value: program, child: Text(program)),
+            ],
+            onChanged: _busy
+                ? null
+                : (value) => setState(() => _boardProgram = value),
+          ),
+          FilledButton.tonal(
+            onPressed: ready
+                ? () => _flash(quartus, name, programs[name]!)
+                : null,
+            child: const Text('Gravar a placa'),
+          ),
+          FilledButton.tonal(
+            onPressed: ready
+                ? () => _board(
+                    'Conferindo na placa',
+                    'O programa "$name" passou na placa.',
+                    (operation) => runOnBoard(
+                      _api.runner,
+                      quartus,
+                      _project,
+                      name,
+                      cancel: operation.cancel,
+                      onLog: operation.onLog,
+                    ),
+                  )
+                : null,
+            child: const Text('Conferir na placa'),
+          ),
+        ],
       ),
     ];
   }

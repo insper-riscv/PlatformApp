@@ -138,6 +138,7 @@ class ToolsRunner {
     Map<String, String> environment = const {},
     String? input,
     int cpus = 2,
+    bool hostNetwork = false,
     Duration timeout = defaultTimeout,
     CancelToken? cancel,
     void Function(String line)? onLog,
@@ -151,6 +152,7 @@ class ToolsRunner {
         mounts: mounts,
         readOnlyMounts: readOnlyMounts,
         cpus: cpus,
+        hostNetwork: hostNetwork,
         environment: environment,
         input: input,
         timeout: timeout,
@@ -166,6 +168,7 @@ class ToolsRunner {
     required List<String> mounts,
     required List<String> readOnlyMounts,
     required int cpus,
+    required bool hostNetwork,
     required Map<String, String> environment,
     required String? input,
     required Duration timeout,
@@ -206,6 +209,8 @@ class ToolsRunner {
         '--memory=$memory',
         '--memory-swap=$memory',
         '--cpus=$cpus',
+        // Só para alcançar o servidor JTAG do computador.
+        if (hostNetwork) ...['--network', 'host'],
         '--user',
         '${ids[0].stdout}:${ids[1].stdout}'.replaceAll('\n', ''),
         for (final entry in {
