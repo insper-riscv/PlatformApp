@@ -51,12 +51,14 @@ No Wayland, com telas de escalas diferentes (por exemplo 125% numa e 100% na out
 
 ## 2. Criar um projeto
 
-A criação tem quatro páginas. Use **Próximo** e **Voltar**, ou clique no nome da página. O que ficar em branco usa o padrão da base.
+A criação tem quatro páginas. Use **Próximo** e **Voltar**, ou clique no nome da página.
 
-1. **Início:** dê um nome, escolha a pasta, o alvo e a placa.
-2. **Núcleo:** use o núcleo padrão ou escolha as extensões.
-3. **Memória:** ajuste os tamanhos de ROM, RAM e caches.
-4. **Periféricos:** escolha os periféricos e o console, e clique em **Criar projeto**. A saída aparece enquanto o Tools trabalha, e **Cancelar** interrompe a criação.
+1. **Início:** dê um nome, escolha a pasta, o alvo e a placa. As etiquetas mostram o que a placa tem.
+2. **Core:** escolha a base e as extensões. Vêm marcadas as do padrão da placa.
+3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, a ROM, a RAM e as caches.
+4. **Periféricos:** acrescente, ajuste ou remova periféricos, confira com **Conferir** e clique em **Criar projeto**. **Cancelar** interrompe a operação em andamento.
+
+Ao sair da primeira página o Tools monta um rascunho do projeto numa pasta provisória `.criando-*`, e as outras páginas editam esse rascunho. **Criar projeto** grava as escolhas, gera o hardware e leva o projeto para a pasta escolhida.
 
 Quando a base local fica para trás, a primeira página avisa e oferece **Atualizar a base**.
 

@@ -1,24 +1,87 @@
-/// A escolha do núcleo de um projeto novo: a base e as extensões da matriz que
-/// o `describe` publica, até formar um dos perfis válidos.
+/// A escolha do núcleo de um projeto novo: a base e as extensões por
+/// categoria. As da matriz formam o perfil; as outras são os `extras`.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../tools/models.dart';
 
-/// As extensões que um nome de perfil (`rv32imc_zicsr`) liga.
+/// As categorias do `config_pkg` (Common-Components), na mesma ordem.
+const _categories = <(String, List<String>)>[
+  ('Extensões de memória', ['Zicclsm', 'Zifencei']),
+  ('Extensões do conjunto de instruções I', ['Zimop', 'Zicond']),
+  ('Extensões MISA', ['Zmmul', 'M']),
+  (
+    'Extensões de controle e status',
+    ['Zicsr', 'Interrupts', 'AccessFaults', 'Zicntr', 'Zihpm', 'Sscofpmf'],
+  ),
+  ('Extensões Hint', ['Zihintntl', 'Zihintpause']),
+];
+
+/// O que cada extensão acrescenta ao núcleo.
+const _info = {
+  'Zicclsm': 'Suporte a endereçamento desalinhado.',
+  'Zifencei': 'Instrução fence.i, que sincroniza a busca de instruções.',
+  'Zimop': 'mop.r.n e mop.rr.n escrevem zero em rd e nunca geram exceção.',
+  'Zicond': 'czero.eqz zera rd se rs2 for zero; czero.nez, se não for.',
+  'Zmmul': 'Adiciona multiplicação.',
+  'M': 'Adiciona divisão.',
+  'Zicsr': 'Registradores de controle e status e exceções do modo máquina.',
+  'Interrupts': 'Interrupções de máquina, com os registradores mip e mie.',
+  'AccessFaults': 'Gera falha de acesso para endereços fora do mapa.',
+  'Zicntr': 'Contadores mcycle, minstret e time.',
+  'Zihpm': 'Contadores de eventos de desempenho.',
+  'Sscofpmf': 'Interrupção de estouro do contador de eventos.',
+  'Zihintntl':
+      'ntl.*: dicas de que o próximo acesso à memória não será reaproveitado.',
+  'Zihintpause': 'pause: reduz o ritmo do núcleo em laços de espera.',
+};
+
+/// O que cada extra liga junto. O Tools confere de novo ao gerar.
+const _needs = {
+  'Interrupts': ['Zicsr'],
+  'AccessFaults': ['Zicsr'],
+  'Sscofpmf': ['Zihpm', 'Interrupts'],
+};
+
+/// A matriz diz que M implica Zmmul só no cabeçalho, não como dado.
+const _alsoImplies = {
+  'M': ['Zmmul'],
+};
+
+/// A base `rv32i` e as extensões do bloco `core` de um padrão da base.
+({String base, Set<String> selected})? coreFromDefaults(Object? core) {
+  if (core is! Map) return null;
+  return (
+    base: 'rv${core['type']}${'${core['base']}'.toLowerCase()}',
+    selected: {for (final e in core['extensions'] as List? ?? const []) '$e'},
+  );
+}
+
+/// As extensões que o nome do perfil `rv32imc_zicsr` liga.
 Set<String> _tokens(String profile, String base) {
   final parts = profile.substring(base.length).split('_');
   return {...parts.first.split(''), ...parts.skip(1)}..remove('');
 }
 
-/// O perfil válido com exatamente a [base] e as [extensions], ou null.
+/// As extensões que [selected] já inclui.
+Set<String> _implied(ProfilesInfo profiles, Set<String> selected) => {
+  for (final e in selected) ...?profiles.implies[e],
+  for (final e in selected) ...?_alsoImplies[e],
+};
+
+/// O perfil válido com a [base] e as extensões da matriz que há em
+/// [extensions], ou null. Os extras não entram no nome.
 String? matchProfile(
   ProfilesInfo profiles,
   String base,
   Set<String> extensions,
 ) {
-  final wanted = {for (final e in extensions) e.toLowerCase()};
+  final implied = _implied(profiles, extensions);
+  final wanted = {
+    for (final e in extensions)
+      if (!profiles.extras.contains(e) && !implied.contains(e)) e.toLowerCase(),
+  };
   for (final name in profiles.valid) {
     if (!name.startsWith(base)) continue;
     final found = _tokens(name, base);
@@ -27,8 +90,16 @@ String? matchProfile(
   return null;
 }
 
-/// Liga ou desliga [name]. Ligar desliga as que a matriz não deixa junto; o
-/// que a extensão implica já vem com ela e não entra no nome do perfil.
+/// A lista de `core.extensions`: as da matriz, na ordem dela, e os extras.
+List<String> coreExtensions(ProfilesInfo profiles, Set<String> selected) => [
+  for (final e in profiles.extensions)
+    if (selected.contains(e.name)) e.name,
+  for (final e in profiles.extras)
+    if (selected.contains(e)) e,
+];
+
+/// Liga ou desliga [name]. Ligar desliga as que a matriz não deixa junto,
+/// e o que uma extra precisa é ligado junto.
 Set<String> toggleExtension(
   ProfilesInfo profiles,
   Set<String> selected,
@@ -36,11 +107,31 @@ Set<String> toggleExtension(
   bool on,
 ) {
   final out = {...selected};
-  if (!on) return out..remove(name);
-  for (final group in profiles.mutuallyExclusive) {
-    if (group.contains(name)) out.removeAll(group);
+  void add(String x) {
+    for (final group in profiles.mutuallyExclusive) {
+      if (group.contains(x)) out.removeAll(group);
+    }
+    out.add(x);
   }
-  return out..add(name);
+
+  if (on) {
+    add(name);
+  } else {
+    out.remove(name);
+  }
+  var changed = true;
+  while (changed) {
+    changed = false;
+    for (final x in [...out]) {
+      for (final r in _needs[x] ?? const <String>[]) {
+        if (!out.contains(r) && !_implied(profiles, out).contains(r)) {
+          add(r);
+          changed = true;
+        }
+      }
+    }
+  }
+  return out..removeAll(_implied(profiles, out));
 }
 
 class CorePicker extends StatelessWidget {
@@ -57,48 +148,110 @@ class CorePicker extends StatelessWidget {
   final Set<String> selected;
   final void Function(String base, Set<String> selected) onChanged;
 
+  /// Quem já inclui [name], que então aparece marcada e travada.
+  String? _lockedBy(String name) {
+    final by = [
+      for (final e in selected)
+        if (_implied(profiles, {e}).contains(name) ||
+            (_needs[e]?.contains(name) ?? false))
+          e,
+    ];
+    return by.isEmpty ? null : by.join(', ');
+  }
+
   @override
   Widget build(BuildContext context) {
-    final profile = matchProfile(profiles, base, selected);
+    final theme = Theme.of(context);
+    final offered = {
+      for (final e in profiles.extensions) e.name,
+      ...profiles.extras,
+    };
+    final categorized = {for (final c in _categories) ...c.$2};
+    final categories = [
+      ..._categories,
+      ('Outras extensões', [...offered.difference(categorized)]),
+    ];
+    // O RV64 aparece desabilitado de fato só na criação: a matriz ainda não
+    // o tem.
+    final bases = [
+      ...profiles.bases,
+      for (final b in ['rv64i', 'rv64e'])
+        if (!profiles.bases.contains(b)) b,
+    ];
+
+    Widget title(String text) => Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 8),
+      child: Text(text, style: theme.textTheme.titleSmall),
+    );
+
+    Widget chip(String name) {
+      final locked = _lockedBy(name);
+      return Tooltip(
+        message: [
+          _info[name] ?? name,
+          if (locked != null) 'Já incluída por $locked',
+        ].join('\n'),
+        child: FilterChip(
+          key: ValueKey('core-$name'),
+          label: Text(name),
+          selected: locked != null || selected.contains(name),
+          onSelected: locked != null
+              ? null
+              : (on) => onChanged(
+                  base,
+                  toggleExtension(profiles, selected, name, on),
+                ),
+        ),
+      );
+    }
+
+    String? notice;
+    if (!profiles.bases.contains(base)) {
+      notice = 'O Tools ainda não aceita RV64. O projeto só pode ser criado em RV32.';
+    } else if (base.endsWith('e')) {
+      notice =
+          'Base E: só 16 registradores (x0 a x15). O código precisa ser '
+          'compilado para a ABI ilp32e.';
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final b in profiles.bases)
-              ChoiceChip(
-                label: Text(b),
-                selected: b == base,
-                onSelected: (_) => onChanged(b, selected),
-              ),
+        title('Base'),
+        SegmentedButton<String>(
+          segments: [
+            for (final b in bases)
+              ButtonSegment(value: b, label: Text(b.toUpperCase())),
           ],
+          selected: {base},
+          onSelectionChanged: (s) => onChanged(s.first, selected),
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final e in profiles.extensions)
-              FilterChip(
-                label: Text(e.name),
-                selected: selected.contains(e.name),
-                onSelected: (on) => onChanged(
-                  base,
-                  toggleExtension(profiles, selected, e.name, on),
-                ),
-              ),
+        if (notice != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(notice, style: theme.textTheme.bodySmall),
+          ),
+        for (final (name, extensions) in categories)
+          if (extensions.any(offered.contains)) ...[
+            title(name),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final e in extensions)
+                  if (offered.contains(e)) chip(e),
+              ],
+            ),
           ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          profile ??
+        if (profiles.bases.contains(base) &&
+            matchProfile(profiles, base, selected) == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
               'A matriz do núcleo não tem um perfil com essa combinação.',
-          key: const ValueKey('core-profile'),
-          style: profile == null
-              ? TextStyle(color: Theme.of(context).colorScheme.error)
-              : const TextStyle(fontFamily: 'monospace'),
-        ),
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ),
       ],
     );
   }

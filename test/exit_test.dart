@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:platform_app/src/exit_guard.dart';
 import 'package:platform_app/src/project_create.dart';
+import 'package:platform_app/src/tools/api.dart';
 import 'package:platform_app/src/tools/envelope.dart';
 import 'package:platform_app/src/tools/runner.dart';
 
@@ -26,7 +27,12 @@ void main() {
         return RunResult(137, '', '', outcome: RunOutcome.cancelled);
       });
       final creating = expectLater(
-        createProject(fakeApi(runner, root), {'name': 'x'}, projects),
+        ProjectDraft.start(
+          fakeApi(runner, root),
+          {'name': 'x'},
+          projects,
+          operation: Operation(cancel: CancelToken()),
+        ),
         throwsA(isA<ToolsError>().having((e) => e.code, 'code', 'cancelled')),
       );
       await started.future;
@@ -35,6 +41,14 @@ void main() {
       await creating;
     },
   );
+
+  test('encerrar apaga o rascunho que espera o usuário', () async {
+    final work = RunningWork();
+    var discarded = false;
+    work.cleanups.add(() => discarded = true);
+    await work.shutdown();
+    expect(discarded, isTrue);
+  });
 
   test('depois de encerrar, nada novo começa', () async {
     final started = <List<String>>[];

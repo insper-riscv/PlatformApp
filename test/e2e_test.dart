@@ -67,18 +67,26 @@ void main() {
       expect(description.boards, isNotEmpty);
 
       final projects = p.join(root.path, 'projetos');
-      final spec = {
-        'name': 'Meu Projeto',
-        'target': 'fpga',
-        'board': 'de0-cv',
-        'peripherals': ['clint', 'plic', 'ledr'],
-      };
-      final made = await createProject(
+      final spec = {'name': 'Meu Projeto', 'target': 'fpga', 'board': 'de0-cv'};
+      final draft = await ProjectDraft.start(
         api,
         spec,
         projects,
         operation: operation,
       );
+      draft.pending.set(
+        ['core', 'extensions'],
+        ['Zifencei', 'M', 'Zicntr', 'Zihintpause'],
+      );
+      // O que as páginas fazem: ofertas da placa, cache e tamanho da RAM.
+      for (final offer in description.board('de0-cv')!.peripherals) {
+        if (const {'ledr', 'kbd'}.contains(offer.name)) {
+          draft.pending.set(['peripherals', offer.key], offer.block);
+        }
+      }
+      draft.pending.set(['memory', 'data', 0, 'size'], '32M');
+      draft.pending.delete(['memory', 'data', 0, 'cache']);
+      final made = await draft.finish(api, projects, operation: operation);
       expect(made.generationError, isNull);
       final project = Project.open(made.folder);
       // O projeto movido da pasta provisória não guarda o caminho dela.
@@ -111,7 +119,7 @@ void main() {
       expect(log.where((l) => l.startsWith('==>')), isNotEmpty);
 
       final cancel = CancelToken();
-      final creating = createProject(
+      final creating = ProjectDraft.start(
         api,
         {...spec, 'name': 'cancelado'},
         projects,
