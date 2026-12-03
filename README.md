@@ -45,6 +45,10 @@ Remover o app mantém os projetos, as preferências e a base baixada.
 1. Abra o app e espere o download da imagem `dev_tools`, que leva alguns minutos.
 2. Espere a base ficar pronta. A base é a `insper-riscv/Platform` com os quatro módulos, guardada em `~/.cache/riscv-tools/base`.
 
+### 1.5 Telas com escalas diferentes
+
+No Wayland, com telas de escalas diferentes (por exemplo 125% numa e 100% na outra), o app desenha sem a GPU para a interface sair no tamanho certo em todas. Se uma tela de outra escala for ligada com o app aberto e a interface aparecer grande ou pequena demais, feche e abra o app.
+
 ## 2. Criar um projeto
 
 1. Dê um nome, escolha a pasta, o alvo e a placa.
