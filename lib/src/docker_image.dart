@@ -43,7 +43,8 @@ class ToolsImageInfo {
   /// Baixa a imagem publicada hoje, avisando o progresso por [onProgress].
   /// Usa a API do daemon pelo socket (bytes de cada camada); sem acesso ao
   /// socket, cai no `docker pull`, sem progresso (fração nula).
-  static Future<RunResult> pull({String image = toolsImage, void Function(PullProgress progress)? onProgress}) async {
+  static Future<RunResult> pull({String? image, void Function(PullProgress progress)? onProgress}) async {
+    image ??= toolsImage;
     final viaApi = await _pullViaApi(image, onProgress);
     if (viaApi != null) return viaApi;
     final r = await _run('docker', ['pull', image], timeout: const Duration(minutes: 30));

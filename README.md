@@ -131,6 +131,8 @@ A gravação exige a imagem `dev_tools` com o Tools 1.52.0 ou mais novo.
 
 ## 6. Desenvolvimento
 
+Para testar o app com outra imagem do Tools, montada no computador, abra-o com `PLATFORMAPP_TOOLS_IMAGE=nome:etiqueta`. O app usa essa imagem e não a baixa.
+
 Os comandos de verificação estão no [guia de contribuição](CONTRIBUTING.md).
 
 ## 7. Licença
