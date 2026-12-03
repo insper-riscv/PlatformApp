@@ -6,7 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'tools.dart';
+import 'tools/runner.dart';
 
 final RegExp _digest = RegExp(r'sha256:[0-9a-f]{64}');
 

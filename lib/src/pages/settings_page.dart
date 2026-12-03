@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
-import '../tools.dart';
+import '../tools/runner.dart';
+import '../widgets/panels.dart';
 
-/// Configurações: versões (cache da `main` e imagem `dev_tools`), com
-/// verificação e atualização, e o comando do Tools.
+/// Configurações: a cópia local da base e a imagem `dev_tools`, com
+/// verificação e atualização.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.state});
 
@@ -15,8 +16,8 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-
   AppState get _s => widget.state;
+  late final _source = TextEditingController(text: _s.settings.baseSource);
 
   @override
   void initState() {
@@ -24,10 +25,10 @@ class _SettingsPageState extends State<SettingsPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _s.checkUpdates());
   }
 
-  static String _short(String? hash, {int n = 12}) {
-    if (hash == null) return 'desconhecido';
-    final h = hash.startsWith('sha256:') ? hash.substring(7) : hash;
-    return h.length > n ? h.substring(0, n) : h;
+  @override
+  void dispose() {
+    _source.dispose();
+    super.dispose();
   }
 
   @override
@@ -49,87 +50,99 @@ class _SettingsPageState extends State<SettingsPage> {
         builder: (context, _) => Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(padding: const EdgeInsets.all(20), children: [
-              if (_s.checking) const LinearProgressIndicator(),
-              _dataCard(context),
-              _imageCard(context),
-              if (_s.message.isNotEmpty)
-                _output(_s.message),
-              if (_s.imageMessage.isNotEmpty)
-                _output(_s.imageMessage),
-            ]),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                if (_s.checking) const LinearProgressIndicator(),
+                _baseCard(context),
+                _imageCard(context),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _output(String text) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: SelectableText(text, style: const TextStyle(fontFamily: 'monospace')),
-        ),
-      );
-
   /// Linha "rótulo: valor" com o valor selecionável.
   Widget _row(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 190, child: Text(label)),
-          Expanded(child: SelectableText(value)),
-        ]),
-      );
-
-  Widget _status(BuildContext context, {required bool known, required bool outdated, required bool present}) {
-    final cs = Theme.of(context).colorScheme;
-    final (IconData icon, Color color, String text) = !present
-        ? (Icons.cloud_download, cs.primary, 'Não baixado')
-        : !known
-            ? (Icons.help_outline, cs.outline, 'Falha ao consultar o GitHub')
-            : outdated
-                ? (Icons.upgrade, cs.primary, 'Atualização disponível')
-                : (Icons.check_circle, cs.tertiary, 'Atualizado');
-    return Row(children: [
-      Icon(icon, color: color, size: 18),
-      const SizedBox(width: 6),
-      Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
-    ]);
-  }
-
-  Widget _dataCard(BuildContext context) {
-    final present = _s.cache.downloaded;
-    final known = _s.cacheRemote != null && _s.cacheLocal != null;
-    final needs = !present || _s.cacheOutdated;
-    return _card(context, 'Dados do Insper-RISC-V (main)', [
-      _status(context, known: known, outdated: _s.cacheOutdated, present: present),
-      const SizedBox(height: 8),
-      _row('Pasta', _s.cache.root),
-      if (present) ...[
-        _row('Commit em uso', _s.cacheLocal ?? _s.version),
-        _row('Commit da main no GitHub', _short(_s.cacheRemote, n: 40)),
-        _row('Conteúdo', '${_s.catalog.boards.length} placas · ${_s.catalog.profiles.length} perfis · ${_s.version}'),
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: 190, child: Text(label)),
+        Expanded(child: SelectableText(value)),
       ],
+    ),
+  );
+
+  Widget _baseCard(BuildContext context) {
+    final base = _s.base;
+    return _card(context, 'Base (Platform e módulos)', [
+      _row(
+        'Situação',
+        base == null
+            ? 'não consultada'
+            : !base.present
+            ? 'não baixada'
+            : switch (base.updateAvailable) {
+                true => 'atualização disponível',
+                false => 'atualizada',
+                null => 'não foi possível consultar o remoto',
+              },
+      ),
+      _row('Origem', _s.baseDescription),
+      _row('Pasta', _s.api.baseFolder),
+      if (base?.platformCommit != null)
+        _row('Commit da Platform', base!.platformCommit!),
+      if (base?.remoteCommit != null)
+        _row('Commit no remoto', base!.remoteCommit!),
+      for (final m
+          in base?.modules.entries ?? const <MapEntry<String, dynamic>>[])
+        _row(m.key, '${m.value}'),
+      const SizedBox(height: 12),
+      TextField(
+        key: const ValueKey('base-source'),
+        controller: _source,
+        decoration: const InputDecoration(
+          labelText: 'Origem para baixar de novo',
+          helperText: 'Vazio usa insper-riscv/Platform. Vale quando não há cópia na pasta acima.',
+        ),
+        onChanged: _s.setBaseSource,
+      ),
       const SizedBox(height: 12),
       Align(
         alignment: Alignment.centerRight,
-        child: _action(
-          needs: needs,
-          busy: _s.busy,
-          label: present ? 'Atualizar dados' : 'Baixar dados',
-          onPressed: _s.sync,
+        child: FilledButton.icon(
+          onPressed: _s.busy ? null : _s.updateBase,
+          icon: const Icon(Icons.download),
+          label: Text(
+            base?.present ?? false ? 'Atualizar a base' : 'Baixar a base',
+          ),
         ),
       ),
-      if (_s.busy) const LinearProgressIndicator(),
+      OperationPanel(
+        running: _s.busy,
+        lines: _s.log,
+        status: _s.message,
+        onCancel: _s.cancel,
+      ),
     ]);
   }
 
   Widget _imageCard(BuildContext context) {
     final present = _s.imageLocal != null;
-    final known = present && _s.imageRemote != null;
-    final needs = !present || _s.imageOutdated;
     return _card(context, 'Tools (imagem Docker dev_tools)', [
-      _status(context, known: known, outdated: _s.imageOutdated, present: present),
-      const SizedBox(height: 8),
+      _row(
+        'Situação',
+        !present
+            ? 'não baixada'
+            : _s.imageRemote == null
+            ? 'não foi possível consultar o GitHub'
+            : _s.imageOutdated
+            ? 'atualização disponível'
+            : 'atualizada',
+      ),
       _row('Imagem', toolsImage),
       _row('Digest em uso', _s.imageLocal ?? 'não baixada'),
       _row('Digest no GitHub (GHCR)', _s.imageRemote ?? 'desconhecido'),
@@ -137,31 +150,26 @@ class _SettingsPageState extends State<SettingsPage> {
       const SizedBox(height: 12),
       Align(
         alignment: Alignment.centerRight,
-        child: _action(
-          needs: needs,
-          busy: _s.imageBusy,
-          label: present ? 'Atualizar imagem' : 'Baixar imagem',
-          onPressed: _s.updateImage,
+        child: FilledButton.icon(
+          onPressed: _s.imageBusy ? null : _s.updateImage,
+          icon: const Icon(Icons.download),
+          label: Text(present ? 'Atualizar imagem' : 'Baixar imagem'),
         ),
       ),
+      if (_s.imageMessage.isNotEmpty) SelectableText(_s.imageMessage),
       if (_s.imageBusy) ...[
         LinearProgressIndicator(value: _s.imageProgress),
         if (_s.imageProgressText.isNotEmpty)
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text(_s.imageProgressText)),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(_s.imageProgressText),
+          ),
       ],
     ]);
   }
 
-  /// Botão cheio quando há o que atualizar; discreto quando já está em dia.
-  Widget _action({required bool needs, required bool busy, required String label, required VoidCallback onPressed}) {
-    final onTap = busy ? null : onPressed;
-    return needs
-        ? FilledButton.icon(onPressed: onTap, icon: const Icon(Icons.download), label: Text(label))
-        : OutlinedButton.icon(onPressed: onTap, icon: const Icon(Icons.refresh), label: Text(label));
-  }
-
-
-  Widget _card(BuildContext context, String title, List<Widget> children) => Card(
+  Widget _card(BuildContext context, String title, List<Widget> children) =>
+      Card(
         margin: const EdgeInsets.only(bottom: 16),
         child: Padding(
           padding: const EdgeInsets.all(16),

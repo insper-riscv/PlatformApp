@@ -2,8 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import 'memory_model.dart';
-import 'peripherals.dart';
+import 'tools/models.dart';
 
 /// Tipo de uma ligação do diagrama: decide a cor.
 enum LinkKind { data, control, stall, redirect }
@@ -118,27 +117,26 @@ const Map<String, ExtEffect> extensionEffects = {
   ),
 };
 
-/// Extensões que outras incluem (o Tools normaliza assim).
-const _implied = {
-  'M': ['Zmmul'],
-  'Zicntr': ['Zicsr'],
-  'Zihpm': ['Zicsr', 'Zicntr'],
-  'Sscofpmf': ['Zicsr', 'Zihpm', 'Zicntr'],
-  'AccessFaults': ['Zicsr'],
-  'Interrupts': ['Zicsr'],
-};
-
-/// As extensões efetivas de [names]: as pedidas mais as que elas incluem,
-/// numa ordem fixa (a da legenda).
-List<String> effectiveExtensions(Iterable<String> names, {bool baseE = false}) {
-  final canon = {for (final e in [...extensionEffects.keys, ..._implied.keys]) e.toLowerCase(): e};
+/// As extensões de [names] mais as que a matriz do núcleo diz que elas
+/// incluem ([implies], do `describe`), numa ordem fixa (a da legenda).
+List<String> effectiveExtensions(
+  Iterable<String> names, {
+  bool baseE = false,
+  Map<String, List<String>> implies = const {},
+}) {
+  final canon = {for (final e in extensionEffects.keys) e.toLowerCase(): e};
   final set = <String>{};
-  for (final n in names) {
-    final c = canon[n.toLowerCase()];
-    if (c == null) continue;
-    set.add(c);
-    set.addAll(_implied[c] ?? const []);
+  final seen = <String>{};
+  void add(String name) {
+    final lower = name.toLowerCase();
+    if (!seen.add(lower)) return;
+    if (canon[lower] case final known?) set.add(known);
+    for (final e in implies.entries) {
+      if (e.key.toLowerCase() == lower) e.value.forEach(add);
+    }
   }
+
+  names.forEach(add);
   if (baseE) set.add('E');
   // Zmmul sai se M já a traz.
   if (set.contains('M')) set.remove('Zmmul');
@@ -167,8 +165,12 @@ class _Blk {
 /// O diagrama da CPU interna: os cinco estágios, os registradores de barreira
 /// e os barramentos de controle, stall, redirecionamento e adiantamento. O que
 /// as extensões ligadas adicionam ou mudam leva a cor da extensão.
-Diagram buildCpuDiagram(Iterable<String> extensions, {bool baseE = false}) {
-  final ex = effectiveExtensions(extensions, baseE: baseE);
+Diagram buildCpuDiagram(
+  Iterable<String> extensions, {
+  bool baseE = false,
+  Map<String, List<String>> implies = const {},
+}) {
+  final ex = effectiveExtensions(extensions, baseE: baseE, implies: implies);
   bool has(String e) => ex.contains(e);
   final hasMul = has('M') || has('Zmmul');
 
@@ -343,12 +345,11 @@ String shortBytes(int b) {
   return '$b';
 }
 
-/// O diagrama do top level: CPU, barramento e memórias, em duas faixas (a de
-/// instruções e a de dados). A cache aparece só no lado que tem segmento externo.
-Diagram buildTopDiagram(MemoryDraft memory, List<PeripheralInstance> peripherals, {required int addressBits, int? bootBytes}) {
+/// O diagrama do sistema, em duas faixas (instruções e dados), com o que o
+/// documento declara em `memory` e as janelas que o `platform show` resolveu.
+Diagram buildTopDiagram(Map<String, dynamic> document, List<Region> peripherals) {
   final boxes = <DBox>[];
   final lines = <DLine>[];
-  final labels = <DLabel>[];
 
   const left = 24.0;
   const cpuW = 150.0;
@@ -357,23 +358,41 @@ Diagram buildTopDiagram(MemoryDraft memory, List<PeripheralInstance> peripherals
   const cellH = 54.0;
   const cellGap = 14.0;
   const maxCols = 5;
-  final width = busX + maxCols * (cellW + cellGap) + 24;
+  const width = busX + maxCols * (cellW + cellGap) + 24;
 
-  String range(int? base, int bytes) =>
-      base == null ? '?' : '0x${base.toRadixString(16)} a 0x${(base + bytes - 1).toRadixString(16)}';
+  final memory = document['memory'] is Map ? document['memory'] as Map : const {};
+  List<Map> segments(String side) => [
+    if (memory[side] is List)
+      for (final s in memory[side] as List)
+        if (s is Map) s,
+  ];
+
+  ({String label, String sub, BoxTone tone}) item(String title, Map s) => (
+    label: s['type'] == null ? title : '$title (${s['type']})',
+    sub: [
+      '${s['base'] ?? '?'} · ${s['size'] ?? '?'}',
+      if (s['on_bus'] == true) 'no barramento',
+    ].join(' · '),
+    tone: BoxTone.memory,
+  );
 
   // Uma faixa: o barramento e as caixas abaixo dele. Devolve a altura usada.
-  double band(double y0, String title, List<({String label, String sub, BoxTone tone})> items, {String? cache, double? cpuMid}) {
+  double band(double y0, String title, List<({String label, String sub, BoxTone tone})> items, List<Map> side) {
     const laneH = 34.0;
-    final cacheW = cache == null ? 0.0 : 96.0;
-    // A cache fica entre a CPU e o barramento.
+    final caches = [
+      for (final s in side)
+        if (s['cache'] case {'size_bits': final Object bits}) '$bits bits',
+    ];
+    const cacheW = 96.0;
     boxes.add(DBox(Rect.fromLTWH(busX, y0, width - busX - 24, laneH), title, tone: BoxTone.bus));
-    if (cache != null) {
-      boxes.add(DBox(Rect.fromLTWH(busX - 8 - cacheW, y0 + 2, cacheW, laneH - 4), 'Cache', sub: cache, tone: BoxTone.block));
-    }
     final laneMid = y0 + laneH / 2;
-    lines.add(DLine(Offset(left + cpuW, laneMid), Offset(cache == null ? busX : busX - 8 - cacheW, laneMid), LinkKind.data));
-    if (cache != null) lines.add(DLine(Offset(busX - 8 - cacheW, laneMid), Offset(busX - 8, laneMid), LinkKind.data));
+    if (caches.isEmpty) {
+      lines.add(DLine(Offset(left + cpuW, laneMid), Offset(busX, laneMid), LinkKind.data));
+    } else {
+      boxes.add(DBox(Rect.fromLTWH(busX - 8 - cacheW, y0 + 2, cacheW, laneH - 4), 'Cache', sub: caches.join(', ')));
+      lines.add(DLine(Offset(left + cpuW, laneMid), Offset(busX - 8 - cacheW, laneMid), LinkKind.data));
+      lines.add(DLine(Offset(busX - 8 - cacheW, laneMid), Offset(busX - 8, laneMid), LinkKind.data));
+    }
     var y = y0 + laneH + 22;
     var col = 0;
     for (final it in items) {
@@ -390,44 +409,31 @@ Diagram buildTopDiagram(MemoryDraft memory, List<PeripheralInstance> peripherals
     return y - y0;
   }
 
-  bool external(List<SegmentDraft> l) => l.any((s) => s.onBus);
-  String cacheText(List<SegmentDraft> l) {
-    final bits = l.where((s) => s.cacheBits != null).map((s) => s.cacheBits!).fold<int>(0, math.max);
-    return bits == 0 ? 'sem cache' : '${shortBytes(bits ~/ 8)}B';
-  }
-
-  final instrItems = <({String label, String sub, BoxTone tone})>[
-    (label: 'BOOT_MEMORY', sub: bootBytes == null ? 'interna' : '${shortBytes(bootBytes)}B · interna', tone: BoxTone.memory),
-    for (final s in memory.instructions)
-      (label: 'Instruções (${s.type})', sub: '${range(s.base, evalBytes(s.size) ?? 0)} · ${s.onBus ? 'externa' : 'interna'}', tone: BoxTone.memory),
-  ];
-  final dataItems = <({String label, String sub, BoxTone tone})>[
-    for (final s in memory.data)
-      (label: 'Dados (${s.type})', sub: '${range(s.base, evalBytes(s.size) ?? 0)} · ${s.onBus ? 'externa' : 'interna'}', tone: BoxTone.memory),
+  final instructions = segments('instructions');
+  final data = segments('data');
+  const top = 36.0;
+  final hI = band(top, 'Barramento de instruções', [
+    if (memory['boot'] case final Map boot) item('BOOT_MEMORY', boot),
+    for (final s in instructions) item('Instruções', s),
+  ], instructions);
+  final yD = top + hI + 16;
+  final hD = band(yD, 'Barramento de dados', [
+    for (final s in data) item('Dados', s),
     for (final p in peripherals)
       (
         label: p.name,
-        sub: '${p.kind} · ${range(p.address, windowBytes(evalBytes(p.size) ?? 16))}',
+        sub: [?p.kind, '${p.base} · ${shortBytes(p.sizeBytes)}'].join(' · '),
         tone: BoxTone.peripheral,
       ),
-  ];
-
-  const top = 36.0;
-  final iCache = external(memory.instructions) ? cacheText(memory.instructions) : null;
-  final dCache = external(memory.data) ? cacheText(memory.data) : null;
-  final hI = band(top, 'Barramento de instruções · endereço, leitura, controle', instrItems, cache: iCache);
-  final yD = top + hI + 16;
-  final hD = band(yD, 'Barramento de dados · endereço, leitura, escrita, controle', dataItems, cache: dCache);
+  ], data);
   final height = yD + hD + 16;
 
   // A CPU ocupa o lado esquerdo, com uma porta por faixa.
   boxes.add(DBox(Rect.fromLTWH(left, top, cpuW, height - top - 16), 'CPU', sub: 'pipeline de 5 estágios', tone: BoxTone.container));
-  labels.add(DLabel(Offset(left + 8, top + 56), 'IF (busca)'));
-  labels.add(DLabel(Offset(left + 8, yD + 56), 'MEM (dados)'));
-
-  // O decodificador de endereços da faixa de dados.
-  boxes.add(DBox(Rect.fromLTWH(left + cpuW + 8, yD + 70, 54, 44), 'Dec.', sub: 'end.', tone: BoxTone.block));
-  labels.add(DLabel(Offset(left + 8, height - 34), 'A[${addressBits - 1}] = 0: memórias · A[${addressBits - 1}] = 1: periféricos', small: true));
+  final labels = <DLabel>[
+    DLabel(const Offset(left + 8, top + 56), 'IF (busca)'),
+    DLabel(Offset(left + 8, yD + 56), 'MEM (dados)'),
+  ];
 
   return Diagram(Size(width, height), boxes, lines, labels);
 }
