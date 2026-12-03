@@ -13,7 +13,7 @@ flutter test
 flutter build linux --release
 ```
 
-Os quatro comandos precisam terminar sem erro.
+Os quatro comandos precisam terminar sem erro. O workflow `ci` os roda em todo Pull Request, na imagem `ci-flutter` da Infra, e guarda os pacotes gerados.
 
 ## 3. Testes
 
