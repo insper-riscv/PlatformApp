@@ -47,7 +47,7 @@ class _PlatformAppState extends State<PlatformApp> {
         return ListenableBuilder(
           listenable: state,
           builder: (context, _) => MaterialApp(
-            title: 'Platform App',
+            title: 'PlatformApp',
             debugShowCheckedModeBanner: false,
             theme: insperTheme(Brightness.light),
             darkTheme: insperTheme(Brightness.dark),

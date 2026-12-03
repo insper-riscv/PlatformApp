@@ -11,6 +11,21 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+// O ícone do pacote instalado; fora dele, o arquivo ao lado do executável.
+static void set_window_icon(GtkWindow* window) {
+  gtk_window_set_icon_name(window, APPLICATION_ID);
+  g_autofree gchar* binary = g_file_read_link("/proc/self/exe", nullptr);
+  if (binary == nullptr) {
+    return;
+  }
+  g_autofree gchar* folder = g_path_get_dirname(binary);
+  g_autofree gchar* icon =
+      g_build_filename(folder, "data", APPLICATION_ID ".svg", nullptr);
+  if (g_file_test(icon, G_FILE_TEST_EXISTS)) {
+    gtk_window_set_icon_from_file(window, icon, nullptr);
+  }
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
@@ -33,7 +48,8 @@ static void my_application_activate(GApplication* application) {
   // gtk_header_bar_set_show_close_button(header_bar, TRUE);
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
-  gtk_window_set_title(window, "platform_app");
+  gtk_window_set_title(window, "PlatformApp");
+  set_window_icon(window);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

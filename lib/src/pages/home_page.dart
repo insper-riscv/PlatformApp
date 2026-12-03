@@ -223,7 +223,7 @@ class _HomePageState extends State<HomePage> {
         final dark = Theme.of(context).brightness == Brightness.dark;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Platform App'),
+            title: const Text('PlatformApp'),
             actions: [
               IconButton(
                 tooltip: dark ? 'Usar tema claro' : 'Usar tema escuro',
