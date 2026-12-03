@@ -55,7 +55,7 @@ A criação tem quatro páginas. Use **Próximo** e **Voltar**, ou clique no nom
 
 1. **Início:** dê um nome, escolha a pasta, o alvo e a placa. As etiquetas mostram o que a placa tem. Marque as linguagens (C, C++ e Rust) que quer preparar; cada uma ganha a sua pasta em `software/`.
 2. **Core:** escolha a base e as extensões. Vêm marcadas as do padrão da placa.
-3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, a ROM, a RAM e as caches.
+3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, a ROM, a RAM e as caches. Numa placa, a chave **Bancos A/B na FLASH** vem ligada; desligada, o programa usa a FLASH inteira e o boot salta direto para ele. A chave precisa do Tools 1.55.0 ou mais novo.
 4. **Periféricos:** acrescente, ajuste ou remova periféricos, confira com **Conferir** e clique em **Criar projeto**. **Cancelar** interrompe a operação em andamento.
 
 Ao sair da primeira página o Tools monta um rascunho do projeto numa pasta provisória `.criando-*`, e as outras páginas editam esse rascunho. **Criar projeto** grava as escolhas, gera o hardware e leva o projeto para a pasta escolhida.

@@ -549,7 +549,7 @@ class _HomePageState extends State<HomePage> {
         key: ObjectKey(draft),
         pending: draft!.pending,
         onChanged: changed,
-        hasCaches: target?.needsBoard ?? false,
+        hasBoard: target?.needsBoard ?? false,
       ),
     ];
 

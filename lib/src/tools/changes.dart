@@ -149,6 +149,16 @@ class PendingDocument {
     if (_exists(_current, path)) _add(Change.delete(path));
   }
 
+  /// Esquece as operações pendentes em [prefix] e abaixo dele.
+  void revert(List<Object> prefix) {
+    _changes.removeWhere(
+      (change) =>
+          change.path.length >= prefix.length &&
+          sameValue(change.path.sublist(0, prefix.length), prefix),
+    );
+    _rebuild();
+  }
+
   /// Troca a chave de um mapa; devolve false se o nome novo já existe.
   bool rename(List<Object> path, String to) {
     final parent = valueAt(_current, path.sublist(0, path.length - 1));

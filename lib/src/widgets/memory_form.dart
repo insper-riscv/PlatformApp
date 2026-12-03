@@ -24,14 +24,14 @@ class MemoryForm extends StatelessWidget {
     super.key,
     required this.pending,
     required this.onChanged,
-    required this.hasCaches,
+    required this.hasBoard,
   });
 
   final PendingDocument pending;
   final VoidCallback onChanged;
 
-  /// Os alvos sem placa não têm cache.
-  final bool hasCaches;
+  /// Os alvos sem placa não têm cache nem bancos na FLASH.
+  final bool hasBoard;
 
   void _set(List<Object> path, Object? value) {
     pending.set(path, value);
@@ -85,6 +85,33 @@ class MemoryForm extends StatelessWidget {
     );
   }
 
+  /// Os bancos A/B. O Tools calcula os dois e o que depende deles, então a
+  /// chave só diz se `flash.banks` existe.
+  Widget _banks() {
+    const path = <Object>['flash', 'banks'];
+    final on = valueAt(pending.current, path) != null;
+    return SwitchListTile(
+      key: const ValueKey('flash-banks'),
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Bancos A/B na FLASH'),
+      subtitle: Text(
+        on
+            ? 'Uma atualização grava um banco e mantém o outro. O programa '
+                  'precisa caber em um banco.'
+            : 'O programa usa a FLASH inteira e o boot salta direto para ele.',
+      ),
+      value: on,
+      onChanged: (enabled) {
+        // Voltar ao estado salvo não deixa alteração nenhuma.
+        pending.revert(['flash']);
+        if (enabled != (pending.savedAt(path) != null)) {
+          enabled ? pending.set(path, 'auto') : pending.delete(path);
+        }
+        onChanged();
+      },
+    );
+  }
+
   List<Widget> _side(
     BuildContext context,
     String side,
@@ -117,7 +144,7 @@ class MemoryForm extends StatelessWidget {
             i,
             'size',
           ]),
-          if (hasCaches) _cache(side, i, name),
+          if (hasBoard) _cache(side, i, name),
         ],
     ];
   }
@@ -175,6 +202,7 @@ class MemoryForm extends StatelessWidget {
           'Memória de instruções (ROM)',
           'instruções',
         ),
+        if (hasBoard) _banks(),
         ..._side(context, 'data', 'Memória de dados (RAM)', 'dados'),
       ],
     );

@@ -130,6 +130,22 @@ void main() {
       expect(applied.value.applied, isTrue);
       expect(log.where((l) => l.startsWith('==>')), isNotEmpty);
 
+      // A chave dos bancos A/B: desliga e religa (Tools 1.55.0).
+      for (final change in const [
+        Change.delete(['flash', 'banks']),
+        Change.set(['flash', 'banks'], 'auto'),
+      ]) {
+        final turned = await api.apply(
+          project,
+          [change],
+          revision: (await api.show(project)).value.revision,
+          generate: true,
+          operation: operation,
+        );
+        expect(turned.value.applied, isTrue);
+        expect((await api.check(project)).value, isTrue);
+      }
+
       final cancel = CancelToken();
       final creating = ProjectDraft.start(
         api,
