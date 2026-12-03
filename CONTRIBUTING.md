@@ -17,7 +17,21 @@ Os quatro comandos precisam terminar sem erro.
 
 ## 3. Testes
 
-Um teste não lê arquivos de fora do repositório. Os dados do Insper-RISC-V que ele precisa ficam em `test/fixtures/`, e um dado ausente faz o teste falhar. Um teste que depende de um serviço ausente na máquina é marcado como pulado.
+Um teste não lê arquivos de fora do repositório, e um dado ausente faz o teste falhar. Um teste que depende de um serviço ausente na máquina é marcado como pulado.
+
+As respostas do Tools usadas nos testes ficam em `test/fixtures/api/` e são geradas pelo Tools de verdade, nunca escritas à mão:
+
+```bash
+tool/generate_fixtures.sh /caminho/Tools /caminho/Insper-RISC-V
+```
+
+O teste de ponta a ponta cria um projeto com o Docker e a rede:
+
+```bash
+PAPP_E2E=1 flutter test test/e2e_test.dart
+```
+
+O app não repete regra de plataforma em Dart. O que depende de placa, alvo ou perfil vem do `describe`, e quem confere é o Tools.
 
 ## 4. Pull Requests
 

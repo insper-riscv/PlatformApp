@@ -1,3 +1,3 @@
 # Dados de teste
 
-`base/` é um recorte do Insper-RISC-V (`fbbfb4d`) e do Core (`f61b96d`), ambos Apache 2.0: os `board.yaml`, `pins.yaml`, `platform.yaml` e `matrix.yaml` que os testes leem.
+`api/` são respostas reais do Tools (`schema_version` 1) sobre a `insper-riscv/Platform` publicada e um checkout antigo do Insper-RISC-V, os dois Apache 2.0. Os dados da placa MKR Vidor 4000, que são GPL-3.0, são tirados do `describe.json` pelo gerador. Para gerar de novo: `tool/generate_fixtures.sh <Tools> [<Insper-RISC-V>]`.

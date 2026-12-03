@@ -1,42 +1,44 @@
+/// Estado do app que a tela inicial e as configurações compartilham:
+/// preferências, tema, a cópia local da base e a imagem `dev_tools`.
+library;
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'cache.dart';
 import 'docker_image.dart';
-import 'profile_matrix.dart';
-import 'tools.dart';
+import 'settings.dart';
+import 'tools/api.dart';
+import 'tools/envelope.dart';
+import 'tools/models.dart';
+import 'tools/runner.dart';
 
-/// Estado do app que a tela inicial e as configurações compartilham:
-/// preferências, tema e o cache da `main` do Insper-RISC-V.
 class AppState extends ChangeNotifier {
-  AppState._(this.settings, this.themeMode);
+  AppState(this.settings, this.api, {this.themeMode = ThemeMode.system});
 
   final Settings settings;
-  final InsperCache cache = InsperCache.forHome();
-
+  final ToolsApi api;
   ThemeMode themeMode;
-  Catalog catalog = Catalog([], []);
 
-  /// Matriz de perfis do núcleo (null até o Tools responder).
-  ProfileMatrix? matrix;
+  /// A cópia local da base; null enquanto não foi consultada.
+  BaseStatus? base;
 
-  /// A última leitura da matriz falhou (Docker ausente ou imagem por baixar).
-  bool matrixFailed = false;
+  /// O que o `describe` da base respondeu; null até responder.
+  BaseDescription? description;
+  List<Problem> describeProblems = const [];
 
-  /// Último commit do cache ("abc1234 · 2026-11-13"), vazio sem cache.
-  String version = '';
-
-  /// Há um download ou uma atualização em andamento.
+  /// Há uma operação da base ou da imagem em andamento.
   bool busy = false;
-
-  /// Resultado da última operação do cache, para mostrar ao usuário.
   String message = '';
 
-  bool get cacheReady => cache.downloaded && catalog.boards.isNotEmpty;
+  /// Saída ao vivo da operação em andamento.
+  final List<String> log = [];
+  CancelToken? _cancel;
 
-  ToolsRunner get runner => const ToolsRunner();
+  bool get ready => description != null;
+  ToolsRunner get runner => api.runner;
 
   static Future<AppState> load() async {
     final settings = await Settings.load();
@@ -46,40 +48,12 @@ class AppState extends ChangeNotifier {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
-    final state = AppState._(settings, mode);
-    await state._readCache();
-    return state;
-  }
-
-  Future<void> _readCache() async {
-    catalog = cache.catalog();
-    version = cache.downloaded ? await cache.version() : '';
-    notifyListeners();
-    if (cacheReady) unawaited(_loadMatrix());
-  }
-
-  Future<void> _loadMatrix() async {
-    matrixFailed = false;
-    notifyListeners();
-    try {
-      matrix = await ProfileMatrix.load(cache.repo, runner);
-    } on Exception {
-      matrix = null;
-    }
-    matrixFailed = matrix == null;
-    notifyListeners();
-  }
-
-  /// Tenta de novo a matriz que não pôde ser lida.
-  Future<void> retryMatrix() async {
-    if (cacheReady) await _loadMatrix();
-  }
-
-  /// Atualiza o que estiver desatualizado ou ausente: os dados da `main`
-  /// e a imagem `dev_tools`.
-  Future<void> updateAll() async {
-    if (!cache.downloaded || cacheOutdated) await sync();
-    if (imageLocal == null || imageOutdated) await updateImage();
+    final api = ToolsApi(
+      ToolsRunner(),
+      baseFolder: ToolsApi.defaultBaseFolder(),
+      source: settings.baseSource,
+    );
+    return AppState(settings, api, themeMode: mode);
   }
 
   Future<void> setTheme(ThemeMode mode) async {
@@ -89,17 +63,87 @@ class AppState extends ChangeNotifier {
     await prefs.setString('theme', mode.name);
   }
 
-
   Future<void> setProjects(String value) async {
     settings.projects = value.trim();
     await settings.save();
   }
 
-  // ---- versões e atualizações ------------------------------------------
+  Future<void> setBaseSource(String value) async {
+    settings.baseSource = value.trim();
+    api.source = settings.baseSource;
+    await settings.save();
+  }
 
-  /// Commit completo do cache e o da `main` no GitHub (null = desconhecido).
-  String? cacheLocal;
-  String? cacheRemote;
+  void cancel() => _cancel?.cancel();
+
+  void _line(String line) {
+    log.add(line);
+    if (log.length > 500) log.removeAt(0);
+    notifyListeners();
+  }
+
+  /// Roda uma operação por vez, guardando a saída e a falha para mostrar.
+  Future<bool> _run(
+    String label,
+    Future<void> Function(Operation) action,
+  ) async {
+    if (busy) return false;
+    busy = true;
+    message = '$label…';
+    log.clear();
+    final cancel = _cancel = CancelToken();
+    notifyListeners();
+    try {
+      await action(Operation(cancel: cancel, onLog: _line));
+      message = '';
+      return true;
+    } on ToolsError catch (e) {
+      message = '$label: ${e.message}';
+      return false;
+    } on Exception catch (e) {
+      message = '$label: $e';
+      return false;
+    } finally {
+      busy = false;
+      _cancel = null;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _describe(Operation operation) async {
+    final answer = await api.describe(operation: operation);
+    description = answer.value;
+    describeProblems = answer.problems;
+  }
+
+  /// Ao abrir o app: baixa a imagem se falta, a base se falta, e a descreve.
+  Future<void> start() async {
+    imageLocal = await ToolsImageInfo.local();
+    if (imageLocal == null) await updateImage();
+    await ensureBase();
+    unawaited(checkUpdates());
+  }
+
+  Future<void> ensureBase() => _run('Preparando a base', (operation) async {
+    base = await api.baseStatus(remote: false, operation: operation);
+    if (!base!.present) {
+      message = 'Baixando a base (primeira vez)…';
+      notifyListeners();
+      base = await api.baseFetch(operation: operation);
+    }
+    await _describe(operation);
+  });
+
+  /// Baixa a base de novo, trocando a cópia só no fim.
+  Future<void> updateBase() => _run('Atualizando a base', (operation) async {
+    final current = await api.baseStatus(remote: false, operation: operation);
+    base = current.present
+        ? await api.baseUpdate(operation: operation)
+        : await api.baseFetch(operation: operation);
+    await _describe(operation);
+  });
+
+  // ---- versões e atualizações ------------------------------------------
 
   /// Digest da imagem `dev_tools` no computador e no GHCR (null = desconhecido).
   String? imageLocal;
@@ -115,80 +159,63 @@ class AppState extends ChangeNotifier {
   double? imageProgress;
   String imageProgressText = '';
 
-  /// O cache está atrás da `main`.
-  bool get cacheOutdated =>
-      cacheLocal != null && cacheRemote != null && cacheLocal != cacheRemote;
+  bool get baseOutdated => base?.updateAvailable ?? false;
 
   /// A imagem baixada não é a que o GHCR publica hoje.
   bool get imageOutdated =>
       imageLocal != null && imageRemote != null && imageLocal != imageRemote;
 
-  /// Consulta o computador e o GitHub: o commit da `main` e o digest do `dev_tools`.
+  /// Consulta o computador e o GitHub: a base e o digest do `dev_tools`.
   Future<void> checkUpdates() async {
     if (checking) return;
     checking = true;
     notifyListeners();
     final results = await Future.wait([
-      cache.downloaded ? cache.localCommit() : Future<String?>.value(null),
-      cache.remoteCommit(),
       ToolsImageInfo.local(),
       ToolsImageInfo.remote(),
       ToolsImageInfo.created(),
     ]);
-    cacheLocal = results[0];
-    cacheRemote = results[1];
-    imageLocal = results[2];
-    imageRemote = results[3];
-    imageCreated = results[4];
+    imageLocal = results[0];
+    imageRemote = results[1];
+    imageCreated = results[2];
+    if (imageLocal != null && !busy) {
+      try {
+        base = await api.baseStatus();
+      } on ToolsError catch (e) {
+        message = 'Consultando a base: ${e.message}';
+      }
+    }
     checking = false;
     notifyListeners();
   }
 
   /// Baixa o `dev_tools` publicado hoje.
   Future<void> updateImage() async {
+    if (imageBusy) return;
     imageBusy = true;
     imageMessage = 'Baixando $toolsImage (pode levar alguns minutos)…';
-    notifyListeners();
     imageProgress = null;
     imageProgressText = '';
-    final r = await ToolsImageInfo.pull(onProgress: (p) {
-      imageProgress = p.fraction;
-      imageProgressText = p.text;
-      notifyListeners();
-    });
+    notifyListeners();
+    final r = await ToolsImageInfo.pull(
+      onProgress: (progress) {
+        imageProgress = progress.fraction;
+        imageProgressText = progress.text;
+        notifyListeners();
+      },
+    );
     imageProgress = null;
     imageProgressText = '';
     imageBusy = false;
-    imageMessage = r.ok ? 'Imagem atualizada.' : 'Falhou (código ${r.code}).\n${r.out}${r.err}';
+    imageMessage = r.ok
+        ? 'Imagem atualizada.'
+        : 'Falhou (código ${r.code}).\n${r.out}${r.err}';
+    imageLocal = await ToolsImageInfo.local();
     notifyListeners();
-    if (r.ok && matrix == null) await retryMatrix();
-    await checkUpdates();
   }
 
-  /// Baixa a `main` se o cache ainda não existe. Chamado ao abrir o app.
-  Future<void> ensureCache() async {
-    if (busy) return;
-    if (cacheReady) {
-      await checkUpdates();
-      return;
-    }
-    await sync();
-  }
-
-  /// Baixa (primeira vez) ou atualiza a `main` no cache.
-  Future<void> sync() async {
-    busy = true;
-    message = cache.downloaded
-        ? 'Atualizando os dados do Insper-RISC-V…'
-        : 'Baixando os dados do Insper-RISC-V (primeira vez)…';
-    notifyListeners();
-    final r = cache.downloaded ? await cache.update() : await cache.download();
-    busy = false;
-    message = r.ok
-        ? 'Dados prontos.'
-        : 'Falhou (código ${r.code}).\n${r.out}${r.err}\n'
-            'Confira a conexão com o github.com e tente de novo em Configurações.';
-    await _readCache();
-    await checkUpdates();
-  }
+  /// O endereço da base, para mostrar ao usuário.
+  String get baseDescription =>
+      base?.source ??
+      (api.source.isEmpty ? 'insper-riscv/Platform' : p.normalize(api.source));
 }

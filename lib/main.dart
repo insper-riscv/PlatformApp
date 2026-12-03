@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app_state.dart';
@@ -14,7 +16,10 @@ class PlatformApp extends StatefulWidget {
 }
 
 class _PlatformAppState extends State<PlatformApp> {
-  late final Future<AppState> _state = AppState.load();
+  late final Future<AppState> _state = AppState.load().then((state) {
+    unawaited(state.start());
+    return state;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +31,9 @@ class _PlatformAppState extends State<PlatformApp> {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: insperTheme(Brightness.light),
-            home: const Scaffold(body: Center(child: CircularProgressIndicator())),
+            home: const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            ),
           );
         }
         return ListenableBuilder(
