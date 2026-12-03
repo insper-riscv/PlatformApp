@@ -25,6 +25,12 @@ As respostas do Tools usadas nos testes ficam em `test/fixtures/api/` e são ger
 tool/generate_fixtures.sh /caminho/Tools /caminho/Insper-RISC-V
 ```
 
+As respostas do alvo ASIC (`asic_*.json`) saem de outro script, que vale o commit em `HEAD` de cada repositório. A `Memory` e os `Peripherals` são opcionais e se sobrepõem aos módulos que a `Platform` fixa:
+
+```bash
+tool/generate_asic_fixtures.sh /caminho/Tools /caminho/Platform /caminho/Memory /caminho/Peripherals
+```
+
 O teste de ponta a ponta cria um projeto com o Docker e a rede:
 
 ```bash

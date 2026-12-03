@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "command": "new-project",
+  "tools_version": "1.51.0",
+  "ok": true,
+  "data": {
+    "target": "asic",
+    "board": null,
+    "project": "/work/projects/chip",
+    "workspace": "/work/projects/chip/hardware",
+    "slug": "chip",
+    "platform": "src/asic/chip/platform.yaml",
+    "config": "src/asic/chip/config.yaml",
+    "generated": true
+  },
+  "problems": []
+}

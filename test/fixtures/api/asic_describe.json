@@ -1,0 +1,1778 @@
+{
+  "schema_version": 1,
+  "command": "describe",
+  "tools_version": "1.51.0",
+  "ok": true,
+  "data": {
+    "source": {
+      "kind": "base",
+      "path": "/work/base",
+      "platform_commit": "3a6ed68d5f804abd6412fa033dbb29b867f85a53"
+    },
+    "targets": [
+      {
+        "name": "fpga",
+        "needs_board": true,
+        "available": true
+      },
+      {
+        "name": "simulation",
+        "needs_board": false,
+        "defaults": {
+          "rom_bytes": 65536,
+          "ram_bytes": 65536,
+          "icache_bits": 0,
+          "dcache_bits": 0
+        },
+        "peripherals": [
+          {
+            "offer": "uart",
+            "key": "UART",
+            "kind": null,
+            "block": {
+              "base": "0xC0000000",
+              "size": "1K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "clint",
+            "key": "CLINT",
+            "kind": null,
+            "block": {
+              "base": "0xE0000000",
+              "size": "64K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "plic",
+            "key": "PLIC",
+            "kind": null,
+            "block": {
+              "base": "0xF0000000",
+              "size": "4M"
+            },
+            "signals": []
+          },
+          {
+            "offer": "timer",
+            "key": "TIMER0",
+            "kind": "timer",
+            "block": {
+              "kind": "timer",
+              "base": "0x80000000",
+              "size": 32
+            },
+            "signals": []
+          },
+          {
+            "offer": "sw",
+            "key": "SWITCHES",
+            "kind": null,
+            "block": {
+              "base": "0x90000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "key",
+            "key": "KEYS",
+            "kind": null,
+            "block": {
+              "base": "0xA0000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "display",
+            "key": "DISPLAY",
+            "kind": null,
+            "block": {
+              "base": "0xD0000000",
+              "size": "1K"
+            },
+            "signals": []
+          }
+        ],
+        "available": true
+      },
+      {
+        "name": "asic",
+        "needs_board": false,
+        "defaults": {
+          "rom_bytes": 61440,
+          "ram_bytes": 65536,
+          "icache_bits": 0,
+          "dcache_bits": 0
+        },
+        "peripherals": [
+          {
+            "offer": "uart",
+            "key": "UART",
+            "kind": null,
+            "block": {
+              "base": "0xC0000000",
+              "size": "1K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "clint",
+            "key": "CLINT",
+            "kind": null,
+            "block": {
+              "base": "0xE0000000",
+              "size": "64K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "plic",
+            "key": "PLIC",
+            "kind": null,
+            "block": {
+              "base": "0xF0000000",
+              "size": "4M"
+            },
+            "signals": []
+          },
+          {
+            "offer": "timer",
+            "key": "TIMER0",
+            "kind": "timer",
+            "block": {
+              "kind": "timer",
+              "base": "0x80000000",
+              "size": 32
+            },
+            "signals": []
+          },
+          {
+            "offer": "sw",
+            "key": "SWITCHES",
+            "kind": null,
+            "block": {
+              "base": "0x90000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "key",
+            "key": "KEYS",
+            "kind": null,
+            "block": {
+              "base": "0xA0000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "display",
+            "key": "DISPLAY",
+            "kind": null,
+            "block": {
+              "base": "0xD0000000",
+              "size": "1K"
+            },
+            "signals": []
+          }
+        ],
+        "available": true
+      }
+    ],
+    "limits": {
+      "rom_multiple_bytes": 8192,
+      "ram_multiple_bytes": 4096,
+      "name_pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+    },
+    "boards": [],
+    "profiles": {
+      "bases": [
+        "rv32i",
+        "rv32e"
+      ],
+      "extensions": [
+        {
+          "name": "Zicclsm",
+          "implies": []
+        },
+        {
+          "name": "Zicsr",
+          "implies": []
+        },
+        {
+          "name": "Zicntr",
+          "implies": [
+            "Zicsr"
+          ]
+        },
+        {
+          "name": "Zihpm",
+          "implies": [
+            "Zicsr"
+          ]
+        },
+        {
+          "name": "Zifencei",
+          "implies": []
+        },
+        {
+          "name": "Zimop",
+          "implies": []
+        },
+        {
+          "name": "Zicond",
+          "implies": []
+        },
+        {
+          "name": "Zmmul",
+          "implies": []
+        },
+        {
+          "name": "M",
+          "implies": []
+        }
+      ],
+      "extras": [
+        "Zihintntl",
+        "Zihintpause",
+        "Interrupts",
+        "Sscofpmf",
+        "AccessFaults"
+      ],
+      "mutually_exclusive": [
+        [
+          "M",
+          "Zmmul"
+        ],
+        [
+          "Zicsr",
+          "Zicntr"
+        ],
+        [
+          "Zicsr",
+          "Zihpm"
+        ]
+      ],
+      "valid": [
+        "rv32i",
+        "rv32i_zicclsm",
+        "rv32i_zicsr",
+        "rv32i_zicntr",
+        "rv32i_zihpm",
+        "rv32i_zifencei",
+        "rv32i_zimop",
+        "rv32i_zicond",
+        "rv32i_zmmul",
+        "rv32im",
+        "rv32i_zicclsm_zicsr",
+        "rv32i_zicclsm_zicntr",
+        "rv32i_zicclsm_zihpm",
+        "rv32i_zicclsm_zifencei",
+        "rv32i_zicclsm_zimop",
+        "rv32i_zicclsm_zicond",
+        "rv32i_zicclsm_zmmul",
+        "rv32im_zicclsm",
+        "rv32i_zicsr_zifencei",
+        "rv32i_zicsr_zimop",
+        "rv32i_zicsr_zicond",
+        "rv32i_zicsr_zmmul",
+        "rv32im_zicsr",
+        "rv32i_zicntr_zihpm",
+        "rv32i_zicntr_zifencei",
+        "rv32i_zicntr_zimop",
+        "rv32i_zicntr_zicond",
+        "rv32i_zicntr_zmmul",
+        "rv32im_zicntr",
+        "rv32i_zihpm_zifencei",
+        "rv32i_zihpm_zimop",
+        "rv32i_zihpm_zicond",
+        "rv32i_zihpm_zmmul",
+        "rv32im_zihpm",
+        "rv32i_zifencei_zimop",
+        "rv32i_zifencei_zicond",
+        "rv32i_zifencei_zmmul",
+        "rv32im_zifencei",
+        "rv32i_zimop_zicond",
+        "rv32i_zimop_zmmul",
+        "rv32im_zimop",
+        "rv32i_zicond_zmmul",
+        "rv32im_zicond",
+        "rv32i_zicclsm_zicsr_zifencei",
+        "rv32i_zicclsm_zicsr_zimop",
+        "rv32i_zicclsm_zicsr_zicond",
+        "rv32i_zicclsm_zicsr_zmmul",
+        "rv32im_zicclsm_zicsr",
+        "rv32i_zicclsm_zicntr_zihpm",
+        "rv32i_zicclsm_zicntr_zifencei",
+        "rv32i_zicclsm_zicntr_zimop",
+        "rv32i_zicclsm_zicntr_zicond",
+        "rv32i_zicclsm_zicntr_zmmul",
+        "rv32im_zicclsm_zicntr",
+        "rv32i_zicclsm_zihpm_zifencei",
+        "rv32i_zicclsm_zihpm_zimop",
+        "rv32i_zicclsm_zihpm_zicond",
+        "rv32i_zicclsm_zihpm_zmmul",
+        "rv32im_zicclsm_zihpm",
+        "rv32i_zicclsm_zifencei_zimop",
+        "rv32i_zicclsm_zifencei_zicond",
+        "rv32i_zicclsm_zifencei_zmmul",
+        "rv32im_zicclsm_zifencei",
+        "rv32i_zicclsm_zimop_zicond",
+        "rv32i_zicclsm_zimop_zmmul",
+        "rv32im_zicclsm_zimop",
+        "rv32i_zicclsm_zicond_zmmul",
+        "rv32im_zicclsm_zicond",
+        "rv32i_zicsr_zifencei_zimop",
+        "rv32i_zicsr_zifencei_zicond",
+        "rv32i_zicsr_zifencei_zmmul",
+        "rv32im_zicsr_zifencei",
+        "rv32i_zicsr_zimop_zicond",
+        "rv32i_zicsr_zimop_zmmul",
+        "rv32im_zicsr_zimop",
+        "rv32i_zicsr_zicond_zmmul",
+        "rv32im_zicsr_zicond",
+        "rv32i_zicntr_zihpm_zifencei",
+        "rv32i_zicntr_zihpm_zimop",
+        "rv32i_zicntr_zihpm_zicond",
+        "rv32i_zicntr_zihpm_zmmul",
+        "rv32im_zicntr_zihpm",
+        "rv32i_zicntr_zifencei_zimop",
+        "rv32i_zicntr_zifencei_zicond",
+        "rv32i_zicntr_zifencei_zmmul",
+        "rv32im_zicntr_zifencei",
+        "rv32i_zicntr_zimop_zicond",
+        "rv32i_zicntr_zimop_zmmul",
+        "rv32im_zicntr_zimop",
+        "rv32i_zicntr_zicond_zmmul",
+        "rv32im_zicntr_zicond",
+        "rv32i_zihpm_zifencei_zimop",
+        "rv32i_zihpm_zifencei_zicond",
+        "rv32i_zihpm_zifencei_zmmul",
+        "rv32im_zihpm_zifencei",
+        "rv32i_zihpm_zimop_zicond",
+        "rv32i_zihpm_zimop_zmmul",
+        "rv32im_zihpm_zimop",
+        "rv32i_zihpm_zicond_zmmul",
+        "rv32im_zihpm_zicond",
+        "rv32i_zifencei_zimop_zicond",
+        "rv32i_zifencei_zimop_zmmul",
+        "rv32im_zifencei_zimop",
+        "rv32i_zifencei_zicond_zmmul",
+        "rv32im_zifencei_zicond",
+        "rv32i_zimop_zicond_zmmul",
+        "rv32im_zimop_zicond",
+        "rv32i_zicclsm_zicsr_zifencei_zimop",
+        "rv32i_zicclsm_zicsr_zifencei_zicond",
+        "rv32i_zicclsm_zicsr_zifencei_zmmul",
+        "rv32im_zicclsm_zicsr_zifencei",
+        "rv32i_zicclsm_zicsr_zimop_zicond",
+        "rv32i_zicclsm_zicsr_zimop_zmmul",
+        "rv32im_zicclsm_zicsr_zimop",
+        "rv32i_zicclsm_zicsr_zicond_zmmul",
+        "rv32im_zicclsm_zicsr_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei",
+        "rv32i_zicclsm_zicntr_zihpm_zimop",
+        "rv32i_zicclsm_zicntr_zihpm_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm",
+        "rv32i_zicclsm_zicntr_zifencei_zimop",
+        "rv32i_zicclsm_zicntr_zifencei_zicond",
+        "rv32i_zicclsm_zicntr_zifencei_zmmul",
+        "rv32im_zicclsm_zicntr_zifencei",
+        "rv32i_zicclsm_zicntr_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zimop_zmmul",
+        "rv32im_zicclsm_zicntr_zimop",
+        "rv32i_zicclsm_zicntr_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zicond",
+        "rv32i_zicclsm_zihpm_zifencei_zimop",
+        "rv32i_zicclsm_zihpm_zifencei_zicond",
+        "rv32i_zicclsm_zihpm_zifencei_zmmul",
+        "rv32im_zicclsm_zihpm_zifencei",
+        "rv32i_zicclsm_zihpm_zimop_zicond",
+        "rv32i_zicclsm_zihpm_zimop_zmmul",
+        "rv32im_zicclsm_zihpm_zimop",
+        "rv32i_zicclsm_zihpm_zicond_zmmul",
+        "rv32im_zicclsm_zihpm_zicond",
+        "rv32i_zicclsm_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zifencei_zimop_zmmul",
+        "rv32im_zicclsm_zifencei_zimop",
+        "rv32i_zicclsm_zifencei_zicond_zmmul",
+        "rv32im_zicclsm_zifencei_zicond",
+        "rv32i_zicclsm_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zimop_zicond",
+        "rv32i_zicsr_zifencei_zimop_zicond",
+        "rv32i_zicsr_zifencei_zimop_zmmul",
+        "rv32im_zicsr_zifencei_zimop",
+        "rv32i_zicsr_zifencei_zicond_zmmul",
+        "rv32im_zicsr_zifencei_zicond",
+        "rv32i_zicsr_zimop_zicond_zmmul",
+        "rv32im_zicsr_zimop_zicond",
+        "rv32i_zicntr_zihpm_zifencei_zimop",
+        "rv32i_zicntr_zihpm_zifencei_zicond",
+        "rv32i_zicntr_zihpm_zifencei_zmmul",
+        "rv32im_zicntr_zihpm_zifencei",
+        "rv32i_zicntr_zihpm_zimop_zicond",
+        "rv32i_zicntr_zihpm_zimop_zmmul",
+        "rv32im_zicntr_zihpm_zimop",
+        "rv32i_zicntr_zihpm_zicond_zmmul",
+        "rv32im_zicntr_zihpm_zicond",
+        "rv32i_zicntr_zifencei_zimop_zicond",
+        "rv32i_zicntr_zifencei_zimop_zmmul",
+        "rv32im_zicntr_zifencei_zimop",
+        "rv32i_zicntr_zifencei_zicond_zmmul",
+        "rv32im_zicntr_zifencei_zicond",
+        "rv32i_zicntr_zimop_zicond_zmmul",
+        "rv32im_zicntr_zimop_zicond",
+        "rv32i_zihpm_zifencei_zimop_zicond",
+        "rv32i_zihpm_zifencei_zimop_zmmul",
+        "rv32im_zihpm_zifencei_zimop",
+        "rv32i_zihpm_zifencei_zicond_zmmul",
+        "rv32im_zihpm_zifencei_zicond",
+        "rv32i_zihpm_zimop_zicond_zmmul",
+        "rv32im_zihpm_zimop_zicond",
+        "rv32i_zifencei_zimop_zicond_zmmul",
+        "rv32im_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicsr_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicsr_zifencei_zimop_zmmul",
+        "rv32im_zicclsm_zicsr_zifencei_zimop",
+        "rv32i_zicclsm_zicsr_zifencei_zicond_zmmul",
+        "rv32im_zicclsm_zicsr_zifencei_zicond",
+        "rv32i_zicclsm_zicsr_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicsr_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zimop",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zifencei",
+        "rv32i_zicclsm_zicntr_zihpm_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zimop_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zimop",
+        "rv32i_zicclsm_zicntr_zihpm_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zicond",
+        "rv32i_zicclsm_zicntr_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zifencei_zimop_zmmul",
+        "rv32im_zicclsm_zicntr_zifencei_zimop",
+        "rv32i_zicclsm_zicntr_zifencei_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zifencei_zicond",
+        "rv32i_zicclsm_zicntr_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zimop_zicond",
+        "rv32i_zicclsm_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zihpm_zifencei_zimop_zmmul",
+        "rv32im_zicclsm_zihpm_zifencei_zimop",
+        "rv32i_zicclsm_zihpm_zifencei_zicond_zmmul",
+        "rv32im_zicclsm_zihpm_zifencei_zicond",
+        "rv32i_zicclsm_zihpm_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zihpm_zimop_zicond",
+        "rv32i_zicclsm_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zifencei_zimop_zicond",
+        "rv32i_zicsr_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicsr_zifencei_zimop_zicond",
+        "rv32i_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicntr_zihpm_zifencei_zimop_zmmul",
+        "rv32im_zicntr_zihpm_zifencei_zimop",
+        "rv32i_zicntr_zihpm_zifencei_zicond_zmmul",
+        "rv32im_zicntr_zihpm_zifencei_zicond",
+        "rv32i_zicntr_zihpm_zimop_zicond_zmmul",
+        "rv32im_zicntr_zihpm_zimop_zicond",
+        "rv32i_zicntr_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicntr_zifencei_zimop_zicond",
+        "rv32i_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32im_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicsr_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicsr_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zimop_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zifencei_zimop",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zifencei_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicntr_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32e",
+        "rv32e_zicclsm",
+        "rv32e_zicsr",
+        "rv32e_zicntr",
+        "rv32e_zihpm",
+        "rv32e_zifencei",
+        "rv32e_zimop",
+        "rv32e_zicond",
+        "rv32e_zmmul",
+        "rv32em",
+        "rv32e_zicclsm_zicsr",
+        "rv32e_zicclsm_zicntr",
+        "rv32e_zicclsm_zihpm",
+        "rv32e_zicclsm_zifencei",
+        "rv32e_zicclsm_zimop",
+        "rv32e_zicclsm_zicond",
+        "rv32e_zicclsm_zmmul",
+        "rv32em_zicclsm",
+        "rv32e_zicsr_zifencei",
+        "rv32e_zicsr_zimop",
+        "rv32e_zicsr_zicond",
+        "rv32e_zicsr_zmmul",
+        "rv32em_zicsr",
+        "rv32e_zicntr_zihpm",
+        "rv32e_zicntr_zifencei",
+        "rv32e_zicntr_zimop",
+        "rv32e_zicntr_zicond",
+        "rv32e_zicntr_zmmul",
+        "rv32em_zicntr",
+        "rv32e_zihpm_zifencei",
+        "rv32e_zihpm_zimop",
+        "rv32e_zihpm_zicond",
+        "rv32e_zihpm_zmmul",
+        "rv32em_zihpm",
+        "rv32e_zifencei_zimop",
+        "rv32e_zifencei_zicond",
+        "rv32e_zifencei_zmmul",
+        "rv32em_zifencei",
+        "rv32e_zimop_zicond",
+        "rv32e_zimop_zmmul",
+        "rv32em_zimop",
+        "rv32e_zicond_zmmul",
+        "rv32em_zicond",
+        "rv32e_zicclsm_zicsr_zifencei",
+        "rv32e_zicclsm_zicsr_zimop",
+        "rv32e_zicclsm_zicsr_zicond",
+        "rv32e_zicclsm_zicsr_zmmul",
+        "rv32em_zicclsm_zicsr",
+        "rv32e_zicclsm_zicntr_zihpm",
+        "rv32e_zicclsm_zicntr_zifencei",
+        "rv32e_zicclsm_zicntr_zimop",
+        "rv32e_zicclsm_zicntr_zicond",
+        "rv32e_zicclsm_zicntr_zmmul",
+        "rv32em_zicclsm_zicntr",
+        "rv32e_zicclsm_zihpm_zifencei",
+        "rv32e_zicclsm_zihpm_zimop",
+        "rv32e_zicclsm_zihpm_zicond",
+        "rv32e_zicclsm_zihpm_zmmul",
+        "rv32em_zicclsm_zihpm",
+        "rv32e_zicclsm_zifencei_zimop",
+        "rv32e_zicclsm_zifencei_zicond",
+        "rv32e_zicclsm_zifencei_zmmul",
+        "rv32em_zicclsm_zifencei",
+        "rv32e_zicclsm_zimop_zicond",
+        "rv32e_zicclsm_zimop_zmmul",
+        "rv32em_zicclsm_zimop",
+        "rv32e_zicclsm_zicond_zmmul",
+        "rv32em_zicclsm_zicond",
+        "rv32e_zicsr_zifencei_zimop",
+        "rv32e_zicsr_zifencei_zicond",
+        "rv32e_zicsr_zifencei_zmmul",
+        "rv32em_zicsr_zifencei",
+        "rv32e_zicsr_zimop_zicond",
+        "rv32e_zicsr_zimop_zmmul",
+        "rv32em_zicsr_zimop",
+        "rv32e_zicsr_zicond_zmmul",
+        "rv32em_zicsr_zicond",
+        "rv32e_zicntr_zihpm_zifencei",
+        "rv32e_zicntr_zihpm_zimop",
+        "rv32e_zicntr_zihpm_zicond",
+        "rv32e_zicntr_zihpm_zmmul",
+        "rv32em_zicntr_zihpm",
+        "rv32e_zicntr_zifencei_zimop",
+        "rv32e_zicntr_zifencei_zicond",
+        "rv32e_zicntr_zifencei_zmmul",
+        "rv32em_zicntr_zifencei",
+        "rv32e_zicntr_zimop_zicond",
+        "rv32e_zicntr_zimop_zmmul",
+        "rv32em_zicntr_zimop",
+        "rv32e_zicntr_zicond_zmmul",
+        "rv32em_zicntr_zicond",
+        "rv32e_zihpm_zifencei_zimop",
+        "rv32e_zihpm_zifencei_zicond",
+        "rv32e_zihpm_zifencei_zmmul",
+        "rv32em_zihpm_zifencei",
+        "rv32e_zihpm_zimop_zicond",
+        "rv32e_zihpm_zimop_zmmul",
+        "rv32em_zihpm_zimop",
+        "rv32e_zihpm_zicond_zmmul",
+        "rv32em_zihpm_zicond",
+        "rv32e_zifencei_zimop_zicond",
+        "rv32e_zifencei_zimop_zmmul",
+        "rv32em_zifencei_zimop",
+        "rv32e_zifencei_zicond_zmmul",
+        "rv32em_zifencei_zicond",
+        "rv32e_zimop_zicond_zmmul",
+        "rv32em_zimop_zicond",
+        "rv32e_zicclsm_zicsr_zifencei_zimop",
+        "rv32e_zicclsm_zicsr_zifencei_zicond",
+        "rv32e_zicclsm_zicsr_zifencei_zmmul",
+        "rv32em_zicclsm_zicsr_zifencei",
+        "rv32e_zicclsm_zicsr_zimop_zicond",
+        "rv32e_zicclsm_zicsr_zimop_zmmul",
+        "rv32em_zicclsm_zicsr_zimop",
+        "rv32e_zicclsm_zicsr_zicond_zmmul",
+        "rv32em_zicclsm_zicsr_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei",
+        "rv32e_zicclsm_zicntr_zihpm_zimop",
+        "rv32e_zicclsm_zicntr_zihpm_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm",
+        "rv32e_zicclsm_zicntr_zifencei_zimop",
+        "rv32e_zicclsm_zicntr_zifencei_zicond",
+        "rv32e_zicclsm_zicntr_zifencei_zmmul",
+        "rv32em_zicclsm_zicntr_zifencei",
+        "rv32e_zicclsm_zicntr_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zimop_zmmul",
+        "rv32em_zicclsm_zicntr_zimop",
+        "rv32e_zicclsm_zicntr_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zicond",
+        "rv32e_zicclsm_zihpm_zifencei_zimop",
+        "rv32e_zicclsm_zihpm_zifencei_zicond",
+        "rv32e_zicclsm_zihpm_zifencei_zmmul",
+        "rv32em_zicclsm_zihpm_zifencei",
+        "rv32e_zicclsm_zihpm_zimop_zicond",
+        "rv32e_zicclsm_zihpm_zimop_zmmul",
+        "rv32em_zicclsm_zihpm_zimop",
+        "rv32e_zicclsm_zihpm_zicond_zmmul",
+        "rv32em_zicclsm_zihpm_zicond",
+        "rv32e_zicclsm_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zifencei_zimop_zmmul",
+        "rv32em_zicclsm_zifencei_zimop",
+        "rv32e_zicclsm_zifencei_zicond_zmmul",
+        "rv32em_zicclsm_zifencei_zicond",
+        "rv32e_zicclsm_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zimop_zicond",
+        "rv32e_zicsr_zifencei_zimop_zicond",
+        "rv32e_zicsr_zifencei_zimop_zmmul",
+        "rv32em_zicsr_zifencei_zimop",
+        "rv32e_zicsr_zifencei_zicond_zmmul",
+        "rv32em_zicsr_zifencei_zicond",
+        "rv32e_zicsr_zimop_zicond_zmmul",
+        "rv32em_zicsr_zimop_zicond",
+        "rv32e_zicntr_zihpm_zifencei_zimop",
+        "rv32e_zicntr_zihpm_zifencei_zicond",
+        "rv32e_zicntr_zihpm_zifencei_zmmul",
+        "rv32em_zicntr_zihpm_zifencei",
+        "rv32e_zicntr_zihpm_zimop_zicond",
+        "rv32e_zicntr_zihpm_zimop_zmmul",
+        "rv32em_zicntr_zihpm_zimop",
+        "rv32e_zicntr_zihpm_zicond_zmmul",
+        "rv32em_zicntr_zihpm_zicond",
+        "rv32e_zicntr_zifencei_zimop_zicond",
+        "rv32e_zicntr_zifencei_zimop_zmmul",
+        "rv32em_zicntr_zifencei_zimop",
+        "rv32e_zicntr_zifencei_zicond_zmmul",
+        "rv32em_zicntr_zifencei_zicond",
+        "rv32e_zicntr_zimop_zicond_zmmul",
+        "rv32em_zicntr_zimop_zicond",
+        "rv32e_zihpm_zifencei_zimop_zicond",
+        "rv32e_zihpm_zifencei_zimop_zmmul",
+        "rv32em_zihpm_zifencei_zimop",
+        "rv32e_zihpm_zifencei_zicond_zmmul",
+        "rv32em_zihpm_zifencei_zicond",
+        "rv32e_zihpm_zimop_zicond_zmmul",
+        "rv32em_zihpm_zimop_zicond",
+        "rv32e_zifencei_zimop_zicond_zmmul",
+        "rv32em_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicsr_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicsr_zifencei_zimop_zmmul",
+        "rv32em_zicclsm_zicsr_zifencei_zimop",
+        "rv32e_zicclsm_zicsr_zifencei_zicond_zmmul",
+        "rv32em_zicclsm_zicsr_zifencei_zicond",
+        "rv32e_zicclsm_zicsr_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicsr_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zimop",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zifencei",
+        "rv32e_zicclsm_zicntr_zihpm_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zimop_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zimop",
+        "rv32e_zicclsm_zicntr_zihpm_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zicond",
+        "rv32e_zicclsm_zicntr_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zifencei_zimop_zmmul",
+        "rv32em_zicclsm_zicntr_zifencei_zimop",
+        "rv32e_zicclsm_zicntr_zifencei_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zifencei_zicond",
+        "rv32e_zicclsm_zicntr_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zimop_zicond",
+        "rv32e_zicclsm_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zihpm_zifencei_zimop_zmmul",
+        "rv32em_zicclsm_zihpm_zifencei_zimop",
+        "rv32e_zicclsm_zihpm_zifencei_zicond_zmmul",
+        "rv32em_zicclsm_zihpm_zifencei_zicond",
+        "rv32e_zicclsm_zihpm_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zihpm_zimop_zicond",
+        "rv32e_zicclsm_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zifencei_zimop_zicond",
+        "rv32e_zicsr_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicsr_zifencei_zimop_zicond",
+        "rv32e_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicntr_zihpm_zifencei_zimop_zmmul",
+        "rv32em_zicntr_zihpm_zifencei_zimop",
+        "rv32e_zicntr_zihpm_zifencei_zicond_zmmul",
+        "rv32em_zicntr_zihpm_zifencei_zicond",
+        "rv32e_zicntr_zihpm_zimop_zicond_zmmul",
+        "rv32em_zicntr_zihpm_zimop_zicond",
+        "rv32e_zicntr_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicntr_zifencei_zimop_zicond",
+        "rv32e_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32em_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicsr_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicsr_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zimop_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zifencei_zimop",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zifencei_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicntr_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zifencei_zimop_zicond"
+      ]
+    },
+    "peripheral_kinds": [
+      {
+        "kind": "gpio",
+        "roles": [
+          "leds",
+          "switches",
+          "keys",
+          "display",
+          "gpio"
+        ],
+        "fields": []
+      },
+      {
+        "kind": "seg_display",
+        "roles": [
+          "display"
+        ],
+        "fields": []
+      },
+      {
+        "kind": "timer",
+        "roles": [],
+        "fields": []
+      },
+      {
+        "kind": "ps2",
+        "roles": [
+          "ps2"
+        ],
+        "fields": [
+          {
+            "name": "device",
+            "type": "choice",
+            "choices": [
+              "keyboard",
+              "mouse"
+            ],
+            "default": "keyboard"
+          },
+          {
+            "name": "rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "keyboard"
+            ]
+          },
+          {
+            "name": "filter_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "inhibit_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "timeout_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "init_timeout_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "mouse"
+            ]
+          },
+          {
+            "name": "packet_timeout_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "mouse"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "video",
+        "roles": [
+          "video"
+        ],
+        "fields": []
+      },
+      {
+        "kind": "sd_spi",
+        "roles": [
+          "sd"
+        ],
+        "fields": [
+          {
+            "name": "init_sclk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "tx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          }
+        ]
+      },
+      {
+        "kind": "sd_native",
+        "roles": [
+          "sd"
+        ],
+        "fields": [
+          {
+            "name": "init_clk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "default_timeout",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "input_sync_stages",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          }
+        ]
+      },
+      {
+        "kind": "ir",
+        "roles": [
+          "ir"
+        ],
+        "fields": [
+          {
+            "name": "tolerance_percent",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "glitch_us",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "timeout_us",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "raw_enable",
+            "type": "bool"
+          },
+          {
+            "name": "active_low",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "kind": "lcd",
+        "roles": [
+          "lcd"
+        ],
+        "fields": [
+          {
+            "name": "fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "has_rw",
+            "type": "bool"
+          },
+          {
+            "name": "auto_init",
+            "type": "bool"
+          },
+          {
+            "name": "setup_ns",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "pulse_ns",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "hold_ns",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "power_up_us",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "exec_us",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "exec_long_us",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "busy_timeout_us",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          }
+        ]
+      },
+      {
+        "kind": "usb",
+        "roles": [
+          "usb"
+        ],
+        "fields": [
+          {
+            "name": "setup_cycles",
+            "type": "int",
+            "minimum": 0,
+            "maximum": 255
+          },
+          {
+            "name": "pulse_cycles",
+            "type": "int",
+            "minimum": 0,
+            "maximum": 255
+          },
+          {
+            "name": "recovery_cycles",
+            "type": "int",
+            "minimum": 0,
+            "maximum": 255
+          },
+          {
+            "name": "int_active_high",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "kind": "i2c",
+        "roles": [
+          "i2c"
+        ],
+        "fields": [
+          {
+            "name": "scl_freq",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          }
+        ]
+      },
+      {
+        "kind": "audio",
+        "roles": [
+          "audio"
+        ],
+        "fields": [
+          {
+            "name": "xck_freq",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "sample_rate",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "slot_bits",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "word_bits",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "tx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "tone_freq",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "tone_amp",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "has_tone",
+            "type": "bool"
+          },
+          {
+            "name": "autostart",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "kind": "eth",
+        "roles": [
+          "eth"
+        ],
+        "fields": [
+          {
+            "name": "mode",
+            "type": "choice",
+            "choices": [
+              "mii",
+              "rgmii"
+            ],
+            "default": "mii"
+          },
+          {
+            "name": "shifted_txc",
+            "type": "bool",
+            "only": [
+              "rgmii"
+            ]
+          },
+          {
+            "name": "phy_addr",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "mdc_freq_hz",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "poll_cycles",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "tx_buffer_addr_bits",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "rx_buffer_addr_bits",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "rx_fifo_addr_bits",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "sync_stages",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "reset_cycles",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          }
+        ]
+      },
+      {
+        "kind": "hdmi",
+        "roles": [
+          "hdmi"
+        ],
+        "fields": [
+          {
+            "name": "fb_width",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "fb_height",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "scale",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "pixel_format",
+            "type": "choice",
+            "choices": [
+              "indexed",
+              "direct"
+            ]
+          },
+          {
+            "name": "h_visible",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "h_sync",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "v_visible",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "v_sync",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "h_front_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "h_back_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "v_front_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "v_back_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "h_sync_positive",
+            "type": "bool"
+          },
+          {
+            "name": "v_sync_positive",
+            "type": "bool"
+          },
+          {
+            "name": "mode_id",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "pixel_clock_khz",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "init_enable",
+            "type": "bool"
+          },
+          {
+            "name": "init_auto_start",
+            "type": "bool"
+          },
+          {
+            "name": "init_table",
+            "type": "hex"
+          },
+          {
+            "name": "audio_init_table",
+            "type": "hex"
+          },
+          {
+            "name": "i2c_dev_addr",
+            "type": "addr7"
+          },
+          {
+            "name": "i2c_freq",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "int_active_low",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "kind": "hdmi_audio",
+        "roles": [
+          "hdmi_audio"
+        ],
+        "fields": [
+          {
+            "name": "sample_rate",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "mclk_ratio",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "word_bits",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "tx_fifo_depth",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "has_tone",
+            "type": "bool"
+          },
+          {
+            "name": "tone_freq",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "tone_amp",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "autostart",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "kind": "uart",
+        "roles": [
+          "serial"
+        ],
+        "fields": [
+          {
+            "name": "has_flow_control",
+            "type": "bool"
+          },
+          {
+            "name": "baud_freq",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "baud_limit",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "rx_fifo_depth",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "tx_fifo_depth",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          }
+        ]
+      },
+      {
+        "kind": "tv",
+        "roles": [
+          "tv"
+        ],
+        "fields": [
+          {
+            "name": "fb_width",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "fb_height",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "src_width",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "src_height",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "present_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "check_protection",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "kind": "adc",
+        "roles": [
+          "adc"
+        ],
+        "fields": [
+          {
+            "name": "chip",
+            "type": "choice",
+            "choices": [
+              "adc128s022",
+              "ltc2308",
+              "max10"
+            ],
+            "default": null
+          },
+          {
+            "name": "sclk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "adc128s022",
+              "ltc2308"
+            ]
+          },
+          {
+            "name": "channel_latency",
+            "type": "int",
+            "minimum": 0,
+            "maximum": 1,
+            "only": [
+              "adc128s022",
+              "ltc2308"
+            ]
+          },
+          {
+            "name": "convst_ns",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "ltc2308"
+            ]
+          },
+          {
+            "name": "conversion_ns",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "ltc2308"
+            ]
+          },
+          {
+            "name": "acquisition_ns",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "ltc2308"
+            ]
+          },
+          {
+            "name": "scan_freq",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "max10"
+            ]
+          }
+        ]
+      },
+      {
+        "kind": "spi",
+        "roles": [
+          "spi"
+        ],
+        "fields": [
+          {
+            "name": "cs_count",
+            "type": "int",
+            "minimum": 1,
+            "maximum": 64
+          },
+          {
+            "name": "word_width",
+            "type": "int",
+            "minimum": 1,
+            "maximum": 32
+          },
+          {
+            "name": "reset_sclk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "tx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          }
+        ]
+      },
+      {
+        "kind": "hdmi_tmds",
+        "roles": [
+          "hdmi_tmds"
+        ],
+        "fields": [
+          {
+            "name": "fb_width",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "fb_height",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "scale",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "pixel_format",
+            "type": "choice",
+            "choices": [
+              "indexed",
+              "direct"
+            ]
+          },
+          {
+            "name": "h_visible",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "h_sync",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "v_visible",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "v_sync",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "h_front_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "h_back_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "v_front_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "v_back_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "h_sync_positive",
+            "type": "bool"
+          },
+          {
+            "name": "v_sync_positive",
+            "type": "bool"
+          },
+          {
+            "name": "mode_id",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "pixel_clock_khz",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          }
+        ]
+      },
+      {
+        "kind": "adxl345",
+        "roles": [
+          "adxl345"
+        ],
+        "fields": [
+          {
+            "name": "sclk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "sample_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "cs_high_ns",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "three_wire",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "kind": "wifi",
+        "roles": [
+          "wifi"
+        ],
+        "fields": [
+          {
+            "name": "reset_pulse_ms",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "spi_reset_sclk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "spi_rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "spi_tx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "uart_baud_freq",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "uart_baud_limit",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "uart_rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "uart_tx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "run_at_reset",
+            "type": "bool"
+          },
+          {
+            "name": "has_flow_control",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "kind": "mipi",
+        "roles": [
+          "mipi"
+        ],
+        "fields": [
+          {
+            "name": "lanes",
+            "type": "int",
+            "minimum": 1,
+            "maximum": 4
+          },
+          {
+            "name": "fb_line_bytes",
+            "type": "int",
+            "minimum": 4,
+            "maximum": null
+          },
+          {
+            "name": "fb_lines",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "default_dt",
+            "type": "int",
+            "minimum": 0,
+            "maximum": 63
+          }
+        ]
+      }
+    ]
+  },
+  "problems": []
+}

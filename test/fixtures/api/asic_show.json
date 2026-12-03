@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "command": "platform.show",
+  "tools_version": "1.51.0",
+  "ok": true,
+  "data": {
+    "platform": "src/asic/chip/platform.yaml",
+    "revision": "sha256:dbe32b26728e0f38425d13544960599101513e2ea15c80b9505798acd824e0e8",
+    "target": "asic",
+    "board": null,
+    "profile": "rv32im_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
+    "document": {
+      "platform": "chip",
+      "target": "asic",
+      "core": {
+        "type": 32,
+        "base": "I",
+        "extensions": [
+          "Zifencei",
+          "M",
+          "Zicclsm",
+          "Zicntr",
+          "Zihpm",
+          "Zimop",
+          "Zicond",
+          "Zihintntl",
+          "Zihintpause",
+          "Interrupts",
+          "AccessFaults",
+          "Sscofpmf"
+        ]
+      },
+      "profiles": "../../../Core/profiles/matrix.yaml",
+      "memory": {
+        "boot": {
+          "base": "0x00000000",
+          "size": "4K"
+        },
+        "instructions": [
+          {
+            "type": "onchip",
+            "base": "0x00001000",
+            "size": "60K",
+            "on_bus": false
+          }
+        ],
+        "data": [
+          {
+            "type": "onchip",
+            "base": "0x00100000",
+            "size": "64K",
+            "on_bus": false
+          }
+        ]
+      },
+      "reserved": {
+        "stdout": {
+          "base": "0x0010FBE0",
+          "size": "1K+8"
+        },
+        "tohost": {
+          "base": "0x0010FFE8",
+          "size": 8
+        },
+        "fromhost": {
+          "base": "0x0010FFF0",
+          "size": 8
+        }
+      },
+      "boot": {
+        "entry": "0x00001000",
+        "wait_restart": "0x00000100"
+      },
+      "strict_periph": true,
+      "clocks": {
+        "core": {
+          "mhz": 50,
+          "phase_ps": 8250
+        },
+        "fetch": {
+          "mhz": 50,
+          "phase_ps": 0
+        }
+      },
+      "console": "pinos",
+      "asic": {
+        "switches": 10,
+        "keys": 4,
+        "display": 6
+      },
+      "peripherals": {
+        "UART": {
+          "base": "0xC0000000",
+          "size": "1K"
+        },
+        "CLINT": {
+          "base": "0xE0000000",
+          "size": "64K"
+        },
+        "PLIC": {
+          "base": "0xF0000000",
+          "size": "4M"
+        },
+        "TIMER0": {
+          "kind": "timer",
+          "base": "0x80000000",
+          "size": 32
+        },
+        "SWITCHES": {
+          "base": "0x90000000",
+          "size": 64
+        },
+        "KEYS": {
+          "base": "0xA0000000",
+          "size": 64
+        },
+        "DISPLAY": {
+          "base": "0xD0000000",
+          "size": "1K"
+        }
+      },
+      "interrupts": {
+        "mtime_hz": 1000000,
+        "plic": {
+          "priority_bits": 3
+        },
+        "sources": [
+          {
+            "name": "UART",
+            "id": 1
+          }
+        ]
+      },
+      "generate": {
+        "specs": {
+          "path": "src/asic/chip/runtime/rv32im-fpga.specs",
+          "rom": "FLASH",
+          "ram": "RAM",
+          "ram_limit": "stdout"
+        },
+        "boot_ld": {
+          "path": "src/asic/chip/runtime/boot_memory.ld"
+        },
+        "boot_config_h": {
+          "path": "src/asic/chip/runtime/boot_config.h"
+        },
+        "runtime": {
+          "path": "src/asic/chip/runtime/memory_map.h",
+          "ram": "RAM"
+        },
+        "vhdl": {
+          "path": "src/asic/chip/chip_map_pkg.vhd",
+          "package": "chip_map_pkg",
+          "rom": "FLASH",
+          "ram": "RAM"
+        },
+        "config_pkg": {
+          "path": "src/asic/chip/config_pkg.vhd"
+        }
+      },
+      "config": {
+        "rom": "FLASH",
+        "ram": "RAM",
+        "addr_widths": []
+      }
+    },
+    "resolved": {
+      "regions": [
+        {
+          "name": "BOOT_MEMORY",
+          "base": "0x00000000",
+          "size_bytes": 4096
+        },
+        {
+          "name": "FLASH",
+          "base": "0x00001000",
+          "size_bytes": 61440
+        },
+        {
+          "name": "RAM",
+          "base": "0x00100000",
+          "size_bytes": 65536
+        }
+      ],
+      "peripherals": [
+        {
+          "name": "UART",
+          "kind": null,
+          "index": 0,
+          "base": "0xC0000000",
+          "size_bytes": 1024
+        },
+        {
+          "name": "CLINT",
+          "kind": null,
+          "index": 1,
+          "base": "0xE0000000",
+          "size_bytes": 65536
+        },
+        {
+          "name": "PLIC",
+          "kind": null,
+          "index": 2,
+          "base": "0xF0000000",
+          "size_bytes": 4194304
+        },
+        {
+          "name": "TIMER0",
+          "kind": "timer",
+          "index": 3,
+          "base": "0x80000000",
+          "size_bytes": 32
+        },
+        {
+          "name": "SWITCHES",
+          "kind": null,
+          "index": 4,
+          "base": "0x90000000",
+          "size_bytes": 64
+        },
+        {
+          "name": "KEYS",
+          "kind": null,
+          "index": 5,
+          "base": "0xA0000000",
+          "size_bytes": 64
+        },
+        {
+          "name": "DISPLAY",
+          "kind": null,
+          "index": 6,
+          "base": "0xD0000000",
+          "size_bytes": 1024
+        }
+      ]
+    }
+  },
+  "problems": []
+}
