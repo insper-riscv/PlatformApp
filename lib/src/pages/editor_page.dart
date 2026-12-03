@@ -15,6 +15,7 @@ import '../tools/changes.dart';
 import '../tools/envelope.dart';
 import '../tools/models.dart';
 import '../tools/runner.dart';
+import '../widgets/asic_report.dart';
 import '../widgets/document_editor.dart';
 import '../widgets/panels.dart';
 import '../widgets/peripheral_dialog.dart';
@@ -54,6 +55,11 @@ class _EditorPageState extends State<EditorPage> {
   int _generation = 0;
   SoftwareLanguage _language = SoftwareLanguage.c;
 
+  /// O que o `asic generate` e o `asic check` responderam; valem para o
+  /// arquivo como está, e somem quando ele muda.
+  AsicFiles? _asicFiles;
+  Answer<AsicReport>? _asicReport;
+
   Project get _project => widget.project;
   ToolsApi get _api => widget.api;
   SoftwareSdk get _sdk => widget.software ?? SoftwareSdk(_api.runner);
@@ -91,6 +97,12 @@ class _EditorPageState extends State<EditorPage> {
     _view = answer.value;
     _pending = PendingDocument(answer.value.document);
     _generation++;
+    _forgetAsic();
+  }
+
+  void _forgetAsic() {
+    _asicFiles = null;
+    _asicReport = null;
   }
 
   /// Uma operação por vez, com a saída ao vivo, o cancelamento e as falhas.
@@ -153,6 +165,7 @@ class _EditorPageState extends State<EditorPage> {
         _view = answer.value;
         _pending = PendingDocument(answer.value.document);
         _generation++;
+        _forgetAsic();
       });
     } on ToolsError catch (e) {
       if (mounted) setState(() => _status = '$_status\n${e.message}');
@@ -280,13 +293,14 @@ class _EditorPageState extends State<EditorPage> {
   @override
   Widget build(BuildContext context) {
     final view = _view;
+    final asic = view?.target == 'asic';
     return PopScope(
       canPop: !_dirty && !_busy,
       onPopInvokedWithResult: (didPop, _) async {
         if (!didPop) await _leave();
       },
       child: DefaultTabController(
-        length: 8,
+        length: asic ? 9 : 8,
         child: Scaffold(
           appBar: AppBar(
             title: Text('${_project.name}${_dirty ? ' •' : ''}'),
@@ -320,17 +334,18 @@ class _EditorPageState extends State<EditorPage> {
             ],
             bottom: view == null
                 ? null
-                : const TabBar(
+                : TabBar(
                     isScrollable: true,
                     tabs: [
-                      Tab(text: 'Visão geral'),
-                      Tab(text: 'Núcleo'),
-                      Tab(text: 'Memória'),
-                      Tab(text: 'Periféricos'),
-                      Tab(text: 'Outros'),
-                      Tab(text: 'Diagrama'),
-                      Tab(text: 'Programas'),
-                      Tab(text: 'Software'),
+                      const Tab(text: 'Visão geral'),
+                      const Tab(text: 'Núcleo'),
+                      const Tab(text: 'Memória'),
+                      const Tab(text: 'Periféricos'),
+                      const Tab(text: 'Outros'),
+                      const Tab(text: 'Diagrama'),
+                      const Tab(text: 'Programas'),
+                      const Tab(text: 'Software'),
+                      if (asic) const Tab(text: 'ASIC'),
                     ],
                   ),
           ),
@@ -355,6 +370,7 @@ class _EditorPageState extends State<EditorPage> {
                           _diagramTab(view),
                           _programsTab(),
                           _softwareTab(),
+                          if (asic) _asicTab(),
                         ],
                       ),
               ),
@@ -754,6 +770,56 @@ class _EditorPageState extends State<EditorPage> {
         };
       });
 
+  Future<void> _generateAsic() =>
+      _run('Gerando o projeto ASIC', (operation) async {
+        _forgetAsic();
+        final answer = await _api.asicGenerate(_project, operation: operation);
+        _asicFiles = answer.value;
+        _problems = answer.problems;
+        _status = 'Projeto ASIC gerado.';
+      });
+
+  Future<void> _checkAsic() => _run('Conferindo a netlist', (operation) async {
+    _asicReport = null;
+    final answer = await _api.asicCheck(_project, operation: operation);
+    _asicReport = answer;
+    _status = answer.value.passed
+        ? 'A netlist passou na conferência estrutural.'
+        : 'A netlist foi reprovada. Os erros estão na aba ASIC.';
+  });
+
+  Widget _asicTab() {
+    final blocked = _busy || _dirty;
+    return _page([
+      const Text(
+        'Gerar escreve o topo e os arquivos de entrega. Conferir sintetiza o '
+        'projeto e examina a netlist, o que leva alguns minutos. Os dois leem o '
+        'arquivo salvo.',
+      ),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          FilledButton(
+            key: const ValueKey('asic-generate'),
+            onPressed: blocked ? null : _generateAsic,
+            child: const Text('Gerar projeto ASIC'),
+          ),
+          FilledButton.tonal(
+            key: const ValueKey('asic-check'),
+            onPressed: blocked ? null : _checkAsic,
+            child: const Text('Conferir netlist'),
+          ),
+        ],
+      ),
+      if (_dirty) const Text('Salve as alterações antes.'),
+      if (_asicReport case final answer?)
+        AsicReportView(report: answer.value, problems: answer.problems),
+      if (_asicFiles case final files?) AsicFilesView(files: files),
+    ]);
+  }
+
   Widget _programsTab() {
     final config = File(_project.configFile).existsSync();
     VoidCallback? run(String label, List<String> args) =>
@@ -761,7 +827,7 @@ class _EditorPageState extends State<EditorPage> {
     return _page([
       const Text(
         'Compila os programas do projeto (tests/c e tests/asm) na imagem dev_tools. '
-        'A simulação precisa de um projeto com alvo de simulação. Grave o hardware '
+        'A simulação vale nos alvos de simulação e ASIC. Grave o hardware '
         'antes (Gerar).',
       ),
       const SizedBox(height: 12),
@@ -783,7 +849,7 @@ class _EditorPageState extends State<EditorPage> {
             child: const Text('Rodar no Spike'),
           ),
           FilledButton.tonal(
-            onPressed: _view?.target == 'simulation'
+            onPressed: const {'simulation', 'asic'}.contains(_view?.target)
                 ? run('Simular', ['sim'])
                 : null,
             child: const Text('Simular (GHDL/cocotb)'),
