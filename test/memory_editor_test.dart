@@ -75,12 +75,25 @@ void main() {
     expect(switches[0].value, isTrue);
   });
 
+  testWidgets('com um segmento por lado não se oferece outro', (t) async {
+    final draft = MemoryDraft(
+      bootBase: 0,
+      bootBytes: 4096,
+      instructions: [SegmentDraft(type: 'onchip', onBus: false, base: 0x1000, size: '28K')],
+      data: [SegmentDraft(type: 'onchip', onBus: false, base: 0x8000, size: '32K')],
+    );
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(body: SingleChildScrollView(child: MemoryLayoutEditor(draft: draft, onChanged: () {}))),
+    ));
+    expect(find.text('Adicionar memória externa'), findsNothing);
+  });
+
   testWidgets('adicionar memória externa cria um segmento do tipo que a placa tem', (t) async {
     final board = BoardInfo('x', '', '', {}, [], [], memories: {'sdram'});
     final draft = MemoryDraft(
       bootBase: 0,
       bootBytes: 4096,
-      instructions: [SegmentDraft(type: 'onchip', onBus: false, base: 0x1000, size: '28K')],
+      instructions: [],
       data: [SegmentDraft(type: 'onchip', onBus: false, base: 0x8000, size: '32K')],
     );
     var changes = 0;
