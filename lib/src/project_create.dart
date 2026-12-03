@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 
 import 'tools/api.dart';
 import 'tools/envelope.dart';
+import 'tools/runner.dart';
 
 class CreatedProject {
   CreatedProject(this.folder, this.problems, {this.generationError});
@@ -20,12 +21,26 @@ class CreatedProject {
   final ToolsError? generationError;
 }
 
+/// Fechar o app cancela a criação e espera a pasta provisória sumir.
 Future<CreatedProject> createProject(
   ToolsApi api,
   Map<String, dynamic> spec,
   String projects, {
   Operation? operation,
-}) async {
+}) {
+  final tracked = operation ?? Operation(cancel: CancelToken());
+  return api.runner.work.track(
+    tracked.cancel,
+    () => _create(api, spec, projects, tracked),
+  );
+}
+
+Future<CreatedProject> _create(
+  ToolsApi api,
+  Map<String, dynamic> spec,
+  String projects,
+  Operation operation,
+) async {
   Directory(projects).createSync(recursive: true);
   final staging = Directory(projects).createTempSync('.criando-');
   try {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app_state.dart';
+import 'src/exit_guard.dart';
 import 'src/pages/home_page.dart';
 import 'src/theme.dart';
 
@@ -16,13 +17,20 @@ class PlatformApp extends StatefulWidget {
 }
 
 class _PlatformAppState extends State<PlatformApp> {
+  AppState? _loaded;
+
   late final Future<AppState> _state = AppState.load().then((state) {
+    _loaded = state;
     unawaited(state.start());
     return state;
   });
 
   @override
   Widget build(BuildContext context) {
+    return ExitGuard(work: () => _loaded?.runner.work, child: _app());
+  }
+
+  Widget _app() {
     return FutureBuilder<AppState>(
       future: _state,
       builder: (context, snap) {
