@@ -9,6 +9,7 @@ import '../app_state.dart';
 import '../memory_model.dart';
 import '../peripherals.dart';
 import '../profile_matrix.dart';
+import '../project_folder.dart';
 import '../tools.dart';
 import '../software.dart';
 import '../yaml_text.dart';
@@ -329,6 +330,7 @@ class _HomePageState extends State<HomePage> {
     await _s.setProjects(projects);
     final folder = p.join(projects, name);
     final repo = p.join(folder, 'Insper-RISC-V');
+    final existed = Directory(folder).existsSync();
     setState(() {
       _working = true;
       _log = 'Copiando os dados para $folder…';
@@ -361,9 +363,9 @@ class _HomePageState extends State<HomePage> {
       '--no-generate',
     ], _s.runner);
     if (!r.ok) {
-      // A pasta foi criada por esta execução (a checagem acima garante): sem plataforma, não fica pela metade.
+      // A pasta estava ausente ou vazia (a checagem acima garante): sai só o que esta execução escreveu.
       try {
-        Directory(folder).deleteSync(recursive: true);
+        removeFailedProject(folder, existed: existed);
       } on FileSystemException {
         // Fica para o usuário apagar.
       }
@@ -688,24 +690,22 @@ class _HomePageState extends State<HomePage> {
   /// Confere a página 1 antes de seguir para o Core.
   void _next() => _goTo(_step + 1);
 
-  /// O aviso de pasta repetida: projeto de verdade ou sobra incompleta de uma criação que falhou.
+  /// O aviso de pasta ocupada: um projeto ou qualquer outro conteúdo.
   String? get _existingText {
     final folder = _existingProject;
     if (folder == null) return null;
     return File(p.join(folder, 'project.yaml')).existsSync()
         ? 'Já existe um projeto em $folder. Escolha outro nome ou outra pasta.'
-        : 'A pasta $folder já existe, mas está incompleta (sem project.yaml). Apague-a ou escolha outro nome.';
+        : 'A pasta $folder já existe e não está vazia. Escolha outro nome ou outra pasta.';
   }
 
-  /// A pasta do projeto, se já existe: o nome e a pasta escolhidos não podem repetir um projeto.
+  /// A pasta do projeto, se já está ocupada: o app só cria em pasta ausente ou vazia.
   String? get _existingProject {
     final name = slugify(_name.text);
     final projects = _projects.text.trim();
     if (!validName(name) || projects.isEmpty) return null;
     final folder = p.join(projects, name);
-    return Directory(p.join(folder, 'Insper-RISC-V')).existsSync()
-        ? folder
-        : null;
+    return folderTaken(folder) ? folder : null;
   }
 
   /// O que falta na página 1 (Início) para seguir, ou null se está completa.
@@ -865,7 +865,19 @@ class _HomePageState extends State<HomePage> {
     // Antes de ler _profile e _extras: liga o AccessFaults e o Zicsr se o addr_t pede.
     final accessFaults = _accessFaultsForced;
     return [
-      if (_s.matrix == null)
+      if (_s.matrix == null && _s.matrixFailed) ...[
+        const Text(
+          'O Tools não respondeu com os perfis válidos. Confira o Docker e a imagem dev_tools '
+          '(em Configurações) e tente de novo.',
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: _s.retryMatrix,
+            child: const Text('Tentar de novo'),
+          ),
+        ),
+      ] else if (_s.matrix == null)
         const Text('Carregando os perfis válidos do Tools…')
       else
         CorePicker(

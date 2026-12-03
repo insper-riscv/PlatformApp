@@ -93,18 +93,15 @@ class YamlText {
     if (start < 0) {
       throw StateError('platform.yaml não tem o bloco "$key:"');
     }
+    // O bloco vai até a última linha indentada ou de lista antes da próxima
+    // chave: linhas em branco e comentários na coluna 0 no meio não o encerram,
+    // e os que sobram antes da próxima chave ficam.
     var end = start + 1;
-    while (end < all.length) {
-      final l = all[end];
-      final inside = l.isEmpty
-          ? false
-          : l.startsWith(' ') || l.startsWith('\t') || l.startsWith('- ');
-      if (!inside) break;
-      end++;
-    }
-    // Comentários e linhas em branco logo antes da próxima chave ficam.
-    while (end > start + 1 && all[end - 1].trim().isEmpty) {
-      end--;
+    for (var i = start + 1; i < all.length; i++) {
+      final l = all[i];
+      if (l.trim().isEmpty || l.startsWith('#')) continue;
+      if (!(l.startsWith(' ') || l.startsWith('\t') || l.startsWith('- '))) break;
+      end = i + 1;
     }
     all.replaceRange(start, end, ['$key:', ...lines]);
     text = all.join('\n');

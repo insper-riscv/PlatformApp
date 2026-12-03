@@ -22,6 +22,9 @@ class AppState extends ChangeNotifier {
   /// Matriz de perfis do núcleo (null até o Tools responder).
   ProfileMatrix? matrix;
 
+  /// A última leitura da matriz falhou (Docker ausente ou imagem por baixar).
+  bool matrixFailed = false;
+
   /// Último commit do cache ("abc1234 · 2026-11-13"), vazio sem cache.
   String version = '';
 
@@ -56,8 +59,20 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _loadMatrix() async {
-    matrix = await ProfileMatrix.load(cache.repo, runner);
+    matrixFailed = false;
     notifyListeners();
+    try {
+      matrix = await ProfileMatrix.load(cache.repo, runner);
+    } on Exception {
+      matrix = null;
+    }
+    matrixFailed = matrix == null;
+    notifyListeners();
+  }
+
+  /// Tenta de novo a matriz que não pôde ser lida.
+  Future<void> retryMatrix() async {
+    if (cacheReady) await _loadMatrix();
   }
 
   /// Atualiza o que estiver desatualizado ou ausente: os dados da `main`
@@ -146,6 +161,7 @@ class AppState extends ChangeNotifier {
     imageBusy = false;
     imageMessage = r.ok ? 'Imagem atualizada.' : 'Falhou (código ${r.code}).\n${r.out}${r.err}';
     notifyListeners();
+    if (r.ok && matrix == null) await retryMatrix();
     await checkUpdates();
   }
 
