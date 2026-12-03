@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # O usuário da imagem tem o UID do executor, que é o dono da cópia.
+      - name: Analisa, testa e empacota
+        run: >-
+          docker run --rm -v "$PWD":/workspace
+          ghcr.io/insper-riscv/ci-flutter:latest
+          bash -euo pipefail -c
+          "flutter pub get && flutter analyze && flutter test && tool/build_package.sh"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pacotes-linux
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
