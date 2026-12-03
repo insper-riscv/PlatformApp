@@ -1,6 +1,9 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#ifdef GDK_WINDOWING_WAYLAND
+#include <gdk/gdkwayland.h>
+#endif
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -10,6 +13,76 @@ struct _MyApplication {
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
+
+// O ícone do pacote instalado; fora dele, o arquivo ao lado do executável.
+static void set_window_icon(GtkWindow* window) {
+  gtk_window_set_icon_name(window, APPLICATION_ID);
+  g_autofree gchar* binary = g_file_read_link("/proc/self/exe", nullptr);
+  if (binary == nullptr) {
+    return;
+  }
+  g_autofree gchar* folder = g_path_get_dirname(binary);
+  g_autofree gchar* icon =
+      g_build_filename(folder, "data", APPLICATION_ID ".svg", nullptr);
+  if (g_file_test(icon, G_FILE_TEST_EXISTS)) {
+    gtk_window_set_icon_from_file(window, icon, nullptr);
+  }
+}
+
+// No GTK 3 em Wayland a janela nasce com a escala da primeira tela, e o quadro
+// desenhado com a GPU fica com o tamanho errado numa tela de outra escala: o
+// dobro, com o resto cortado, ou a metade. Uma escala fracionada conta como a
+// inteira de cima, por isso 125% ao lado de 100% já basta.
+static gboolean has_mixed_wayland_scales(GdkDisplay* display) {
+#ifdef GDK_WINDOWING_WAYLAND
+  if (!GDK_IS_WAYLAND_DISPLAY(display)) {
+    return FALSE;
+  }
+  int first = 0;
+  for (int i = 0; i < gdk_display_get_n_monitors(display); i++) {
+    int scale =
+        gdk_monitor_get_scale_factor(gdk_display_get_monitor(display, i));
+    if (first != 0 && scale != first) {
+      return TRUE;
+    }
+    first = scale;
+  }
+#endif
+  return FALSE;
+}
+
+// Nesse caso o Flutter desenha na CPU, o que o GTK escala certo em qualquer
+// tela. Quem define FLUTTER_LINUX_RENDERER escolhe por conta própria.
+static void choose_renderer(GdkDisplay* display, FlDartProject* project) {
+  if (g_getenv("FLUTTER_LINUX_RENDERER") != nullptr ||
+      !has_mixed_wayland_scales(display)) {
+    return;
+  }
+  g_message("Telas com escalas diferentes: desenhando sem a GPU.");
+  g_setenv("FLUTTER_LINUX_RENDERER", "software", TRUE);
+  fl_dart_project_set_enable_impeller(project, FALSE);
+}
+
+// O tamanho inicial cabe em qualquer tela ligada, porque no Wayland não se sabe
+// antes em qual a janela vai abrir; a folga é para a barra do sistema e o
+// título.
+static void set_window_size(GtkWindow* window) {
+  GdkDisplay* display = gtk_widget_get_display(GTK_WIDGET(window));
+  int width = 1280;
+  int height = 720;
+  for (int i = 0; i < gdk_display_get_n_monitors(display); i++) {
+    GdkRectangle area;
+    gdk_monitor_get_workarea(gdk_display_get_monitor(display, i), &area);
+    width = MIN(width, area.width * 9 / 10);
+    height = MIN(height, area.height * 85 / 100);
+  }
+  gtk_window_set_default_size(window, width, height);
+
+  GdkGeometry minimum = {};
+  minimum.min_width = MIN(800, width);
+  minimum.min_height = MIN(560, height);
+  gtk_window_set_geometry_hints(window, nullptr, &minimum, GDK_HINT_MIN_SIZE);
+}
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
@@ -22,7 +95,7 @@ static void my_application_activate(GApplication* application) {
 
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
-  gtk_window_set_default_size(window, 1280, 720);
+  set_window_size(window);
 
   // If you want to use a header bar, uncomment the following lines.
   // Header bars are commonly used in GNOME based desktop environments and
@@ -33,11 +106,13 @@ static void my_application_activate(GApplication* application) {
   // gtk_header_bar_set_show_close_button(header_bar, TRUE);
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
-  gtk_window_set_title(window, "platform_app");
+  gtk_window_set_title(window, "PlatformApp");
+  set_window_icon(window);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
+  choose_renderer(gtk_widget_get_display(GTK_WIDGET(window)), project);
 
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;

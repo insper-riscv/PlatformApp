@@ -36,6 +36,42 @@ class CancelToken {
   }
 }
 
+/// O que está em andamento, para encerrar antes de o app fechar: sem isso o
+/// contêiner continua rodando e a pasta provisória de uma criação fica.
+class RunningWork {
+  final _items = <(CancelToken, Completer<void>)>{};
+  bool _closing = false;
+
+  /// Roda [work], que obedece a [cancel] e limpa o que for dele antes de
+  /// terminar. Durante o encerramento o pedido já chega cancelado.
+  Future<T> track<T>(CancelToken cancel, Future<T> Function() work) async {
+    final item = (cancel, Completer<void>());
+    _items.add(item);
+    if (_closing) cancel.cancel();
+    try {
+      return await work();
+    } finally {
+      _items.remove(item);
+      item.$2.complete();
+    }
+  }
+
+  /// Cancela tudo e espera terminar, no máximo [limit].
+  Future<void> shutdown({Duration limit = const Duration(seconds: 30)}) {
+    _closing = true;
+    Future<void> drain() async {
+      while (_items.isNotEmpty) {
+        for (final (cancel, _) in _items) {
+          cancel.cancel();
+        }
+        await Future.wait([for (final (_, done) in _items) done.future]);
+      }
+    }
+
+    return drain().timeout(limit, onTimeout: () {});
+  }
+}
+
 /// Inicia um processo; os testes trocam por um falso.
 typedef ProcessStarter = Future<Process> Function(
   String executable,
@@ -57,6 +93,9 @@ class ToolsRunner {
 
   final ProcessStarter _start;
   final String image;
+
+  /// As execuções deste executor e o que as envolve.
+  final RunningWork work = RunningWork();
 
   /// Limite de memória de cada contêiner.
   final String memory;
@@ -100,6 +139,32 @@ class ToolsRunner {
     Duration timeout = defaultTimeout,
     CancelToken? cancel,
     void Function(String line)? onLog,
+  }) {
+    final token = cancel ?? CancelToken();
+    return work.track(
+      token,
+      () => _runContainer(
+        command,
+        cwd: cwd,
+        mounts: mounts,
+        environment: environment,
+        input: input,
+        timeout: timeout,
+        cancel: token,
+        onLog: onLog,
+      ),
+    );
+  }
+
+  Future<RunResult> _runContainer(
+    List<String> command, {
+    required String? cwd,
+    required List<String> mounts,
+    required Map<String, String> environment,
+    required String? input,
+    required Duration timeout,
+    required CancelToken cancel,
+    required void Function(String line)? onLog,
   }) async {
     final allMounts = {...this.mounts, ...mounts};
     final bad = [
@@ -113,7 +178,7 @@ class ToolsRunner {
         'Caminho recusado para o docker: "${bad.first}".',
       );
     }
-    if (cancel?.cancelled ?? false) {
+    if (cancel.cancelled) {
       return RunResult(130, '', '', outcome: RunOutcome.cancelled);
     }
     final name =

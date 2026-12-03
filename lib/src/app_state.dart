@@ -41,6 +41,7 @@ class AppState extends ChangeNotifier {
   ToolsRunner get runner => api.runner;
 
   static Future<AppState> load() async {
+    Settings.migratePreferences();
     final settings = await Settings.load();
     final prefs = await SharedPreferences.getInstance();
     final mode = switch (prefs.getString('theme')) {
