@@ -1,35 +1,202 @@
 {
   "schema_version": 1,
   "command": "describe",
-  "tools_version": "1.49.0",
+  "tools_version": "1.62.0",
   "ok": true,
   "data": {
     "source": {
       "kind": "base",
       "path": "/work/base",
-      "platform_commit": "7ac37a3ea15c0fbb87970c82e4bcbfa853aaffc5"
+      "platform_commit": "5c201e9ccf7dfa226c52170468dc6d8c88aeb3f2"
     },
+    "features": [
+      "project.migrate"
+    ],
     "targets": [
       {
         "name": "fpga",
-        "available": true,
-        "needs_board": true
+        "needs_board": true,
+        "available": true
       },
       {
         "name": "simulation",
-        "available": false,
-        "needs_board": false
+        "needs_board": false,
+        "defaults": {
+          "rom_bytes": 65536,
+          "ram_bytes": 65536,
+          "icache_bits": 0,
+          "dcache_bits": 0
+        },
+        "peripherals": [
+          {
+            "offer": "uart",
+            "key": "UART",
+            "kind": null,
+            "block": {
+              "base": "0xC0000000",
+              "size": "1K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "clint",
+            "key": "CLINT",
+            "kind": null,
+            "block": {
+              "base": "0xE0000000",
+              "size": "64K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "plic",
+            "key": "PLIC",
+            "kind": null,
+            "block": {
+              "base": "0xF0000000",
+              "size": "4M"
+            },
+            "signals": []
+          },
+          {
+            "offer": "timer",
+            "key": "TIMER0",
+            "kind": "timer",
+            "block": {
+              "kind": "timer",
+              "base": "0x80000000",
+              "size": 32
+            },
+            "signals": []
+          },
+          {
+            "offer": "sw",
+            "key": "SWITCHES",
+            "kind": null,
+            "block": {
+              "base": "0x90000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "key",
+            "key": "KEYS",
+            "kind": null,
+            "block": {
+              "base": "0xA0000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "display",
+            "key": "DISPLAY",
+            "kind": null,
+            "block": {
+              "base": "0xD0000000",
+              "size": "1K"
+            },
+            "signals": []
+          }
+        ],
+        "available": true
       },
       {
         "name": "asic",
-        "available": false,
-        "needs_board": false
+        "needs_board": false,
+        "defaults": {
+          "rom_bytes": 61440,
+          "ram_bytes": 65536,
+          "icache_bits": 0,
+          "dcache_bits": 0
+        },
+        "peripherals": [
+          {
+            "offer": "uart",
+            "key": "UART",
+            "kind": null,
+            "block": {
+              "base": "0xC0000000",
+              "size": "1K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "clint",
+            "key": "CLINT",
+            "kind": null,
+            "block": {
+              "base": "0xE0000000",
+              "size": "64K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "plic",
+            "key": "PLIC",
+            "kind": null,
+            "block": {
+              "base": "0xF0000000",
+              "size": "4M"
+            },
+            "signals": []
+          },
+          {
+            "offer": "timer",
+            "key": "TIMER0",
+            "kind": "timer",
+            "block": {
+              "kind": "timer",
+              "base": "0x80000000",
+              "size": 32
+            },
+            "signals": []
+          },
+          {
+            "offer": "sw",
+            "key": "SWITCHES",
+            "kind": null,
+            "block": {
+              "base": "0x90000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "key",
+            "key": "KEYS",
+            "kind": null,
+            "block": {
+              "base": "0xA0000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "display",
+            "key": "DISPLAY",
+            "kind": null,
+            "block": {
+              "base": "0xD0000000",
+              "size": "1K"
+            },
+            "signals": []
+          }
+        ],
+        "available": true
       }
     ],
     "limits": {
+      "emulated_storage": [
+        "block",
+        "lut"
+      ],
       "rom_multiple_bytes": 8192,
       "ram_multiple_bytes": 4096,
-      "name_pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+      "name_pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "peripheral_pins": true,
+      "onchip_first_with_bus": true
     },
     "boards": [
       {
@@ -104,6 +271,87 @@
             "bytes": 67108864
           }
         },
+        "memory_support": {
+          "instructions": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "onchip",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": "first",
+                "cache": false,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "any",
+                "host_access": null
+              }
+            ]
+          },
+          "data": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "onchip",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": false,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              }
+            ]
+          },
+          "shared_chips": [
+            "sdram"
+          ]
+        },
         "video": {
           "kind": "vga",
           "default_mode": "640x480@60",
@@ -113,7 +361,36 @@
         },
         "console": {
           "default": "jtag",
-          "uart_pins": false
+          "uart_pins": false,
+          "uart": []
+        },
+        "buses": {
+          "ps2": [
+            {
+              "chip": "",
+              "pins": {
+                "clk": "PS2_CLK",
+                "dat": "PS2_DAT"
+              }
+            },
+            {
+              "chip": "",
+              "pins": {
+                "clk": "PS2_CLK2",
+                "dat": "PS2_DAT2"
+              }
+            }
+          ],
+          "sd": [
+            {
+              "chip": "",
+              "pins": {
+                "clk": "SD_CLK",
+                "cmd": "SD_CMD",
+                "dat": "SD_DATA[3:0]"
+              }
+            }
+          ]
         },
         "peripherals": [
           {
@@ -332,1471 +609,2521 @@
             "name": "CLOCK_50",
             "pin": "M9",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "clock"
           },
           {
             "name": "HEX0[0]",
             "pin": "U21",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX0[1]",
             "pin": "V21",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX0[2]",
             "pin": "W22",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX0[3]",
             "pin": "W21",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX0[4]",
             "pin": "Y22",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX0[5]",
             "pin": "Y21",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX0[6]",
             "pin": "AA22",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX1[0]",
             "pin": "AA20",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX1[1]",
             "pin": "AB20",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX1[2]",
             "pin": "AA19",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX1[3]",
             "pin": "AA18",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX1[4]",
             "pin": "AB18",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX1[5]",
             "pin": "AA17",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX1[6]",
             "pin": "U22",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX2[0]",
             "pin": "Y19",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX2[1]",
             "pin": "AB17",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX2[2]",
             "pin": "AA10",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX2[3]",
             "pin": "Y14",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX2[4]",
             "pin": "V14",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX2[5]",
             "pin": "AB22",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX2[6]",
             "pin": "AB21",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX3[0]",
             "pin": "Y16",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX3[1]",
             "pin": "W16",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX3[2]",
             "pin": "Y17",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX3[3]",
             "pin": "V16",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX3[4]",
             "pin": "U17",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX3[5]",
             "pin": "V18",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX3[6]",
             "pin": "V19",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX4[0]",
             "pin": "U20",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX4[1]",
             "pin": "Y20",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX4[2]",
             "pin": "V20",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX4[3]",
             "pin": "U16",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX4[4]",
             "pin": "U15",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX4[5]",
             "pin": "Y15",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX4[6]",
             "pin": "P9",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX5[0]",
             "pin": "N9",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX5[1]",
             "pin": "M8",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX5[2]",
             "pin": "T14",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX5[3]",
             "pin": "P14",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX5[4]",
             "pin": "C1",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX5[5]",
             "pin": "C2",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "HEX5[6]",
             "pin": "W19",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "display"
           },
           {
             "name": "KEY[0]",
             "pin": "U7",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "keys"
           },
           {
             "name": "KEY[1]",
             "pin": "W9",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "keys"
           },
           {
             "name": "KEY[2]",
             "pin": "M7",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "keys"
           },
           {
             "name": "KEY[3]",
             "pin": "M6",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "keys"
           },
           {
             "name": "FPGA_RESET_N",
             "pin": "P22",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "reset"
           },
           {
             "name": "LEDR[0]",
             "pin": "AA2",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "leds"
           },
           {
             "name": "LEDR[1]",
             "pin": "AA1",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "leds"
           },
           {
             "name": "LEDR[2]",
             "pin": "W2",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "leds"
           },
           {
             "name": "LEDR[3]",
             "pin": "Y3",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "leds"
           },
           {
             "name": "LEDR[4]",
             "pin": "N2",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "leds"
           },
           {
             "name": "LEDR[5]",
             "pin": "N1",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "leds"
           },
           {
             "name": "LEDR[6]",
             "pin": "U2",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "leds"
           },
           {
             "name": "LEDR[7]",
             "pin": "U1",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "leds"
           },
           {
             "name": "LEDR[8]",
             "pin": "L2",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "leds"
           },
           {
             "name": "LEDR[9]",
             "pin": "L1",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "leds"
           },
           {
             "name": "SW[0]",
             "pin": "U13",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "switches"
           },
           {
             "name": "SW[1]",
             "pin": "V13",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "switches"
           },
           {
             "name": "SW[2]",
             "pin": "T13",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "switches"
           },
           {
             "name": "SW[3]",
             "pin": "T12",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "switches"
           },
           {
             "name": "SW[4]",
             "pin": "AA15",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "switches"
           },
           {
             "name": "SW[5]",
             "pin": "AB15",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "switches"
           },
           {
             "name": "SW[6]",
             "pin": "AA14",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "switches"
           },
           {
             "name": "SW[7]",
             "pin": "AA13",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "switches"
           },
           {
             "name": "SW[8]",
             "pin": "AB13",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "switches"
           },
           {
             "name": "SW[9]",
             "pin": "AB12",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "switches"
           },
           {
             "name": "VGA_B[0]",
             "pin": "B6",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_B[1]",
             "pin": "B7",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_B[2]",
             "pin": "A8",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_B[3]",
             "pin": "A7",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_G[0]",
             "pin": "L7",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_G[1]",
             "pin": "K7",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_G[2]",
             "pin": "J7",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_G[3]",
             "pin": "J8",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_R[0]",
             "pin": "A9",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_R[1]",
             "pin": "B10",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_R[2]",
             "pin": "C9",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_R[3]",
             "pin": "A5",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_HS",
             "pin": "H8",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "VGA_VS",
             "pin": "G8",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "video"
           },
           {
             "name": "SPI_FLASH_CS",
             "pin": "M16",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "repo",
-            "conflict": true
+            "conflict": true,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": null
           },
           {
             "name": "SPI_FLASH_SCK",
             "pin": "C16",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "repo",
-            "conflict": true
+            "conflict": true,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": null
           },
           {
             "name": "SPI_FLASH_MOSI",
             "pin": "D17",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "repo",
-            "conflict": true
+            "conflict": true,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": null
           },
           {
             "name": "SPI_FLASH_MISO",
             "pin": "K21",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "repo",
-            "conflict": true
+            "conflict": true,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": null
           },
           {
             "name": "DRAM_ADDR[0]",
             "pin": "W8",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[1]",
             "pin": "T8",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[2]",
             "pin": "U11",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[3]",
             "pin": "Y10",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[4]",
             "pin": "N6",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[5]",
             "pin": "AB10",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[6]",
             "pin": "P12",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[7]",
             "pin": "P7",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[8]",
             "pin": "P8",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[9]",
             "pin": "R5",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[10]",
             "pin": "U8",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[11]",
             "pin": "P6",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_ADDR[12]",
             "pin": "R7",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[0]",
             "pin": "Y9",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[1]",
             "pin": "T10",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[2]",
             "pin": "R9",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[3]",
             "pin": "Y11",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[4]",
             "pin": "R10",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[5]",
             "pin": "R11",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[6]",
             "pin": "R12",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[7]",
             "pin": "AA12",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[8]",
             "pin": "AA9",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[9]",
             "pin": "AB8",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[10]",
             "pin": "AA8",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[11]",
             "pin": "AA7",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[12]",
             "pin": "V10",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[13]",
             "pin": "V9",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[14]",
             "pin": "U10",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_DQ[15]",
             "pin": "T9",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_BA[0]",
             "pin": "T7",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_BA[1]",
             "pin": "AB7",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_LDQM",
             "pin": "U12",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_UDQM",
             "pin": "N8",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_RAS_N",
             "pin": "AB6",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_CAS_N",
             "pin": "V6",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_CKE",
             "pin": "R6",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_CLK",
             "pin": "AB11",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_WE_N",
             "pin": "AB5",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "DRAM_CS_N",
             "pin": "U6",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sdram"
           },
           {
             "name": "CLOCK2_50",
             "pin": "H13",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "clock_extra"
           },
           {
             "name": "CLOCK3_50",
             "pin": "E10",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "clock_extra"
           },
           {
             "name": "CLOCK4_50",
             "pin": "V15",
             "direction": "in",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "clock_extra"
           },
           {
             "name": "PS2_CLK",
             "pin": "D3",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "ps2"
           },
           {
             "name": "PS2_DAT",
             "pin": "G2",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "ps2"
           },
           {
             "name": "PS2_CLK2",
             "pin": "E2",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "ps2"
           },
           {
             "name": "PS2_DAT2",
             "pin": "G1",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "ps2"
           },
           {
             "name": "SD_CLK",
             "pin": "H11",
             "direction": "out",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sd"
           },
           {
             "name": "SD_CMD",
             "pin": "B11",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sd"
           },
           {
             "name": "SD_DATA[0]",
             "pin": "K9",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sd"
           },
           {
             "name": "SD_DATA[1]",
             "pin": "D12",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sd"
           },
           {
             "name": "SD_DATA[2]",
             "pin": "E12",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sd"
           },
           {
             "name": "SD_DATA[3]",
             "pin": "C11",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": false,
+            "header": null,
+            "header_index": null,
+            "component": "sd"
           },
           {
             "name": "GPIO_0[0]",
             "pin": "N16",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 0,
+            "component": null
           },
           {
             "name": "GPIO_0[1]",
             "pin": "B16",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 1,
+            "component": null
           },
           {
             "name": "GPIO_0[2]",
             "pin": "M16",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": true
+            "conflict": true,
+            "free": true,
+            "header": "gpio",
+            "header_index": 2,
+            "component": null
           },
           {
             "name": "GPIO_0[3]",
             "pin": "C16",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": true
+            "conflict": true,
+            "free": true,
+            "header": "gpio",
+            "header_index": 3,
+            "component": null
           },
           {
             "name": "GPIO_0[4]",
             "pin": "D17",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": true
+            "conflict": true,
+            "free": true,
+            "header": "gpio",
+            "header_index": 4,
+            "component": null
           },
           {
             "name": "GPIO_0[5]",
             "pin": "K20",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 5,
+            "component": null
           },
           {
             "name": "GPIO_0[6]",
             "pin": "K21",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": true
+            "conflict": true,
+            "free": true,
+            "header": "gpio",
+            "header_index": 6,
+            "component": null
           },
           {
             "name": "GPIO_0[7]",
             "pin": "K22",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 7,
+            "component": null
           },
           {
             "name": "GPIO_0[8]",
             "pin": "M20",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 8,
+            "component": null
           },
           {
             "name": "GPIO_0[9]",
             "pin": "M21",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 9,
+            "component": null
           },
           {
             "name": "GPIO_0[10]",
             "pin": "N21",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 10,
+            "component": null
           },
           {
             "name": "GPIO_0[11]",
             "pin": "R22",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 11,
+            "component": null
           },
           {
             "name": "GPIO_0[12]",
             "pin": "R21",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 12,
+            "component": null
           },
           {
             "name": "GPIO_0[13]",
             "pin": "T22",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 13,
+            "component": null
           },
           {
             "name": "GPIO_0[14]",
             "pin": "N20",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 14,
+            "component": null
           },
           {
             "name": "GPIO_0[15]",
             "pin": "N19",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 15,
+            "component": null
           },
           {
             "name": "GPIO_0[16]",
             "pin": "M22",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 16,
+            "component": null
           },
           {
             "name": "GPIO_0[17]",
             "pin": "P19",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 17,
+            "component": null
           },
           {
             "name": "GPIO_0[18]",
             "pin": "L22",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 18,
+            "component": null
           },
           {
             "name": "GPIO_0[19]",
             "pin": "P17",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 19,
+            "component": null
           },
           {
             "name": "GPIO_0[20]",
             "pin": "P16",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 20,
+            "component": null
           },
           {
             "name": "GPIO_0[21]",
             "pin": "M18",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 21,
+            "component": null
           },
           {
             "name": "GPIO_0[22]",
             "pin": "L18",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 22,
+            "component": null
           },
           {
             "name": "GPIO_0[23]",
             "pin": "L17",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 23,
+            "component": null
           },
           {
             "name": "GPIO_0[24]",
             "pin": "L19",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 24,
+            "component": null
           },
           {
             "name": "GPIO_0[25]",
             "pin": "K17",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 25,
+            "component": null
           },
           {
             "name": "GPIO_0[26]",
             "pin": "K19",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 26,
+            "component": null
           },
           {
             "name": "GPIO_0[27]",
             "pin": "P18",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 27,
+            "component": null
           },
           {
             "name": "GPIO_0[28]",
             "pin": "R15",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 28,
+            "component": null
           },
           {
             "name": "GPIO_0[29]",
             "pin": "R17",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 29,
+            "component": null
           },
           {
             "name": "GPIO_0[30]",
             "pin": "R16",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 30,
+            "component": null
           },
           {
             "name": "GPIO_0[31]",
             "pin": "T20",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 31,
+            "component": null
           },
           {
             "name": "GPIO_0[32]",
             "pin": "T19",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 32,
+            "component": null
           },
           {
             "name": "GPIO_0[33]",
             "pin": "T18",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 33,
+            "component": null
           },
           {
             "name": "GPIO_0[34]",
             "pin": "T17",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 34,
+            "component": null
           },
           {
             "name": "GPIO_0[35]",
             "pin": "T15",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 35,
+            "component": null
           },
           {
             "name": "GPIO_1[0]",
             "pin": "H16",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 36,
+            "component": null
           },
           {
             "name": "GPIO_1[1]",
             "pin": "A12",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 37,
+            "component": null
           },
           {
             "name": "GPIO_1[2]",
             "pin": "H15",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 38,
+            "component": null
           },
           {
             "name": "GPIO_1[3]",
             "pin": "B12",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 39,
+            "component": null
           },
           {
             "name": "GPIO_1[4]",
             "pin": "A13",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 40,
+            "component": null
           },
           {
             "name": "GPIO_1[5]",
             "pin": "B13",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 41,
+            "component": null
           },
           {
             "name": "GPIO_1[6]",
             "pin": "C13",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 42,
+            "component": null
           },
           {
             "name": "GPIO_1[7]",
             "pin": "D13",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 43,
+            "component": null
           },
           {
             "name": "GPIO_1[8]",
             "pin": "G18",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 44,
+            "component": null
           },
           {
             "name": "GPIO_1[9]",
             "pin": "G17",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 45,
+            "component": null
           },
           {
             "name": "GPIO_1[10]",
             "pin": "H18",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 46,
+            "component": null
           },
           {
             "name": "GPIO_1[11]",
             "pin": "J18",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 47,
+            "component": null
           },
           {
             "name": "GPIO_1[12]",
             "pin": "J19",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 48,
+            "component": null
           },
           {
             "name": "GPIO_1[13]",
             "pin": "G11",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 49,
+            "component": null
           },
           {
             "name": "GPIO_1[14]",
             "pin": "H10",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 50,
+            "component": null
           },
           {
             "name": "GPIO_1[15]",
             "pin": "J11",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 51,
+            "component": null
           },
           {
             "name": "GPIO_1[16]",
             "pin": "H14",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 52,
+            "component": null
           },
           {
             "name": "GPIO_1[17]",
             "pin": "A15",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 53,
+            "component": null
           },
           {
             "name": "GPIO_1[18]",
             "pin": "J13",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 54,
+            "component": null
           },
           {
             "name": "GPIO_1[19]",
             "pin": "L8",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 55,
+            "component": null
           },
           {
             "name": "GPIO_1[20]",
             "pin": "A14",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 56,
+            "component": null
           },
           {
             "name": "GPIO_1[21]",
             "pin": "B15",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 57,
+            "component": null
           },
           {
             "name": "GPIO_1[22]",
             "pin": "C15",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 58,
+            "component": null
           },
           {
             "name": "GPIO_1[23]",
             "pin": "E14",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 59,
+            "component": null
           },
           {
             "name": "GPIO_1[24]",
             "pin": "E15",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 60,
+            "component": null
           },
           {
             "name": "GPIO_1[25]",
             "pin": "E16",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 61,
+            "component": null
           },
           {
             "name": "GPIO_1[26]",
             "pin": "F14",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 62,
+            "component": null
           },
           {
             "name": "GPIO_1[27]",
             "pin": "F15",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 63,
+            "component": null
           },
           {
             "name": "GPIO_1[28]",
             "pin": "F13",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 64,
+            "component": null
           },
           {
             "name": "GPIO_1[29]",
             "pin": "F12",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 65,
+            "component": null
           },
           {
             "name": "GPIO_1[30]",
             "pin": "G16",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 66,
+            "component": null
           },
           {
             "name": "GPIO_1[31]",
             "pin": "G15",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 67,
+            "component": null
           },
           {
             "name": "GPIO_1[32]",
             "pin": "G13",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 68,
+            "component": null
           },
           {
             "name": "GPIO_1[33]",
             "pin": "G12",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 69,
+            "component": null
           },
           {
             "name": "GPIO_1[34]",
             "pin": "J17",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 70,
+            "component": null
           },
           {
             "name": "GPIO_1[35]",
             "pin": "K16",
             "direction": "inout",
+            "io_standard": "3.3-V LVTTL",
             "confirmed": "manual",
-            "conflict": false
+            "conflict": false,
+            "free": true,
+            "header": "gpio",
+            "header_index": 71,
+            "component": null
           }
         ],
         "notes": [
@@ -1874,10 +3201,125 @@
             "bytes": 8388608
           }
         },
+        "memory_support": {
+          "instructions": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "onchip",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": "first",
+                "cache": false,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "any",
+                "host_access": null
+              }
+            ]
+          },
+          "data": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "onchip",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": false,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              }
+            ]
+          },
+          "shared_chips": [
+            "sdram"
+          ]
+        },
         "video": null,
         "console": {
           "default": "jtag",
-          "uart_pins": false
+          "uart_pins": false,
+          "uart": []
+        },
+        "buses": {
+          "adc": [
+            {
+              "chip": "adc128s022",
+              "pins": {
+                "cs_n": "ADC_CS_N",
+                "sclk": "ADC_SCLK",
+                "saddr": "ADC_SADDR",
+                "sdat": "ADC_SDAT"
+              }
+            }
+          ],
+          "adxl345": [
+            {
+              "chip": "",
+              "pins": {
+                "cs_n": "G_SENSOR_CS_N",
+                "sclk": "I2C_SCLK",
+                "mosi": "I2C_SDAT",
+                "int1": "G_SENSOR_INT"
+              }
+            }
+          ],
+          "i2c": [
+            {
+              "chip": "",
+              "pins": {
+                "scl": "I2C_SCLK",
+                "sda": "I2C_SDAT"
+              }
+            }
+          ]
         },
         "peripherals": [
           {
@@ -2130,10 +3572,81 @@
           }
         },
         "memories": {},
+        "memory_support": {
+          "instructions": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "onchip",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": "first",
+                "cache": false,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              }
+            ]
+          },
+          "data": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "onchip",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": false,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              }
+            ]
+          },
+          "shared_chips": []
+        },
         "video": null,
         "console": {
           "default": "jtag",
-          "uart_pins": false
+          "uart_pins": false,
+          "uart": []
+        },
+        "buses": {
+          "adc": [
+            {
+              "chip": "ltc2308",
+              "pins": {
+                "convst": "ADC_CONVST",
+                "sck": "ADC_SCK",
+                "sdi": "ADC_SDI",
+                "sdo": "ADC_SDO"
+              }
+            }
+          ]
         },
         "peripherals": [
           {
@@ -2371,6 +3884,87 @@
             "bytes": 753664
           }
         },
+        "memory_support": {
+          "instructions": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "onchip",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": "first",
+                "cache": false,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "any",
+                "host_access": null
+              }
+            ]
+          },
+          "data": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "onchip",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": false,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              }
+            ]
+          },
+          "shared_chips": [
+            "sdram"
+          ]
+        },
         "video": {
           "kind": "vga",
           "default_mode": "640x480@60",
@@ -2380,7 +3974,30 @@
         },
         "console": {
           "default": "jtag",
-          "uart_pins": false
+          "uart_pins": false,
+          "uart": []
+        },
+        "buses": {
+          "adxl345": [
+            {
+              "chip": "",
+              "pins": {
+                "cs_n": "GSENSOR_CS_n",
+                "sclk": "GSENSOR_SCLK",
+                "mosi": "GSENSOR_SDI",
+                "miso": "GSENSOR_SDO",
+                "int1": "GSENSOR_INT1"
+              }
+            }
+          ],
+          "adc": [
+            {
+              "chip": "max10",
+              "pins": {
+                "clk10": "ADC_CLK_10"
+              }
+            }
+          ]
         },
         "peripherals": [
           {
@@ -2642,6 +4259,63 @@
           }
         },
         "memories": {},
+        "memory_support": {
+          "instructions": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "onchip",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": "first",
+                "cache": false,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              }
+            ]
+          },
+          "data": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "onchip",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": false,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              }
+            ]
+          },
+          "shared_chips": []
+        },
         "video": {
           "kind": "hdmi",
           "default_mode": "640x480@60",
@@ -2654,7 +4328,47 @@
         },
         "console": {
           "default": "jtag",
-          "uart_pins": false
+          "uart_pins": false,
+          "uart": []
+        },
+        "buses": {
+          "hdmi": [
+            {
+              "chip": "",
+              "pins": {
+                "d": "HDMI_TX_D[23:0]",
+                "clk": "HDMI_TX_CLK",
+                "de": "HDMI_TX_DE",
+                "hs": "HDMI_TX_HS",
+                "vs": "HDMI_TX_VS",
+                "int": "HDMI_TX_INT",
+                "scl": "I2C_SCL",
+                "sda": "I2C_SDA"
+              }
+            }
+          ],
+          "hdmi_audio": [
+            {
+              "chip": "",
+              "pins": {
+                "mclk": "HDMI_MCLK",
+                "sclk": "HDMI_SCLK",
+                "lrclk": "HDMI_LRCLK",
+                "i2s0": "HDMI_I2S0"
+              }
+            }
+          ],
+          "adc": [
+            {
+              "chip": "ltc2308",
+              "pins": {
+                "convst": "ADC_CONVST",
+                "sck": "ADC_SCK",
+                "sdi": "ADC_SDI",
+                "sdo": "ADC_SDO"
+              }
+            }
+          ]
         },
         "peripherals": [
           {
@@ -2965,6 +4679,121 @@
             "bytes": null
           }
         },
+        "memory_support": {
+          "instructions": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "onchip",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": "first",
+                "cache": false,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "flash",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "any",
+                "host_access": null
+              },
+              {
+                "type": "sram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "any",
+                "host_access": null
+              }
+            ]
+          },
+          "data": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "onchip",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": false,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "sram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              }
+            ]
+          },
+          "shared_chips": [
+            "sdram",
+            "sram"
+          ]
+        },
         "video": {
           "kind": "vga",
           "default_mode": "640x480@60",
@@ -2978,7 +4807,160 @@
         },
         "console": {
           "default": "jtag",
-          "uart_pins": true
+          "uart_pins": true,
+          "uart": [
+            "UART_RXD",
+            "UART_TXD"
+          ]
+        },
+        "buses": {
+          "ps2": [
+            {
+              "chip": "",
+              "pins": {
+                "clk": "PS2_CLK",
+                "dat": "PS2_DAT"
+              }
+            },
+            {
+              "chip": "",
+              "pins": {
+                "clk": "PS2_CLK2",
+                "dat": "PS2_DAT2"
+              }
+            }
+          ],
+          "sd": [
+            {
+              "chip": "",
+              "pins": {
+                "clk": "SD_CLK",
+                "cmd": "SD_CMD",
+                "dat": "SD_DAT[3:0]"
+              }
+            }
+          ],
+          "lcd": [
+            {
+              "chip": "",
+              "pins": {
+                "data": "LCD_DATA[7:0]",
+                "rs": "LCD_RS",
+                "rw": "LCD_RW",
+                "en": "LCD_EN",
+                "power": "LCD_ON",
+                "blon": "LCD_BLON"
+              }
+            }
+          ],
+          "i2c": [
+            {
+              "chip": "",
+              "pins": {
+                "scl": "EEP_I2C_SCLK",
+                "sda": "EEP_I2C_SDAT"
+              }
+            },
+            {
+              "chip": "",
+              "pins": {
+                "scl": "I2C_SCLK",
+                "sda": "I2C_SDAT"
+              }
+            }
+          ],
+          "audio": [
+            {
+              "chip": "",
+              "pins": {
+                "xck": "AUD_XCK",
+                "bclk": "AUD_BCLK",
+                "adclrck": "AUD_ADCLRCK",
+                "adcdat": "AUD_ADCDAT",
+                "daclrck": "AUD_DACLRCK",
+                "dacdat": "AUD_DACDAT"
+              }
+            }
+          ],
+          "eth": [
+            {
+              "chip": "",
+              "pins": {
+                "rx_clk": "ENET0_RX_CLK",
+                "rxd": "ENET0_RX_DATA[3:0]",
+                "rx_dv": "ENET0_RX_DV",
+                "rx_er": "ENET0_RX_ER",
+                "tx_clk": "ENET0_TX_CLK",
+                "txd": "ENET0_TX_DATA[3:0]",
+                "tx_en": "ENET0_TX_EN",
+                "tx_er": "ENET0_TX_ER",
+                "mdc": "ENET0_MDC",
+                "mdio": "ENET0_MDIO",
+                "int_n": "ENET0_INT_N",
+                "rst_n": "ENET0_RST_N"
+              }
+            },
+            {
+              "chip": "",
+              "pins": {
+                "rx_clk": "ENET1_RX_CLK",
+                "rxd": "ENET1_RX_DATA[3:0]",
+                "rx_dv": "ENET1_RX_DV",
+                "rx_er": "ENET1_RX_ER",
+                "tx_clk": "ENET1_TX_CLK",
+                "txd": "ENET1_TX_DATA[3:0]",
+                "tx_en": "ENET1_TX_EN",
+                "tx_er": "ENET1_TX_ER",
+                "mdc": "ENET1_MDC",
+                "mdio": "ENET1_MDIO",
+                "int_n": "ENET1_INT_N",
+                "rst_n": "ENET1_RST_N"
+              }
+            }
+          ],
+          "tv": [
+            {
+              "chip": "",
+              "pins": {
+                "data": "TD_DATA[7:0]",
+                "clk27": "TD_CLK27",
+                "reset_n": "TD_RESET_N"
+              }
+            }
+          ],
+          "usb": [
+            {
+              "chip": "",
+              "pins": {
+                "addr": "OTG_ADDR[1:0]",
+                "data": "OTG_DATA[15:0]",
+                "cs_n": "OTG_CS_N",
+                "rd_n": "OTG_RD_N",
+                "wr_n": "OTG_WR_N",
+                "rst_n": "OTG_RST_N",
+                "int": "OTG_INT"
+              }
+            }
+          ],
+          "ir": [
+            {
+              "chip": "",
+              "pins": {
+                "rxd": "IRDA_RXD"
+              }
+            }
+          ],
+          "serial": [
+            {
+              "chip": "",
+              "pins": {
+                "rx": "UART_RXD",
+                "tx": "UART_TXD",
+                "cts": "UART_CTS",
+                "rts": "UART_RTS"
+              }
+            }
+          ]
         },
         "peripherals": [
           {
@@ -3994,14 +5976,57 @@
               "mouse"
             ]
           }
-        ]
+        ],
+        "pins": {
+          "keyboard": [
+            {
+              "name": "clk",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "mouse": [
+            {
+              "name": "clk",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "video",
         "roles": [
           "video"
         ],
-        "fields": []
+        "fields": [],
+        "pins": {}
       },
       {
         "kind": "sd_spi",
@@ -4027,7 +6052,39 @@
             "minimum": 1,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cmd",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            }
+          ]
+        }
       },
       {
         "kind": "sd_native",
@@ -4053,7 +6110,39 @@
             "minimum": 1,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cmd",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            }
+          ]
+        }
       },
       {
         "kind": "ir",
@@ -4093,7 +6182,21 @@
             "name": "active_low",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "rxd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "lcd",
@@ -4157,7 +6260,70 @@
             "minimum": 0,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "data",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 8
+            },
+            {
+              "name": "rs",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rw",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "en",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "power",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "blon",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "usb",
@@ -4187,7 +6353,100 @@
             "name": "int_active_high",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "addr",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 2
+            },
+            {
+              "name": "data",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 16
+            },
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rd_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "wr_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rst_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dreq",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "dack",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "i2c",
@@ -4201,7 +6460,29 @@
             "minimum": 1,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "scl",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sda",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "audio",
@@ -4265,7 +6546,71 @@
             "name": "autostart",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "xck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "bclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "adclrck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "adcdat",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "daclrck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dacdat",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "eth",
@@ -4337,7 +6682,231 @@
             "minimum": 0,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "mii": [
+            {
+              "name": "rx_clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rxd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "rx_dv",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rx_er",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "tx_clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "txd",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "tx_en",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "tx_er",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdc",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdio",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int_n",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rst_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "rgmii": [
+            {
+              "name": "gtx_clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rx_clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rxd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "rx_dv",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "txd",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "tx_en",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdc",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdio",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int_n",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rst_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "hdmi",
@@ -4469,7 +7038,89 @@
             "name": "int_active_low",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "d",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 24
+            },
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "de",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "hs",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "vs",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "scl",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sda",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "hdmi_audio",
@@ -4521,7 +7172,51 @@
             "name": "autostart",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "mclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "lrclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "i2s0",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "uart",
@@ -4557,7 +7252,53 @@
             "minimum": 0,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "rx",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "tx",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cts",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            },
+            {
+              "name": "rts",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            }
+          ]
+        }
       },
       {
         "kind": "tv",
@@ -4599,7 +7340,41 @@
             "name": "check_protection",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "data",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 8
+            },
+            {
+              "name": "clk27",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "reset_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "adc",
@@ -4673,7 +7448,105 @@
               "max10"
             ]
           }
-        ]
+        ],
+        "pins": {
+          "adc128s022": [
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "saddr",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sdat",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "ltc2308": [
+            {
+              "name": "convst",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sdi",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sdo",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "max10": [
+            {
+              "name": "clk10",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "spi",
@@ -4711,7 +7584,51 @@
             "minimum": 1,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mosi",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "miso",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 0
+            }
+          ]
+        }
       },
       {
         "kind": "hdmi_tmds",
@@ -4813,7 +7730,41 @@
             "minimum": 0,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "tmds",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 3
+            },
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "hpd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "adxl345",
@@ -4843,7 +7794,60 @@
             "name": "three_wire",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mosi",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "miso",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "int1",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "wifi",
@@ -4907,7 +7911,122 @@
             "name": "has_flow_control",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "reset_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "gpio0",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "ack",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "copi",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "cipo",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "tx",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rx",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rts",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            },
+            {
+              "name": "cts",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            }
+          ]
+        }
       },
       {
         "kind": "mipi",
@@ -4939,7 +8058,31 @@
             "minimum": 0,
             "maximum": 63
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "d",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 0
+            }
+          ]
+        }
       }
     ]
   },

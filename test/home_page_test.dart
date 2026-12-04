@@ -50,6 +50,11 @@ void main() {
       tester.widget<ChoiceChip>(find.byKey(ValueKey('target-$target')));
 
   testWidgets('os alvos ficam como o describe informa', (tester) async {
+    final json = fixtureData('describe');
+    for (final target in json['targets'] as List) {
+      if ((target as Map)['name'] != 'fpga') target['available'] = false;
+    }
+    state.description = BaseDescription(json);
     await open(tester);
     expect(chip(tester, 'fpga').onSelected, isNotNull);
     expect(chip(tester, 'simulation').onSelected, isNull);

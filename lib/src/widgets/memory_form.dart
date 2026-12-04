@@ -1,7 +1,7 @@
 /// A página de memória: o barramento de endereços, a memória de
 /// inicialização e as memórias de instruções e de dados, com o tipo de cada
-/// uma e as caches. Os valores vêm do `platform.yaml` e quem confere é o
-/// Tools.
+/// uma e as caches. Os tipos vêm do `memory_support` do `describe`, os valores
+/// do `platform.yaml` e quem confere é o Tools.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import '../memory_types.dart';
 import '../tools/changes.dart';
 import '../tools/models.dart';
+import 'chip_split_card.dart';
 import 'columns.dart';
-import 'sdram_split.dart';
 
 /// As potências de dois de 512 B a 128 MB.
 final _bootSizes = [
@@ -22,16 +22,13 @@ final _bootSizes = [
         : '$bytes',
 ];
 
-String _address(int value) =>
-    '0x${value.toRadixString(16).toUpperCase().padLeft(8, '0')}';
-
 /// Uma opção do seletor: o `type` do `platform.yaml` e, na memória simulada,
 /// o `storage`. A chave é o `type`, ou `lut` para a simulada em LUTs.
 const _choices = {
   'onchip': (
     type: 'onchip',
     label: 'Blocos da FPGA, dentro do Core',
-    text: 'O núcleo lê os blocos de RAM da FPGA pela própria porta, sem cache.',
+    text: 'Blocos de RAM da FPGA, sem atraso e sem cache própria.',
   ),
   'emulated': (
     type: 'emulated',
@@ -45,7 +42,7 @@ const _choices = {
     label: 'Em LUTs',
     text:
         'Usa as LUTs da FPGA em vez dos blocos de RAM, no barramento, e imita o '
-        'atraso de um chip.',
+        'atraso de um chip. Cabem poucos KB: o Tools recusa o que não couber.',
   ),
   'flash': (
     type: 'flash',
@@ -63,20 +60,22 @@ const _groups = {
   'Chips da placa': ['flash', 'sdram', 'sram'],
 };
 
-/// O que vale quando há mais de uma memória de instruções.
-const _severalLimits =
-    'As memórias de instruções ficam em seguida no mesmo mapa; os dados '
-    'continuam numa memória só.\n'
+const _severalInstructions =
     '• A primeira vem colada na BOOT. As seguintes começam onde a anterior '
     'termina, ou no endereço escrito.\n'
-    '• O boot, os bancos A/B e a cache ficam na primeira.\n'
-    '• Carregar um programa na placa já gravada só escreve a primeira: um '
-    'programa que passa dela é recusado.\n'
-    '• Uma simulada depois da primeira só muda recompilando a FPGA, e a FLASH '
-    'NOR depois da primeira não é gravada por nenhuma ferramenta.\n'
-    '• Com uma na SDRAM, a cache de instruções é obrigatória.\n'
-    '• O SDK da aba Software (C, C++ e Rust) ainda exige uma só memória de '
-    'instruções.';
+    '• O boot e os bancos A/B ficam na primeira; a cache, na primeira que está '
+    'no barramento.\n'
+    '• Todas ficam antes dos dados no mapa: se preciso, a RAM é empurrada.\n'
+    '• Carregar um programa na placa já gravada pode ser recusado quando ele '
+    'passa do que se grava em execução.';
+
+const _severalData =
+    '• Os dados ficam em endereços seguidos, na ordem da lista.\n'
+    '• A cache é uma só, na primeira que não é de dentro do Core.\n'
+    '• A última guarda stdout, tohost, fromhost e a pilha.';
+
+/// O nome de um tipo nas frases.
+String _label(String type) => _choices[type]?.label ?? type;
 
 class MemoryForm extends StatelessWidget {
   const MemoryForm({
@@ -86,15 +85,20 @@ class MemoryForm extends StatelessWidget {
     required this.hasBoard,
     this.board,
     this.revision = 0,
-    this.several = SeveralMemories.oldTools,
+    this.hasDecoder = true,
     this.lutStorage = false,
+    this.onchipWithBus = false,
   });
 
   /// Se o `describe` diz que o Tools monta a memória simulada em LUTs.
   final bool lutStorage;
 
-  /// Se o Tools e a base do projeto aceitam várias memórias de instrução.
-  final SeveralMemories several;
+  /// Se o Tools aceita a primeira memória dentro do Core com outras no
+  /// barramento (`limits.onchip_first_with_bus`).
+  final bool onchipWithBus;
+
+  /// Se a base do projeto tem o decodificador que várias memórias pedem.
+  final bool hasDecoder;
 
   final PendingDocument pending;
   final VoidCallback onChanged;
@@ -109,8 +113,16 @@ class MemoryForm extends StatelessWidget {
   /// nascerem de novo.
   final int revision;
 
+  MemorySupport? get _support => board?.memorySupport;
+
   void _set(List<Object> path, Object? value) {
     pending.set(path, value);
+    onChanged();
+  }
+
+  /// Um campo que muda o lugar ou o tamanho de uma memória.
+  void _arranged() {
+    if (board != null) arrange(pending, board!);
     onChanged();
   }
 
@@ -123,7 +135,11 @@ class MemoryForm extends StatelessWidget {
   }) => TextFormField(
     key: ValueKey(key),
     initialValue: '${valueAt(pending.current, path) ?? ''}',
-    decoration: InputDecoration(labelText: label, helperText: helper),
+    decoration: InputDecoration(
+      labelText: label,
+      helperText: helper,
+      helperMaxLines: 3,
+    ),
     onChanged: (text) {
       final value = text.trim();
       if (value.isEmpty) return;
@@ -145,9 +161,7 @@ class MemoryForm extends StatelessWidget {
         labelText: 'Tamanho (ex.: 64K)',
         helperText: capacity == null
             ? null
-            : 'O chip desta placa tem $capacity.'
-                  // A janela do roteador, que o Tools confere.
-                  '${type == 'flash' && instructionMemories(pending.current).length == 1 ? ' Com uma só memória de instruções, o Tools aceita até 1 MB nela.' : ''}',
+            : 'O chip desta placa tem $capacity.',
         helperMaxLines: 3,
       ),
       autovalidateMode: AutovalidateMode.always,
@@ -160,7 +174,8 @@ class MemoryForm extends StatelessWidget {
       onChanged: (text) {
         final value = text.trim();
         if (value.isEmpty) return;
-        _set(['memory', side, index, 'size'], value);
+        pending.set(['memory', side, index, 'size'], value);
+        _arranged();
       },
     );
   }
@@ -169,28 +184,24 @@ class MemoryForm extends StatelessWidget {
   List<String> _offered(String side, int index) {
     final board = this.board;
     if (board == null) return const [];
-    final count = instructionMemories(pending.current).length;
-    if (side == 'data') {
-      if (index > 0) return const [];
-      // Com várias de instruções, os dois lados ficam no barramento.
-      return [
-        for (final type in memoryTypes(board, side))
-          if (count < 2 || type != 'onchip') type,
-      ];
+    // Sem o decodificador só dá para remover as memórias que sobram.
+    if (memoriesOf(pending.current, side).length > 1 && !hasDecoder) {
+      return const [];
     }
-    if (count < 2) return memoryTypes(board, side);
-    // Um Tools antigo não confere várias: só dá para remover as de depois.
-    if (index > 0 && several != SeveralMemories.supported) return const [];
-    return instructionTypes(board, pending.current, index);
+    return offeredTypes(
+      board,
+      pending.current,
+      side,
+      index,
+      onchipWithBus: onchipWithBus,
+    );
   }
 
   void _choose(String side, int index, String choice) {
     final type = _choices[choice]?.type ?? choice;
-    index == 0
-        ? setMemoryType(pending, board!, side, type)
-        : setInstructionType(pending, board!, index, type);
+    setMemoryType(pending, board!, side, type, index: index);
     if (type == 'emulated') {
-      setStorage(pending, side, index, choice == 'lut' ? 'lut' : null);
+      setStorage(pending, board!, side, index, choice == 'lut' ? 'lut' : null);
     }
     onChanged();
   }
@@ -215,7 +226,7 @@ class MemoryForm extends StatelessWidget {
         index == 0 ? 'type-$side-$name' : 'type-$side-$index-$name',
       ),
       avatar: const Icon(Icons.sd_storage_outlined, size: 18),
-      label: Text(_choices[name]?.label ?? name),
+      label: Text(_label(name)),
       // A marca cobriria o ícone.
       showCheckmark: false,
       selected: name == selected,
@@ -258,7 +269,51 @@ class MemoryForm extends StatelessWidget {
     );
   }
 
-  Widget _cache(String side, int index, String name) {
+  /// O que a pessoa precisa saber sobre a memória [index] no lugar dela.
+  List<String> _warnings(String side, int index) {
+    final memories = memoriesOf(pending.current, side);
+    final memory = memories[index];
+    final type = memory['type'];
+    final lut = memory['storage'] == 'lut';
+    final support = _support?.side(side).type(type);
+    final instructions = side == 'instructions';
+    final gap = instructions ? instructionGap(pending.current, index) : 0;
+    return [
+      if (instructions && index == 0 && memories.length > 1 && type == 'onchip')
+        'O núcleo busca direto nela. As seguintes começam no fim da janela '
+            'de potência de dois que cobre a BOOT e esta memória.',
+      if (instructions && index > 0 && support?.loader == 'first')
+        'Não é gravada com a placa já ligada: este tipo só é gravado na '
+            'primeira memória.'
+            '${type == 'flash' ? '' : ' O conteúdo vai no bitstream: para mudar, recompile a FPGA.'}',
+      if (gap > 0)
+        'Há um intervalo de ${sizeText(gap)} sem memória antes desta: ele lê '
+            'zero, e o programa é ligado só no trecho sem intervalos a partir '
+            'da primeira.',
+      if (!instructions && type == 'onchip')
+        memories.length > 1
+            ? 'Entre várias ela é um bloco sem espera atrás do decodificador, e '
+                  'não a porta direta do núcleo.'
+            : 'Sozinha, o núcleo a lê direto pela própria porta.',
+      if (instructions && type == 'onchip' && memories.length == 1)
+        'O núcleo busca direto nela.',
+      if (lut && !instructions)
+        'A JTAG não alcança memória em LUTs: testes na placa e carregar, ler '
+            'ou zerar a RAM pedem blocos de RAM.',
+      if (!instructions && memories.length > 1 && index == memories.length - 1)
+        'Última de dados: guarda stdout, tohost, fromhost e a pilha.',
+    ];
+  }
+
+  /// A cache do lado: fica na primeira memória que a aceita.
+  Widget? _cache(String side, String name) {
+    if (!hasBoard) return null;
+    final memories = memoriesOf(pending.current, side);
+    final support = _support?.side(side);
+    final index = memories.indexWhere(
+      (m) => support?.type(m['type'])?.cache ?? m['type'] != 'onchip',
+    );
+    if (index < 0) return null;
     final path = <Object>['memory', side, index, 'cache'];
     final cache = valueAt(pending.current, path);
     final on = cache is Map;
@@ -269,6 +324,9 @@ class MemoryForm extends StatelessWidget {
           key: ValueKey('cache-$side-$index'),
           contentPadding: EdgeInsets.zero,
           title: Text('Cache de $name'),
+          subtitle: index == 0
+              ? null
+              : Text('Fica na memória ${index + 1}, a primeira no barramento.'),
           value: on,
           onChanged: (enabled) {
             if (enabled) {
@@ -336,9 +394,9 @@ class MemoryForm extends StatelessWidget {
     if (parseBytes(valueAt(pending.current, _romBase)) == null) return;
     pending.revert(_romBase);
     if (parseBytes(pending.savedAt(_romBase)) != address) {
-      pending.set(_romBase, _address(address));
+      pending.set(_romBase, addressText(address));
     }
-    if (board != null) settleSdram(pending, board!);
+    board != null ? arrange(pending, board!) : pushData(pending);
   }
 
   /// O endereço da primeira memória, que segue o tamanho da BOOT.
@@ -348,7 +406,7 @@ class MemoryForm extends StatelessWidget {
     final base = parseBytes(memory['base']);
     return TextFormField(
       key: const ValueKey('base-instructions-0'),
-      initialValue: '${memory['base'] ?? _address(glued)}',
+      initialValue: '${memory['base'] ?? addressText(glued)}',
       readOnly: true,
       decoration: InputDecoration(
         labelText: 'Endereço inicial',
@@ -365,8 +423,8 @@ class MemoryForm extends StatelessWidget {
     );
   }
 
-  /// O endereço de uma memória depois da primeira: vazio a deixa colada na
-  /// anterior. Quem diz se um intervalo vale é o Tools.
+  /// O endereço de uma memória de instruções depois da primeira: vazio a deixa
+  /// colada na anterior. Quem diz se o endereço vale é o Tools.
   Widget _freeBase(int index, int? at, Map<dynamic, dynamic> memory) {
     final path = <Object>['memory', 'instructions', index, 'base'];
     return TextFormField(
@@ -375,52 +433,29 @@ class MemoryForm extends StatelessWidget {
       decoration: InputDecoration(
         labelText: 'Endereço inicial (vazio: logo depois da anterior)',
         helperText: memory['base'] == null && at != null
-            ? 'Começa em ${_address(at)}.'
-            : 'O Tools recusa em Conferir o que não aceitar.',
+            ? 'Começa em ${addressText(at)}.'
+            : 'Múltiplo de 1K, acima da primeira. O Tools confere.',
+        helperMaxLines: 2,
       ),
       onChanged: (text) {
         final value = text.trim();
         pending.revert(path);
         value.isEmpty ? pending.delete(path) : pending.set(path, value);
-        if (board != null) settleSdram(pending, board!);
-        onChanged();
+        _arranged();
       },
     );
   }
 
   /// Muda o tamanho da BOOT. Ela começa em zero e a primeira memória de
-  /// instruções vem colada nela; a RAM que ficaria por baixo vai para depois
-  /// das instruções.
+  /// instruções vem colada nela.
   void _bootSize(String? size) {
     final bytes = parseBytes(size);
     if (bytes == null) return;
     const boot = <Object>['memory', 'boot', 'size'];
-    const ram = <Object>['memory', 'data', 0, 'base'];
     pending.revert(boot);
     pending.set(boot, size);
     if (parseBytes(valueAt(pending.current, _romBase)) != null) {
-      final next = _glued(bytes);
-      _moveFirst(next);
-      // Com várias memórias, a RAM tem de ficar depois de todas.
-      int? romSize = 0;
-      for (final memory in instructionMemories(pending.current)) {
-        final size = parseBytes(memory['size']);
-        romSize = romSize == null || size == null ? null : romSize + size;
-      }
-      final ramBase = parseBytes(valueAt(pending.current, ram));
-      final ramSize = parseBytes(
-        valueAt(pending.current, ['memory', 'data', 0, 'size']),
-      );
-      if (romSize != null &&
-          ramBase != null &&
-          ramSize != null &&
-          next + romSize > ramBase) {
-        var step = 4096;
-        while (step < ramSize) {
-          step <<= 1;
-        }
-        pending.set(ram, _address((next + romSize + step - 1) ~/ step * step));
-      }
+      _moveFirst(_glued(bytes));
     }
     onChanged();
   }
@@ -430,37 +465,34 @@ class MemoryForm extends StatelessWidget {
     String side,
     String title,
     String name,
-    SdramSplit? split, {
+    List<ChipSplit> splits, {
     Widget? banks,
   }) {
     final list = valueAt(pending.current, ['memory', side]);
     if (list is! List) return const [];
-    final first = list.firstOrNull;
     final instructions = side == 'instructions';
-    final bases = instructions
-        ? instructionBases(pending.current)
-        : const <int?>[];
+    final bases = memoryBases(pending.current, side);
+    final small = Theme.of(context).textTheme.bodySmall;
+    final one = instructions ? 'instruction' : 'data';
     return [
       _title(context, title),
-      // O que vale para o lado inteiro vem antes das memórias. A cache é a da
-      // primeira, e só existe para uma memória no barramento.
+      // O que vale para o lado inteiro vem antes das memórias.
       ?banks,
-      if (hasBoard && first is Map && first['type'] != 'onchip')
-        _cache(side, 0, name),
+      ?_cache(side, name),
       for (var i = 0; i < list.length; i++)
         if (list[i] case final Map<dynamic, dynamic> memory) ...[
           if (list.length > 1)
             Row(
               children: [
                 Expanded(child: _title(context, 'Memória ${i + 1}')),
-                // A primeira nunca sai: o boot, os bancos e a cache são dela.
-                if (instructions && i > 0 && board != null)
+                // A primeira nunca sai: o boot e a cache partem dela.
+                if (i > 0 && board != null)
                   IconButton(
-                    key: ValueKey('remove-instruction-$i'),
+                    key: ValueKey('remove-$one-$i'),
                     tooltip: 'Remover a memória ${i + 1}',
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () {
-                      removeInstructionMemory(pending, board!, i);
+                      removeMemory(pending, board!, side, i);
                       onChanged();
                     },
                   ),
@@ -468,75 +500,126 @@ class MemoryForm extends StatelessWidget {
             ),
           if (memory['type'] != null)
             _type(context, side, i, '${memory['type']}'),
+          for (final warning in _warnings(side, i))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline, size: 16),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(warning, style: small)),
+                ],
+              ),
+            ),
           if (instructions && i == 0 && _bootEnd != null) ...[
             _gluedBase(memory),
             const SizedBox(height: 12),
           ] else if (instructions && i > 0) ...[
             _freeBase(i, i < bases.length ? bases[i] : null, memory),
             const SizedBox(height: 12),
-          ] else if (memory['base'] != null) ...[
-            _field(
-              'base-$side-$i',
-              'Endereço inicial (ex.: 0x40000000)',
-              ['memory', side, i, 'base'],
-              helper:
-                  'O Tools reajusta o que depende dele e recusa sobreposição.',
+          ] else if (i == 0 && memory['base'] != null) ...[
+            // Empurrada pelas instruções, a base nasce de novo no campo.
+            KeyedSubtree(
+              key: ValueKey('pushed-${pushedBase(pending)}'),
+              child: _field(
+                'base-$side-$i',
+                'Endereço inicial (ex.: 0x40000000)',
+                ['memory', side, i, 'base'],
+                helper:
+                    'O Tools reajusta o que depende dele e recusa '
+                    'sobreposição.',
+              ),
             ),
             const SizedBox(height: 12),
-          ],
-          // Os dois lados da SDRAM dividida se escrevem num lugar só.
-          if (split != null && (instructions ? i == split.index : i == 0))
+          ] else if (i < bases.length && bases[i] != null) ...[
             Text(
-              'Tamanho: ${memory['size']}. Mude em Divisão da SDRAM, abaixo.',
-              key: ValueKey('split-note-$side'),
+              'Começa em ${addressText(bases[i]!)}, logo depois da anterior.',
+              style: small,
+            ),
+            const SizedBox(height: 8),
+          ],
+          // Os dois lados de um chip dividido se escrevem num lugar só.
+          if (splits
+                  .where((s) => (instructions ? s.index : s.dataIndex) == i)
+                  .firstOrNull
+              case final split?)
+            Text(
+              'Tamanho: ${memory['size']}. Mude em Divisão da '
+              '${split.type.toUpperCase()}, abaixo.',
+              key: ValueKey('split-note-$side${i == 0 ? '' : '-$i'}'),
             )
           else
             _size(side, i, '${memory['type']}'),
         ],
-      if (instructions) ..._more(context, list.length),
+      ..._more(context, side, list.length),
     ];
   }
 
-  /// O botão de mais uma memória de instruções e os limites de ter várias. Só
-  /// em projeto de placa, e com um Tools que as aceite.
-  List<Widget> _more(BuildContext context, int count) {
+  /// O botão de mais uma memória e os limites de ter várias. Só em projeto de
+  /// placa.
+  List<Widget> _more(BuildContext context, String side, int count) {
+    final board = this.board;
     if (!hasBoard || board == null) return const [];
+    final instructions = side == 'instructions';
     final small = Theme.of(context).textTheme.bodySmall;
-    final supported = several == SeveralMemories.supported;
-    final possible = canAddInstructionMemory(pending.current);
     Widget note(String text) => Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Text(text, style: small),
     );
+    final support = _support?.side(side);
+    if (support == null) {
+      return [
+        if (instructions)
+          note(
+            'Esta versão do Tools não informa que memórias a placa aceita: o '
+            'tipo não pode ser trocado aqui. Atualize a imagem dev_tools.',
+          ),
+      ];
+    }
+    final possible =
+        hasDecoder &&
+        canAddMemory(
+          board,
+          pending.current,
+          side,
+          onchipWithBus: onchipWithBus,
+        );
+    final combined = [
+      for (final type in support.types)
+        if (type.combined) _label(type.type),
+    ];
     return [
-      if (supported) ...[
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            key: const ValueKey('add-instruction-memory'),
-            onPressed: possible
-                ? () {
-                    addInstructionMemory(pending, board!);
-                    onChanged();
-                  }
-                : null,
-            icon: const Icon(Icons.add),
-            label: const Text('memória de instruções'),
+      const SizedBox(height: 12),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: ValueKey(
+            instructions ? 'add-instruction-memory' : 'add-data-memory',
+          ),
+          onPressed: possible
+              ? () {
+                  addMemory(pending, board, side, onchipWithBus: onchipWithBus);
+                  onChanged();
+                }
+              : null,
+          icon: const Icon(Icons.add),
+          label: Text(
+            instructions ? 'memória de instruções' : 'memória de dados',
           ),
         ),
-        if (!possible)
-          note(
-            'Para ter mais de uma, a primeira precisa ser simulada, FLASH NOR '
-            'ou SDRAM, e os dados não podem estar dentro do Core.',
-          ),
-      ],
-      if (several == SeveralMemories.oldBase)
+      ),
+      if (!hasDecoder)
         note(
           'A cópia da Platform deste projeto ainda não tem o decodificador '
-          'que várias memórias de instruções pedem.',
+          'que várias memórias pedem.',
+        )
+      else if (!possible)
+        note(
+          'Para ter mais de uma, a primeira precisa combinar com outras: '
+          '${combined.join(', ')}.',
         ),
-      if (count > 1) note(_severalLimits),
+      if (count > 1) note(instructions ? _severalInstructions : _severalData),
     ];
   }
 
@@ -553,10 +636,15 @@ class MemoryForm extends StatelessWidget {
     final xlen = valueAt(pending.current, ['core', 'type']) == 64 ? 64 : 32;
     // Uma troca de tipo muda outros campos, que precisam nascer de novo.
     final types = [
-      for (final memory in instructionMemories(pending.current)) memory['type'],
-      valueAt(pending.current, ['memory', 'data', 0, 'type']),
-    ].join(',');
-    final split = board == null ? null : sdramSplit(pending.current, board!);
+      for (final side in memorySides)
+        [
+          for (final m in memoriesOf(pending.current, side))
+            '${m['type']}${m['storage'] ?? ''}',
+        ].join(','),
+    ].join(';');
+    final splits = board == null
+        ? const <ChipSplit>[]
+        : chipSplits(pending.current, board!);
     // Numa janela larga, instruções à esquerda e dados à direita.
     final left = <Widget>[
       _title(context, 'Barramento de endereços (addr_t)'),
@@ -613,7 +701,7 @@ class MemoryForm extends StatelessWidget {
         'instructions',
         'Memória de instruções (ROM)',
         'instruções',
-        split,
+        splits,
         banks: hasBoard ? _banks() : null,
       ),
     ];
@@ -631,11 +719,16 @@ class MemoryForm extends StatelessWidget {
             'data',
             'Memória de dados (RAM)',
             'dados',
-            split,
+            splits,
           ),
         ),
-        if (split != null)
-          SdramSplitCard(pending: pending, board: board!, onChanged: onChanged),
+        for (final split in splits)
+          ChipSplitCard(
+            type: split.type,
+            pending: pending,
+            board: board!,
+            onChanged: onChanged,
+          ),
       ],
     );
   }

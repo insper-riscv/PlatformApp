@@ -91,6 +91,65 @@ class PinInfo {
   int? get headerIndex => json['header_index'] as int?;
 }
 
+/// Como um tipo de memória pode ser usado num lado da placa.
+class MemoryTypeSupport {
+  MemoryTypeSupport(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get type => '${json['type']}';
+
+  /// Quantas memórias do tipo o lado aceita; null sem limite.
+  int? get max => json['max'] as int?;
+
+  /// Vale como a única memória do lado.
+  bool get alone => json['alone'] == true;
+
+  /// Vale entre várias memórias do lado.
+  bool get combined => json['combined'] == true;
+
+  /// Entre várias, só vale como a primeira.
+  bool get firstOnly => json['position'] == 'first';
+
+  /// O segmento aceita a cache do lado.
+  bool get cache => json['cache'] == true;
+
+  /// Nas instruções: `any`, ou `first` quando o programa só é gravado em
+  /// execução na primeira memória.
+  String? get loader => _text(json['loader']);
+
+  String? get hostAccess => _text(json['host_access']);
+}
+
+class SideSupport {
+  SideSupport(this.json);
+
+  final Map<String, dynamic> json;
+
+  int? get maxMemories => json['max_memories'] as int?;
+  late final List<MemoryTypeSupport> types = [
+    for (final t in _maps(json['types'])) MemoryTypeSupport(t),
+  ];
+
+  MemoryTypeSupport? type(Object? name) =>
+      types.where((t) => t.type == name).firstOrNull;
+}
+
+/// O `memory_support` de uma placa: o que cada lado aceita.
+class MemorySupport {
+  MemorySupport(this.json);
+
+  final Map<String, dynamic> json;
+
+  late final SideSupport instructions = SideSupport(_map(json['instructions']));
+  late final SideSupport data = SideSupport(_map(json['data']));
+
+  /// Os chips que os dois lados podem dividir, cada um com o seu `offset`.
+  List<String> get sharedChips => _strings(json['shared_chips']);
+
+  SideSupport side(String name) => name == 'data' ? data : instructions;
+}
+
 class BoardInfo {
   BoardInfo(this.json);
 
@@ -102,6 +161,11 @@ class BoardInfo {
   String get device => '${json['device'] ?? ''}';
   Map<String, dynamic> get io => _map(json['io']);
   Map<String, dynamic> get memories => _map(json['memories']);
+
+  /// Null num Tools que não diz que memórias a placa aceita.
+  late final MemorySupport? memorySupport = json['memory_support'] is Map
+      ? MemorySupport(_map(json['memory_support']))
+      : null;
 
   /// Os sinais que a placa dá a cada papel de periférico, um por cópia.
   Map<String, dynamic> get buses => _map(json['buses']);
@@ -249,6 +313,11 @@ class BaseDescription {
   /// `describe` lista em `limits.emulated_storage` onde ela pode ficar.
   bool get lutStorage =>
       _strings(_map(json['limits'])['emulated_storage']).contains('lut');
+
+  /// Se a primeira memória de instruções pode ficar dentro do Core com as
+  /// seguintes no barramento.
+  bool get onchipFirstWithBus =>
+      _map(json['limits'])['onchip_first_with_bus'] == true;
 
   /// Se o Tools leva um projeto para outra placa (`project migrate`).
   bool get canMigrate => _strings(json['features']).contains('project.migrate');

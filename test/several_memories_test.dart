@@ -27,9 +27,10 @@ List<Object?> _types(PendingDocument pending) => [
 
 Future<void> _show(
   WidgetTester tester,
-  PendingDocument pending,
-  SeveralMemories several, {
+  PendingDocument pending, {
+  bool hasDecoder = true,
   bool hasBoard = true,
+  BoardInfo? board,
 }) => tester.pumpWidget(
   MaterialApp(
     home: Scaffold(
@@ -39,8 +40,9 @@ Future<void> _show(
             pending: pending,
             onChanged: () => setState(() {}),
             hasBoard: hasBoard,
-            board: hasBoard ? _board() : null,
-            several: several,
+            board: hasBoard ? board ?? _board() : null,
+            hasDecoder: hasDecoder,
+            onchipWithBus: true,
           ),
         ),
       ),
@@ -55,27 +57,9 @@ Future<void> _tap(WidgetTester tester, Key key) async {
 }
 
 void main() {
-  test('a versão do Tools e o decodificador decidem o suporte', () {
-    for (final version in ['', '1.49.0', '1.56.9', 'dev']) {
-      expect(
-        severalMemories(version, decoder: true),
-        SeveralMemories.oldTools,
-        reason: version,
-      );
-    }
-    for (final version in ['1.57.0', '1.57.1', '1.100.0', '2.0.0']) {
-      expect(
-        severalMemories(version, decoder: true),
-        SeveralMemories.supported,
-        reason: version,
-      );
-    }
-    expect(severalMemories('1.57.0', decoder: false), SeveralMemories.oldBase);
-  });
-
   test('a memória nova vai sem base e tirá-la não deixa alteração', () {
     final pending = _document();
-    addInstructionMemory(pending, _board());
+    addMemory(pending, _board(), 'instructions');
     expect(_at(pending, 'instructions', 1), {
       'type': 'emulated',
       'size': '16K',
@@ -90,16 +74,16 @@ void main() {
         'value': _at(pending, 'instructions', 1),
       },
     ]);
-    removeInstructionMemory(pending, _board(), 1);
+    removeMemory(pending, _board(), 'instructions', 1);
     expect(_types(pending), ['emulated']);
     expect(pending.dirty, isFalse);
   });
 
   test('SDRAM com instruções e dados divide o chip, e volta ao tirar', () {
     final pending = _document();
-    addInstructionMemory(pending, _board());
-    addInstructionMemory(pending, _board());
-    setInstructionType(pending, _board(), 2, 'sdram');
+    addMemory(pending, _board(), 'instructions');
+    addMemory(pending, _board(), 'instructions');
+    setMemoryType(pending, _board(), 'instructions', 'sdram', index: 2);
     expect(_types(pending), ['emulated', 'emulated', 'sdram']);
     // 4M do topo do chip para as instruções, menos o que vem antes no mapa.
     expect(_at(pending, 'instructions', 2)['offset'], '0x03C24000');
@@ -110,19 +94,19 @@ void main() {
     expect(valueAt(pending.current, ['clocks', 'mem']), isNotNull);
 
     // Tirar a do meio sobe a da SDRAM, e o começo dela no chip acompanha.
-    removeInstructionMemory(pending, _board(), 1);
+    removeMemory(pending, _board(), 'instructions', 1);
     expect(_at(pending, 'instructions', 1)['offset'], '0x03C20000');
     expect(_at(pending, 'instructions', 1)['size'], '3968K');
 
-    removeInstructionMemory(pending, _board(), 1);
+    removeMemory(pending, _board(), 'instructions', 1);
     expect(_at(pending, 'data')['size'], '64M');
     expect(pending.dirty, isFalse);
   });
 
   test('trocar o tipo dos dados refaz a divisão da SDRAM', () {
     final pending = _document();
-    addInstructionMemory(pending, _board());
-    setInstructionType(pending, _board(), 1, 'sdram');
+    addMemory(pending, _board(), 'instructions');
+    setMemoryType(pending, _board(), 'instructions', 'sdram', index: 1);
     setMemoryType(pending, _board(), 'data', 'emulated');
     expect(_at(pending, 'instructions', 1).containsKey('offset'), isFalse);
     expect(_at(pending, 'data').containsKey('offset'), isFalse);
@@ -143,17 +127,17 @@ void main() {
     expect(_at(pending, 'data')['size'], '60M');
     expect(_at(pending, 'instructions')['size'], '4092K');
     expect(_at(pending, 'instructions')['offset'], '0x03C01000');
-    expect(sdramSplit(pending.current, board)!.share, 4 << 20);
+    expect(chipSplits(pending.current, board).single.share, 4 << 20);
 
-    setSdramShare(pending, board, 16 << 20);
+    setChipShare(pending, board, 'sdram', 16 << 20);
     expect(_at(pending, 'data')['size'], '48M');
     expect(_at(pending, 'instructions')['size'], '16380K');
     expect(_at(pending, 'instructions')['offset'], '0x03001000');
 
     // O que não vale não muda nada.
     for (final bad in [0, -4096, 64 << 20, 128 << 20, 5000]) {
-      setSdramShare(pending, board, bad);
-      expect(sdramSplit(pending.current, board)!.share, 16 << 20);
+      setChipShare(pending, board, 'sdram', bad);
+      expect(chipSplits(pending.current, board).single.share, 16 << 20);
     }
     setMemoryType(pending, board, 'instructions', 'emulated');
     expect(pending.dirty, isFalse);
@@ -177,7 +161,7 @@ void main() {
   ) async {
     final pending = _document();
     setMemoryType(pending, _board(), 'instructions', 'sdram');
-    await _show(tester, pending, SeveralMemories.oldTools);
+    await _show(tester, pending);
     expect(find.text('Divisão da SDRAM (chip de 64 MB)'), findsOneWidget);
     const data = ValueKey('split-data');
     const instructions = ValueKey('split-instructions');
@@ -203,7 +187,7 @@ void main() {
     tester,
   ) async {
     final pending = _document();
-    await _show(tester, pending, SeveralMemories.oldTools);
+    await _show(tester, pending);
     expect(find.text('O chip desta placa tem 64 MB.'), findsOneWidget);
     const size = ValueKey('size-data-0');
     await tester.ensureVisible(find.byKey(size));
@@ -213,68 +197,11 @@ void main() {
     expect(_at(pending, 'data')['size'], '128M');
   });
 
-  test('SDRAM entre várias liga a cache de instruções', () {
-    final pending = _document();
-    pending.delete(['memory', 'instructions', 0, 'cache']);
-    addInstructionMemory(pending, _board());
-    setInstructionType(pending, _board(), 1, 'sdram');
-    expect(_at(pending, 'instructions')['cache'], isNotNull);
-  });
-
-  test('cada chip numa memória só, e nenhuma dentro do Core', () {
-    final pending = _document();
-    final board = _board('de2-115');
-    addInstructionMemory(pending, board);
-    expect(instructionTypes(board, pending.current, 1), [
-      'emulated',
-      'flash',
-      'sdram',
-    ]);
-    setInstructionType(pending, board, 1, 'flash');
-    expect(instructionTypes(board, pending.current, 0), ['emulated', 'sdram']);
-    expect(instructionTypes(board, pending.current, 1), [
-      'emulated',
-      'flash',
-      'sdram',
-    ]);
-  });
-
-  test('com a primeira ou os dados dentro do Core não há outra', () {
-    for (final side in memorySides) {
-      final pending = _document();
-      setMemoryType(pending, _board(), side, 'onchip');
-      expect(canAddInstructionMemory(pending.current), isFalse, reason: side);
-    }
-    expect(canAddInstructionMemory(_document().current), isTrue);
-  });
-
-  testWidgets('o botão só aparece com o Tools e a base que aceitam', (
-    tester,
-  ) async {
-    for (final several in [SeveralMemories.oldTools, SeveralMemories.oldBase]) {
-      await _show(tester, _document(), several);
-      expect(find.byKey(_add), findsNothing, reason: '$several');
-    }
-    expect(find.textContaining('decodificador'), findsOneWidget);
-    await _show(
-      tester,
-      _document(),
-      SeveralMemories.supported,
-      hasBoard: false,
-    );
-    expect(find.byKey(_add), findsNothing);
-  });
-
   test('o describe diz se há memória simulada em LUTs', () {
-    expect(BaseDescription(fixtureData('describe')).lutStorage, isFalse);
-    expect(
-      BaseDescription({
-        'limits': {
-          'emulated_storage': ['bram', 'lut'],
-        },
-      }).lutStorage,
-      isTrue,
-    );
+    final description = BaseDescription(fixtureData('describe'));
+    expect(description.lutStorage, isTrue);
+    expect(description.onchipFirstWithBus, isTrue);
+    expect(BaseDescription(const {}).lutStorage, isFalse);
   });
 
   testWidgets('o seletor tem três grupos, e LUTs só com o Tools que as faz', (
@@ -326,34 +253,180 @@ void main() {
     tester,
   ) async {
     final pending = _document();
-    await _show(tester, pending, SeveralMemories.supported);
-    expect(find.textContaining('só escreve a primeira'), findsNothing);
+    await _show(tester, pending);
+    expect(find.textContaining('Todas ficam antes dos dados'), findsNothing);
     await _tap(tester, _add);
-    expect(find.textContaining('só escreve a primeira'), findsOneWidget);
+    expect(find.textContaining('Todas ficam antes dos dados'), findsOneWidget);
     expect(find.textContaining('Começa em 0x00020000'), findsOneWidget);
+    // A emulada depois da primeira só muda recompilando.
+    expect(find.textContaining('Não é gravada com a placa'), findsOneWidget);
     // As seguintes têm endereço livre; vazio, colada na anterior.
     const base = ValueKey('base-instructions-1');
     await tester.ensureVisible(find.byKey(base));
     await tester.enterText(find.byKey(base), '0x00100000');
     await tester.pump();
     expect(_at(pending, 'instructions', 1)['base'], '0x00100000');
+    expect(find.textContaining('intervalo de 896K'), findsOneWidget);
     await tester.enterText(find.byKey(base), '');
     await tester.pump();
     expect(_at(pending, 'instructions', 1).containsKey('base'), isFalse);
     expect(find.byKey(const ValueKey('remove-instruction-0')), findsNothing);
-    // A primeira e os dados deixam de oferecer o acesso direto do Core.
-    expect(
-      find.byKey(const ValueKey('type-instructions-onchip')),
-      findsNothing,
-    );
-    expect(find.byKey(const ValueKey('type-data-onchip')), findsNothing);
-    await _tap(tester, const ValueKey('type-instructions-1-sdram'));
-    expect(_types(pending), ['emulated', 'sdram']);
-    await _tap(tester, const ValueKey('remove-instruction-1'));
-    expect(pending.dirty, isFalse);
+    // Dentro do Core só a primeira.
     expect(
       find.byKey(const ValueKey('type-instructions-onchip')),
       findsOneWidget,
     );
+    expect(
+      find.byKey(const ValueKey('type-instructions-1-onchip')),
+      findsNothing,
+    );
+    await _tap(tester, const ValueKey('type-instructions-1-sdram'));
+    expect(_types(pending), ['emulated', 'sdram']);
+    // A SDRAM sem a que grava em execução não ganha o aviso.
+    expect(find.textContaining('Não é gravada com a placa'), findsNothing);
+    await _tap(tester, const ValueKey('remove-instruction-1'));
+    expect(pending.dirty, isFalse);
+  });
+
+  // O caso do DOOM com o menu no Core: BOOT, menu nos blocos, o motor na SDRAM
+  // e os dados na mesma SDRAM.
+  test('menu no Core, motor na SDRAM e a divisão com os dados', () {
+    final pending = _document();
+    final board = _board();
+    setMemoryType(pending, board, 'instructions', 'onchip');
+    pending.set(['memory', 'instructions', 0, 'size'], '60K');
+    expect(_at(pending, 'instructions').containsKey('cache'), isFalse);
+    addMemory(pending, board, 'instructions');
+    setMemoryType(pending, board, 'instructions', 'sdram', index: 1);
+    expect(_types(pending), ['onchip', 'sdram']);
+    expect(_at(pending, 'instructions')['on_bus'], isFalse);
+    // A cache nunca vai na que está dentro do Core.
+    expect(_at(pending, 'instructions').containsKey('cache'), isFalse);
+    final engine = _at(pending, 'instructions', 1);
+    expect(engine['on_bus'], isTrue);
+    expect(engine['cache'], {'size_bits': 32768});
+    // A janela direta cobre 4K de BOOT mais 60K.
+    expect(instructionBases(pending.current), [0x1000, 0x10000]);
+    expect(engine['offset'], '0x03C10000');
+    expect(engine['size'], '4032K');
+    expect(_at(pending, 'data')['size'], '60M');
+    expect(_at(pending, 'data')['offset'], 0);
+
+    removeMemory(pending, board, 'instructions', 1);
+    expect(_at(pending, 'data')['size'], '64M');
+    expect(_at(pending, 'instructions').containsKey('cache'), isFalse);
+    setMemoryType(pending, board, 'instructions', 'emulated');
+    expect(pending.dirty, isFalse);
+  });
+
+  test('o Core com outras no barramento precisa do Tools que o faz', () {
+    final pending = _document();
+    final board = _board();
+    setMemoryType(pending, board, 'instructions', 'onchip');
+    expect(
+      canAddMemory(
+        board,
+        pending.current,
+        'instructions',
+        onchipWithBus: false,
+      ),
+      isFalse,
+    );
+    expect(
+      canAddMemory(board, pending.current, 'instructions', onchipWithBus: true),
+      isTrue,
+    );
+  });
+
+  test('várias de dados, também com blocos de dentro do Core', () {
+    final pending = _document();
+    final board = _board('de2-115');
+    addMemory(pending, board, 'data');
+    expect(_at(pending, 'data', 1), {
+      'type': 'emulated',
+      'size': '16K',
+      'on_bus': true,
+    });
+    expect(
+      offeredTypes(board, pending.current, 'data', 0, onchipWithBus: true),
+      ['emulated', 'onchip', 'sdram', 'sram'],
+    );
+    setMemoryType(pending, board, 'data', 'sram', index: 1);
+    addMemory(pending, board, 'data');
+    // Um chip de cada por lado.
+    expect(
+      offeredTypes(board, pending.current, 'data', 2, onchipWithBus: true),
+      ['emulated', 'onchip'],
+    );
+    expect(memoryBases(pending.current, 'data').first, 0x40000000);
+    removeMemory(pending, board, 'data', 2);
+    removeMemory(pending, board, 'data', 1);
+    expect(pending.dirty, isFalse);
+
+    // Dentro do Core na frente: fora do barramento, sem cache nela, e o
+    // `fetch` continua no primeiro segmento.
+    pending.set(['memory', 'data', 0, 'fetch'], true);
+    setMemoryType(pending, board, 'data', 'onchip');
+    expect(_at(pending, 'data').containsKey('fetch'), isFalse);
+    addMemory(pending, board, 'data');
+    pending.set(['memory', 'data', 0, 'fetch'], true);
+    setMemoryType(pending, board, 'data', 'sdram', index: 1);
+    expect(_at(pending, 'data')['on_bus'], isFalse);
+    expect(_at(pending, 'data')['fetch'], isTrue);
+    expect(_at(pending, 'data').containsKey('cache'), isFalse);
+    expect(_at(pending, 'data', 1)['cache'], isNotNull);
+    expect(_at(pending, 'data', 1)['on_bus'], isTrue);
+  });
+
+  test('SRAM nos dois lados é dividida como a SDRAM', () {
+    final chips = tempDir(addTearDown);
+    File('${chips.path}/IS61WV102416BLL-10.yaml')
+        .writeAsStringSync('organization: {words: 1048576, width: 16}\n');
+    final board = boardWithChipSizes(_board('de2-115'), chips.path);
+    final pending = _document();
+    setMemoryType(pending, board, 'instructions', 'sram');
+    setMemoryType(pending, board, 'data', 'sram');
+    final split = chipSplits(pending.current, board).single;
+    expect(split.type, 'sram');
+    expect(_at(pending, 'data')['offset'], 0);
+    expect(
+      parseBytes(_at(pending, 'data')['size'])! +
+          parseBytes(_at(pending, 'instructions')['size'])!,
+      (2 << 20) - 0x1000,
+    );
+  });
+
+  test('as instruções que crescem empurram a RAM, e ela volta', () {
+    final pending = _document();
+    final board = _board();
+    pending.set(['memory', 'data', 0, 'base'], '0x00400000');
+    arrange(pending, board);
+    expect(
+      valueAt(pending.current, ['memory', 'data', 0, 'base']),
+      '0x00400000',
+    );
+    pending.set(['memory', 'instructions', 0, 'size'], '8M');
+    arrange(pending, board);
+    expect(
+      parseBytes(valueAt(pending.current, ['memory', 'data', 0, 'base'])),
+      greaterThanOrEqualTo((8 << 20) + 0x1000),
+    );
+  });
+
+  testWidgets('sem a base com o decodificador não há outra', (tester) async {
+    await _show(tester, _document(), hasDecoder: false);
+    expect(tester.widget<OutlinedButton>(find.byKey(_add)).onPressed, isNull);
+    expect(find.textContaining('decodificador'), findsWidgets);
+    await _show(tester, _document(), hasBoard: false);
+    expect(find.byKey(_add), findsNothing);
+  });
+
+  testWidgets('sem o memory_support o tipo só é mostrado', (tester) async {
+    final json = deepCopy(_board().json) as Map<String, dynamic>;
+    json.remove('memory_support');
+    await _show(tester, _document(), board: BoardInfo(json));
+    expect(find.byKey(_add), findsNothing);
+    expect(find.textContaining('não informa que memórias'), findsOneWidget);
+    expect(find.byKey(const ValueKey('type-data-emulated')), findsNothing);
   });
 }

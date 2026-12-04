@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "command": "platform.check",
-  "tools_version": "1.49.0",
+  "tools_version": "1.62.0",
   "ok": true,
   "data": {
     "revision": "sha256:330239d59bf723e112726052f1f10d7f5f271fe2ddfa62f8532cef5c7d592dc0",

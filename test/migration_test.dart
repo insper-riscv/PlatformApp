@@ -8,6 +8,7 @@ import 'package:platform_app/src/pages/editor_page.dart';
 import 'package:platform_app/src/pages/migrate_page.dart';
 import 'package:platform_app/src/project.dart';
 import 'package:platform_app/src/tools/models.dart';
+import 'package:platform_app/src/tools/runner.dart';
 import 'package:platform_app/src/widgets/migration.dart';
 
 import 'support.dart';
@@ -37,7 +38,12 @@ void main() {
         show = 'show_migration';
         return fixtureResult('migrate');
       }
-      if (command.contains('describe')) return fixtureResult(describe);
+      if (command.contains('describe')) {
+        if (describe != 'without_migrate') return fixtureResult(describe);
+        final json = fixtureJson('describe');
+        (json['data'] as Map).remove('features');
+        return RunResult(0, jsonEncode(json), '');
+      }
       if (command.contains('show')) return fixtureResult(show);
       return fixtureResult(fixtureFor(command));
     });
@@ -75,7 +81,7 @@ void main() {
   }
 
   testWidgets('um Tools sem o migrador não mostra a ação', (tester) async {
-    describe = 'describe';
+    describe = 'without_migrate';
     await open(tester);
     expect(find.byKey(migrate), findsNothing);
   });
@@ -147,6 +153,7 @@ void main() {
     await press(tester, const ValueKey('dismiss-notes'));
     expect(calls('apply').single.json['resolve'], [
       'peripheral_width:peripherals.LEDR.width',
+      'workspace_files',
     ]);
     await press(
       tester,
@@ -171,10 +178,11 @@ void main() {
     final result = MigrationResult(fixtureData('migrate'));
     expect(result.board, 'de0-nano');
     expect(result.generated, isFalse);
+    expect(result.pending, hasLength(6));
     expect(result.pending.where((i) => i.blocking), hasLength(4));
     final view = PlatformView(fixtureData('show_migration'));
     expect(view.migratedFrom, 'de0-cv');
-    expect(view.pending, hasLength(5));
+    expect(view.pending, hasLength(6));
     expect(jsonEncode(view.pending.first.options.first.value), '{}');
   });
 }

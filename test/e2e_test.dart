@@ -1,7 +1,5 @@
 /// Cria, confere e edita um projeto com o Docker e o Tools de verdade. Fica
-/// pulado sem `PAPP_E2E=1`. Com `PAPP_E2E_VENV`, usa o Tools desse ambiente
-/// (montado no contêiner, com o código em `PAPP_E2E_TOOLS`) em vez do que a
-/// imagem traz.
+/// pulado sem `PAPP_E2E=1`.
 library;
 
 import 'dart:io';
@@ -17,51 +15,17 @@ import 'package:platform_app/src/tools/changes.dart';
 import 'package:platform_app/src/tools/envelope.dart';
 import 'package:platform_app/src/tools/runner.dart';
 
-/// Só um contêiner pesado por vez nesta máquina: o `run` espera os outros.
-Future<Process> _oneAtATime(String executable, List<String> args) async {
-  while (args.first == 'run') {
-    final busy = await Process.run('docker', [
-      'ps',
-      '-q',
-      '--filter',
-      'name=papp',
-    ]);
-    final tools = await Process.run('docker', [
-      'ps',
-      '-q',
-      '--filter',
-      'ancestor=$toolsImage',
-    ]);
-    if ('${busy.stdout}${tools.stdout}'.trim().isEmpty) break;
-    await Future<void>.delayed(const Duration(seconds: 5));
-  }
-  return Process.start(executable, args);
-}
+import 'e2e_support.dart';
 
 void main() {
   final env = Platform.environment;
-  final venv = env['PAPP_E2E_VENV'];
 
   test(
     'base, describe, new-project, show, check, apply e cancelamento',
     () async {
       final root = Directory.systemTemp.createTempSync('platformapp-e2e-');
       addTearDown(() => root.deleteSync(recursive: true));
-      final api = ToolsApi(
-        ToolsRunner(
-          start: _oneAtATime,
-          memory: '4g',
-          environment: {
-            if (venv != null)
-              'PATH':
-                  '$venv/bin:${env['PAPP_E2E_PATH'] ?? '/usr/local/bin:/usr/bin:/bin'}',
-          },
-          mounts: [?venv, ?env['PAPP_E2E_TOOLS'], ?env['PAPP_E2E_PYTHON']],
-        ),
-        baseFolder: p.join(root.path, 'cache', 'base'),
-        // Uma base que ainda não foi publicada, numa pasta ou noutro remoto.
-        source: env['PAPP_E2E_BASE'] ?? '',
-      );
+      final api = e2eApi(root);
       final log = <String>[];
       final operation = Operation(onLog: log.add);
 
@@ -172,33 +136,29 @@ void main() {
         expect((await api.check(project)).value, isTrue);
       }
 
-      // Várias memórias de instrução, só com o Tools e a base que as aceitam
-      // (Tools 1.57.0 e a Platform com o mem_range_decoder).
-      final support = severalMemories(
-        (await api.show(project)).value.toolsVersion,
-        decoder: project.hasRangeDecoder,
-      );
-      // Uma base dada de fora é a que tem o decodificador: ali não se pula.
-      if (env['PAPP_E2E_BASE'] != null) {
-        expect(support, SeveralMemories.supported);
-      }
-      if (support == SeveralMemories.supported) {
+      // Várias memórias de instrução, com o Tools e a base que as aceitam.
+      final described = (await api.describe(
+        project: project,
+        board: 'de0-cv',
+      )).value;
+      final support = described.board('de0-cv')!;
+      if (support.memorySupport != null && project.hasRangeDecoder) {
         for (final (step, edit) in <(String, void Function(PendingDocument))>[
-          ('duas', (d) => addInstructionMemory(d, board)),
+          ('duas', (d) => addMemory(d, support, 'instructions')),
           (
             'três, com a SDRAM',
             (d) {
-              addInstructionMemory(d, board);
-              setInstructionType(d, board, 2, 'sdram');
+              addMemory(d, support, 'instructions');
+              setMemoryType(d, support, 'instructions', 'sdram', index: 2);
             },
           ),
           (
             'dados emulados',
-            (d) => setMemoryType(d, board, 'data', 'emulated'),
+            (d) => setMemoryType(d, support, 'data', 'emulated'),
           ),
-          ('dados na SDRAM', (d) => setMemoryType(d, board, 'data', 'sdram')),
-          ('sem a do meio', (d) => removeInstructionMemory(d, board, 1)),
-          ('uma só', (d) => removeInstructionMemory(d, board, 1)),
+          ('dados na SDRAM', (d) => setMemoryType(d, support, 'data', 'sdram')),
+          ('sem a do meio', (d) => removeMemory(d, support, 'instructions', 1)),
+          ('uma só', (d) => removeMemory(d, support, 'instructions', 1)),
         ]) {
           final shown = (await api.show(project)).value;
           final pending = PendingDocument(shown.document);
@@ -214,7 +174,7 @@ void main() {
           expect((await api.check(project)).value, isTrue, reason: step);
         }
       } else {
-        printOnFailure('Várias memórias de instrução: $support, não testadas.');
+        printOnFailure('Sem várias memórias de instrução: não testadas.');
       }
 
       final cancel = CancelToken();

@@ -22,7 +22,9 @@ tools() {
 }
 
 tools base_status_absent base status --base "${base}"
-tools base_fetch base fetch --base "${base}"
+source=()
+[[ -d /work/Platform ]] && source=(--source /work/Platform)
+tools base_fetch base fetch --base "${base}" "${source[@]}"
 tools base_status base status --base "${base}"
 tools describe describe --base "${base}" --board de0-cv
 # Os dados da MKR Vidor 4000 são GPL-3.0-only e ficam fora do repositório.
@@ -36,8 +38,8 @@ tools new_project new-project --spec - --dir "${projects}" --base "${base}" <<<"
 tools err_exists new-project --spec - --dir "${projects}" --base "${base}" <<<"${spec}"
 tools err_unknown_board new-project --spec - --dir "${projects}" --base "${base}" \
     <<<'{"schema_version":1,"name":"x","target":"fpga","board":"nope"}'
-tools err_unavailable_target new-project --spec - --dir "${projects}" --base "${base}" \
-    <<<'{"schema_version":1,"name":"s","target":"simulation"}'
+# `err_unavailable_target.json` é de um Tools em que o alvo de simulação ainda
+# não existia; os de hoje criam os três.
 tools err_unsupported_schema new-project --spec - --dir "${projects}" --base "${base}" \
     <<<'{"schema_version":2,"name":"s","target":"fpga"}'
 

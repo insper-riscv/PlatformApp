@@ -565,11 +565,9 @@ class _HomePageState extends State<HomePage> {
         board: board == null
             ? null
             : boardWithChipSizes(board, draft.project.chipsFolder),
-        several: severalMemories(
-          draft.view.toolsVersion,
-          decoder: draft.project.hasRangeDecoder,
-        ),
+        hasDecoder: draft.project.hasRangeDecoder,
         lutStorage: d.lutStorage,
+        onchipWithBus: d.onchipFirstWithBus,
       ),
     ];
 

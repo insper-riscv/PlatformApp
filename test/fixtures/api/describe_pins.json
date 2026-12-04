@@ -1,14 +1,17 @@
 {
   "schema_version": 1,
   "command": "describe",
-  "tools_version": "1.56.0",
+  "tools_version": "1.62.0",
   "ok": true,
   "data": {
     "source": {
       "kind": "base",
-      "path": "/work/e2e/base",
-      "platform_commit": "340c0c654a9caeaa8b851da7563d38cd36b3d238"
+      "path": "/work/base",
+      "platform_commit": "5c201e9ccf7dfa226c52170468dc6d8c88aeb3f2"
     },
+    "features": [
+      "project.migrate"
+    ],
     "targets": [
       {
         "name": "fpga",
@@ -185,10 +188,15 @@
       }
     ],
     "limits": {
+      "emulated_storage": [
+        "block",
+        "lut"
+      ],
       "rom_multiple_bytes": 8192,
       "ram_multiple_bytes": 4096,
       "name_pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
-      "peripheral_pins": true
+      "peripheral_pins": true,
+      "onchip_first_with_bus": true
     },
     "boards": [
       {
@@ -262,6 +270,87 @@
             "chips": 1,
             "bytes": 67108864
           }
+        },
+        "memory_support": {
+          "instructions": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "onchip",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": "first",
+                "cache": false,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "any",
+                "host_access": null
+              }
+            ]
+          },
+          "data": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "onchip",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": false,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              }
+            ]
+          },
+          "shared_chips": [
+            "sdram"
+          ]
         },
         "video": {
           "kind": "vga",

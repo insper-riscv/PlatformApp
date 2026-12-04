@@ -624,9 +624,23 @@ class _EditorPageState extends State<EditorPage> {
   Widget _regions(PlatformView view) {
     Widget line(String text) =>
         SelectableText(text, style: const TextStyle(fontFamily: 'monospace'));
-    // A FLASH resolvida é a faixa do conjunto; cada memória vem abaixo dela.
-    final memories = instructionMemories(view.document);
-    final bases = instructionBases(view.document);
+    // A FLASH e a RAM resolvidas são a faixa do conjunto; cada memória vem
+    // abaixo da sua.
+    List<Widget> parts(String side) {
+      final memories = memoriesOf(view.document, side);
+      final bases = memoryBases(view.document, side);
+      return [
+        if (memories.length > 1)
+          for (final (i, memory) in memories.indexed)
+            line(
+              '${'  memória ${i + 1}'.padRight(14)} '
+              '${bases[i] == null ? '?' : addressText(bases[i]!)}'
+              '  ${memory['size']}  ${memory['type']}'
+              '${memory['storage'] == 'lut' ? ' (LUTs)' : ''}',
+            ),
+      ];
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -635,13 +649,8 @@ class _EditorPageState extends State<EditorPage> {
             '${r.name.padRight(14)} ${r.base}  ${shortBytes(r.sizeBytes)}'
             '${r.kind == null ? '' : '  ${r.kind}'}',
           ),
-          if (r.name == 'FLASH' && memories.length > 1)
-            for (final (i, memory) in memories.indexed)
-              line(
-                '${'  memória ${i + 1}'.padRight(14)} '
-                '${bases[i] == null ? '?' : '0x${bases[i]!.toRadixString(16).toUpperCase().padLeft(8, '0')}'}'
-                '  ${memory['size']}  ${memory['type']}',
-              ),
+          if (r.name == 'FLASH') ...parts('instructions'),
+          if (r.name == 'RAM') ...parts('data'),
         ],
       ],
     );
@@ -780,11 +789,9 @@ class _EditorPageState extends State<EditorPage> {
             null => null,
           },
           revision: _generation + _rawEdits,
-          several: severalMemories(
-            view.toolsVersion,
-            decoder: _project.hasRangeDecoder,
-          ),
+          hasDecoder: _project.hasRangeDecoder,
           lutStorage: _description?.lutStorage ?? false,
+          onchipWithBus: _description?.onchipFirstWithBus ?? false,
         ),
         const SizedBox(height: 16),
         _allFields('memory', 'Todos os campos de memória', sections),

@@ -27,6 +27,7 @@ void main() {
       'onchip',
       'flash',
       'sdram',
+      'sram',
     ]);
     expect(memoryTypes(_board('de2-115'), 'data'), [
       'emulated',
@@ -35,13 +36,6 @@ void main() {
       'sram',
     ]);
     expect(memoryTypes(_board('de10-nano'), 'data'), ['emulated', 'onchip']);
-  });
-
-  test('sem o relógio da placa não há memória externa', () {
-    final board = _board('de0-cv');
-    final json = deepCopy(board.json) as Map<String, dynamic>;
-    ((json['defaults'] as Map)['clocks'] as Map).remove('mem');
-    expect(memoryTypes(BoardInfo(json), 'data'), ['emulated', 'onchip']);
   });
 
   test('dados da SDRAM para a SRAM: o tamanho cabe e o relógio fica', () {

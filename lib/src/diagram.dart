@@ -414,15 +414,20 @@ Diagram buildTopDiagram(Map<String, dynamic> document, List<Region> peripherals)
   final data = segments('data');
   const top = 36.0;
   // Depois da primeira memória a `base` não é escrita: ela segue a anterior.
-  final bases = instructionBases(document);
-  final placed = [
-    for (final (i, s) in instructions.indexed)
-      {
-        ...s,
-        if (s['base'] == null && i < bases.length && bases[i] != null)
-          'base': '0x${bases[i]!.toRadixString(16).toUpperCase().padLeft(8, '0')}',
-      },
-  ];
+  List<Map> based(String side) {
+    final bases = memoryBases(document, side);
+    return [
+      for (final (i, s) in segments(side).indexed)
+        {
+          ...s,
+          if (s['base'] == null && i < bases.length && bases[i] != null)
+            'base': addressText(bases[i]!),
+          if (s['storage'] == 'lut') 'type': '${s['type']}, LUTs',
+        },
+    ];
+  }
+
+  final placed = based('instructions');
   final hI = band(top, 'Barramento de instruções', [
     if (memory['boot'] case final Map boot) item('BOOT_MEMORY', boot),
     for (final (i, s) in placed.indexed)
@@ -430,7 +435,8 @@ Diagram buildTopDiagram(Map<String, dynamic> document, List<Region> peripherals)
   ], instructions);
   final yD = top + hI + 16;
   final hD = band(yD, 'Barramento de dados', [
-    for (final s in data) item('Dados', s),
+    for (final (i, s) in based('data').indexed)
+      item(data.length > 1 ? 'Dados ${i + 1}' : 'Dados', s),
     for (final p in peripherals)
       (
         label: p.name,

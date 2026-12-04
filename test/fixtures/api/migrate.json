@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "command": "project.migrate",
-  "tools_version": "1.60.0",
+  "tools_version": "1.62.0",
   "ok": true,
   "data": {
     "project": "/work/projects/migrar-de0-nano",
@@ -145,6 +145,16 @@
             "label": "leave it removed",
             "changes": [],
             "value": null
+          },
+          {
+            "id": "wire",
+            "label": "wire it to free pins",
+            "changes": null,
+            "value": {
+              "kind": "ps2",
+              "base": "0x80007000",
+              "device": "keyboard"
+            }
           }
         ]
       },
@@ -164,6 +174,22 @@
           {
             "id": "keep",
             "label": "keep 28K",
+            "changes": [],
+            "value": null
+          }
+        ]
+      },
+      {
+        "id": "workspace_files",
+        "code": "workspace_files",
+        "severity": "warning",
+        "blocking": false,
+        "path": null,
+        "message": "not carried from hardware/: tests",
+        "options": [
+          {
+            "id": "keep",
+            "label": "seen",
             "changes": [],
             "value": null
           }

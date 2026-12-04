@@ -1,5 +1,5 @@
-/// A divisão da SDRAM da placa entre instruções e dados: a pessoa diz quanto
-/// fica para um lado e o outro recebe o resto do chip.
+/// A divisão de um chip da placa entre instruções e dados: a pessoa diz quanto
+/// fica para um lado e o outro recebe o resto.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -14,29 +14,35 @@ String chipCapacityText(int bytes) =>
 
 String _hex(int value) => '0x${value.toRadixString(16).toUpperCase()}';
 
-class SdramSplitCard extends StatefulWidget {
-  const SdramSplitCard({
+class ChipSplitCard extends StatefulWidget {
+  const ChipSplitCard({
     super.key,
+    required this.type,
     required this.pending,
     required this.board,
     required this.onChanged,
   });
 
+  /// O `type` dividido: `sdram` ou `sram`.
+  final String type;
   final PendingDocument pending;
   final BoardInfo board;
   final VoidCallback onChanged;
 
   @override
-  State<SdramSplitCard> createState() => _SdramSplitCardState();
+  State<ChipSplitCard> createState() => _ChipSplitCardState();
 }
 
-class _SdramSplitCardState extends State<SdramSplitCard> {
+class _ChipSplitCardState extends State<ChipSplitCard> {
   final _data = TextEditingController();
   final _instructions = TextEditingController();
   String? _dataProblem;
   String? _instructionsProblem;
 
-  SdramSplit? get _split => sdramSplit(widget.pending.current, widget.board);
+  ChipSplit? get _split => chipSplits(
+    widget.pending.current,
+    widget.board,
+  ).where((s) => s.type == widget.type).firstOrNull;
 
   @override
   void initState() {
@@ -69,14 +75,14 @@ class _SdramSplitCardState extends State<SdramSplitCard> {
         : bytes;
     final problem = part == null
         ? 'Use um tamanho, como 4M ou 512K.'
-        : sdramShareProblem(split, part);
+        : splitShareProblem(split, part);
     setState(() {
       _dataProblem = field == _data ? problem : null;
       _instructionsProblem = field == _instructions ? problem : null;
     });
     // O que não vale não muda nada, e o campo diz por quê.
     if (problem != null) return;
-    setSdramShare(widget.pending, widget.board, part!);
+    setChipShare(widget.pending, widget.board, widget.type, part!);
     _fill(field == _data ? _instructions : _data);
     widget.onChanged();
   }
@@ -87,8 +93,12 @@ class _SdramSplitCardState extends State<SdramSplitCard> {
     if (split == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final share = split.share;
+    final type = widget.type;
+    final name = type.toUpperCase();
+    // A SDRAM mantém as chaves sem prefixo.
+    final prefix = type == 'sdram' ? '' : '$type-';
     return Card(
-      key: const ValueKey('sdram-split'),
+      key: ValueKey('$type-split'),
       margin: const EdgeInsets.only(top: 20),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -96,7 +106,7 @@ class _SdramSplitCardState extends State<SdramSplitCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Divisão da SDRAM (chip de ${chipCapacityText(split.chip)})',
+              'Divisão da $name (chip de ${chipCapacityText(split.chip)})',
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: 4),
@@ -113,20 +123,21 @@ class _SdramSplitCardState extends State<SdramSplitCard> {
             ),
             const SizedBox(height: 12),
             TextField(
-              key: const ValueKey('split-data'),
+              key: ValueKey('${prefix}split-data'),
               controller: _data,
               decoration: InputDecoration(
-                labelText: 'Dados (ex.: 60M)',
+                labelText: 'Dados na $name (ex.: ${sizeText(split.chip ~/ 2)})',
                 errorText: _dataProblem,
               ),
               onChanged: (text) => _typed(_data, text),
             ),
             const SizedBox(height: 12),
             TextField(
-              key: const ValueKey('split-instructions'),
+              key: ValueKey('${prefix}split-instructions'),
               controller: _instructions,
               decoration: InputDecoration(
-                labelText: 'Instruções (ex.: 4M)',
+                labelText:
+                    'Instruções na $name (ex.: ${sizeText(split.chip ~/ 16)})',
                 errorText: _instructionsProblem,
                 helperText: share == null
                     ? null

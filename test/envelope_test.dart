@@ -82,7 +82,8 @@ void main() {
     final d = BaseDescription(parseReply(fixtureResult('describe')).data);
     expect(d.boards, hasLength(6));
     expect(d.target('fpga')!.available, isTrue);
-    expect(d.target('asic')!.available, isFalse);
+    expect(d.target('asic')!.available, isTrue);
+    expect(d.board('de0-cv')!.memorySupport!.sharedChips, ['sdram']);
     expect(d.board('de0-cv')!.peripherals.map((o) => o.name), contains('ledr'));
     expect(d.board('de0-cv')!.pins, isNotEmpty);
     expect(d.profiles.valid, contains('rv32im'));
@@ -94,7 +95,7 @@ void main() {
     expect(BaseStatus(fixtureData('base_status_absent')).present, isFalse);
     final base = BaseStatus(fixtureData('base_status'));
     expect(base.present, isTrue);
-    expect(base.source, 'https://github.com/insper-riscv/Platform.git');
+    expect(base.source, '/work/Platform');
     expect(base.modules.keys, containsAll(['Core', 'Memory']));
   });
 }
