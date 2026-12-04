@@ -55,7 +55,7 @@ A criação tem quatro páginas. Use **Próximo** e **Voltar**, ou clique no nom
 
 1. **Início:** dê um nome, escolha a pasta, o alvo e a placa. As etiquetas mostram o que a placa tem. Marque as linguagens (C, C++ e Rust) que quer preparar; cada uma ganha a sua pasta em `software/`.
 2. **Core:** escolha a base e as extensões. Vêm marcadas as do padrão da placa.
-3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, os endereços e tamanhos da ROM e da RAM e as caches. A memória de inicialização começa sempre em zero, a ROM vem depois dela e a RAM depois da ROM. Numa placa, a chave **Bancos A/B na FLASH** vem ligada; desligada, o programa usa a FLASH inteira e o boot salta direto para ele. A chave precisa do Tools 1.55.0 ou mais novo.
+3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, o tipo, o endereço e o tamanho da ROM e da RAM e as caches. A memória de inicialização começa sempre em zero, a ROM vem depois dela e a RAM depois da ROM. Numa placa, a chave **Bancos A/B na FLASH** vem ligada; desligada, o programa usa a FLASH inteira e o boot salta direto para ele. A chave precisa do Tools 1.55.0 ou mais novo.
 4. **Periféricos:** acrescente, ajuste ou remova periféricos, confira com **Conferir** e clique em **Criar projeto**. **Cancelar** interrompe a operação em andamento.
 
 Ao sair da primeira página o Tools monta um rascunho do projeto numa pasta provisória `.criando-*`, e as outras páginas editam esse rascunho. **Criar projeto** grava as escolhas, gera o hardware e leva o projeto para a pasta escolhida.
@@ -86,6 +86,22 @@ meu-projeto/
 | Reler | Lê o arquivo de novo |
 
 Se o Tools encontra um erro, nada é gravado e os achados aparecem na parte de baixo da tela.
+
+As abas **Núcleo**, **Memória** e **Periféricos** têm os mesmos formulários da criação. O que eles não cobrem continua editável no bloco **Todos os campos** de cada uma. Projetos no formato antigo mostram a Memória só pelos campos.
+
+Cada lado da memória tem uma só memória, de um destes tipos:
+
+| Tipo | Instruções | Dados | A placa precisa de |
+| :--- | :---: | :---: | :--- |
+| Emulada em blocos da FPGA | sim | sim | nada |
+| Blocos da FPGA, direto no núcleo (sem cache) | sim | sim | nada |
+| FLASH NOR | sim | não | chip de FLASH NOR |
+| SDRAM | sim | sim | chip de SDRAM |
+| SRAM | não | sim | chip de SRAM |
+
+Ao trocar o tipo, o app ajusta o barramento, o tamanho, o relógio da memória externa e, com as duas na SDRAM, divide o chip ao meio. Confira o tamanho e use **Conferir**.
+
+No cartão de vídeo VGA, **Modo de vídeo** lista os modos da placa. Nem todo modo tem um relógio de pixel que o PLL faça com os relógios do projeto, e o Tools recusa os que não têm.
 
 A aba **Programas** compila os programas em C do projeto e os roda no Spike. Nos alvos de simulação e ASIC, **Simular** os roda no hardware.
 

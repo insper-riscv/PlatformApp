@@ -17,12 +17,14 @@ import '../tools/envelope.dart';
 import '../tools/models.dart';
 import '../tools/runner.dart';
 import '../widgets/asic_report.dart';
+import '../widgets/core_picker.dart';
 import '../widgets/document_editor.dart';
+import '../widgets/memory_form.dart';
 import '../widgets/panels.dart';
-import '../widgets/peripheral_dialog.dart';
+import '../widgets/peripherals_form.dart';
 
 /// Chaves de primeiro nível que têm aba própria.
-const _memoryKeys = ['memory', 'boot', 'flash', 'reserved'];
+const _memoryKeys = ['memory', 'boot', 'flash', 'reserved', 'address_bits'];
 const _ownTabs = {'core', 'peripherals', ..._memoryKeys};
 
 const _programTimeout = Duration(minutes: 30);
@@ -58,6 +60,11 @@ class _EditorPageState extends State<EditorPage> {
   String _status = '';
   CancelToken? _cancel;
   int _generation = 0;
+
+  /// Alterações feitas pelos formulários e pelos campos genéricos: cada lado
+  /// faz os campos do outro nascerem de novo.
+  int _formEdits = 0;
+  int _rawEdits = 0;
 
   /// O que o `asic generate` e o `asic check` responderam; valem para o
   /// arquivo como está, e somem quando ele muda.
@@ -293,10 +300,8 @@ class _EditorPageState extends State<EditorPage> {
     });
   }
 
-  void _changed() => setState(() {});
-
-  /// Uma alteração que muda a forma do documento: os campos nascem de novo.
-  void _reshaped() => setState(() => _generation++);
+  void _rawChanged() => setState(() => _rawEdits++);
+  void _formChanged() => setState(() => _formEdits++);
 
   // ---- telas ------------------------------------------------------------
 
@@ -447,8 +452,25 @@ class _EditorPageState extends State<EditorPage> {
   Widget _editor(List<Object> path) => DocumentEditor(
     pending: _pending!,
     path: path,
-    generation: _generation,
-    onChanged: _changed,
+    generation: _generation + _formEdits,
+    onChanged: _rawChanged,
+  );
+
+  /// Os campos genéricos, para o que os formulários não cobrem.
+  Widget _allFields(
+    String id,
+    String title,
+    List<Widget> children, {
+    bool expanded = false,
+  }) => ExpansionTile(
+    // Sem `PageStorageKey`, aqui e nos blocos de dentro: o aberto/fechado
+    // seria lido pelos campos de texto como a posição de rolagem.
+    key: ValueKey('all:$id'),
+    tilePadding: EdgeInsets.zero,
+    title: Text(title),
+    initiallyExpanded: expanded,
+    childrenPadding: const EdgeInsets.only(bottom: 8),
+    children: children,
   );
 
   Widget _overviewTab(PlatformView view) {
@@ -523,64 +545,96 @@ class _EditorPageState extends State<EditorPage> {
     ];
   }
 
-  Widget _coreTab() {
-    final core = _pending!.current['core'];
-    final selected = _extensions;
-    final lower = {for (final e in selected) e.toLowerCase()};
-    final profiles = _description?.profiles;
-    final offered = <String>{
-      if (profiles != null) ...[
+  /// A escolha da base e das extensões, a mesma da criação. O que o arquivo
+  /// lista e a matriz não conhece fica à parte, e continua na lista.
+  List<Widget> _corePicker(ProfilesInfo profiles, Map<dynamic, dynamic> core) {
+    final names = {
+      for (final e in [
         for (final e in profiles.extensions) e.name,
         ...profiles.extras,
-      ],
+      ])
+        e.toLowerCase(): e,
     };
-    // O que o arquivo lista e a matriz não conhece também aparece.
-    final known = {for (final e in offered) e.toLowerCase()};
-    offered.addAll(selected.where((e) => !known.contains(e.toLowerCase())));
-    return _page([
-      _title('Extensões'),
-      if (profiles == null)
-        const Text(
-          'A lista de extensões do Tools ainda não carregou; o campo abaixo continua valendo.',
-        )
-      else
+    final listed = _extensions;
+    final selected = {for (final e in listed) ?names[e.toLowerCase()]};
+    final unknown = [
+      for (final e in listed)
+        if (!names.containsKey(e.toLowerCase())) e,
+    ];
+    final base =
+        'rv${core['type'] ?? 32}${'${core['base'] ?? 'I'}'.toLowerCase()}';
+    return [
+      CorePicker(
+        profiles: profiles,
+        base: base,
+        selected: selected,
+        onChanged: (to, chosen) {
+          if (to != base) {
+            _pending!
+              ..set(['core', 'type'], int.parse(to.substring(2, 4)))
+              ..set(['core', 'base'], to.substring(4).toUpperCase());
+          }
+          if (chosen.length != selected.length ||
+              !chosen.containsAll(selected)) {
+            _pending!.set(
+              ['core', 'extensions'],
+              [...coreExtensions(profiles, chosen), ...unknown],
+            );
+          }
+          _formChanged();
+        },
+      ),
+      if (unknown.isNotEmpty) ...[
+        _title('Fora da matriz do Tools'),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final name in offered)
-              FilterChip(
-                key: ValueKey('extension-$name'),
+            for (final name in unknown)
+              InputChip(
+                key: ValueKey('unknown-$name'),
                 label: Text(name),
-                selected: lower.contains(name.toLowerCase()),
-                onSelected: (on) {
+                onDeleted: () {
                   _pending!.set(
                     ['core', 'extensions'],
-                    on
-                        ? [...selected, name]
-                        : [
-                            for (final e in selected)
-                              if (e.toLowerCase() != name.toLowerCase()) e,
-                          ],
+                    [
+                      for (final e in listed)
+                        if (e != name) e,
+                    ],
                   );
-                  _reshaped();
+                  _formChanged();
                 },
               ),
           ],
         ),
-      const SizedBox(height: 8),
+      ],
+      const SizedBox(height: 12),
       const Text('A combinação é conferida pelo Tools em Conferir.'),
-      const SizedBox(height: 16),
-      _title('Seção core'),
-      if (core is Map)
-        _editor(['core'])
+    ];
+  }
+
+  Widget _coreTab() {
+    final core = _pending!.current['core'];
+    final profiles = _description?.profiles;
+    if (core is! Map) {
+      return _page([const Text('A plataforma não tem a seção core.')]);
+    }
+    return _page([
+      if (profiles == null)
+        const Text(
+          'A lista de extensões do Tools ainda não carregou; os campos abaixo continuam valendo.',
+        )
       else
-        const Text('A plataforma não tem a seção core.'),
+        ..._corePicker(profiles, core),
+      const SizedBox(height: 16),
+      _allFields('core', 'Todos os campos de core', [
+        _editor(['core']),
+      ], expanded: profiles == null),
     ]);
   }
 
   Widget _section(String key) => ExpansionTile(
-    key: PageStorageKey('section:$key@$_generation'),
+    key: ValueKey('section:$key@$_generation'),
     title: Text(key),
     initiallyExpanded: true,
     childrenPadding: const EdgeInsets.only(left: 16),
@@ -589,18 +643,45 @@ class _EditorPageState extends State<EditorPage> {
     ],
   );
 
-  Widget _memoryTab(PlatformView view) => _page([
-    _title('Mapa resolvido (do arquivo salvo)'),
-    _regions(view.regions),
-    const SizedBox(height: 8),
-    for (final key in _memoryKeys)
-      if (_pending!.current.containsKey(key)) _section(key),
-  ]);
+  Widget _memoryTab(PlatformView view) {
+    // O projeto antigo fica só com os campos: sem derivação, o formulário
+    // deixaria o resto desatualizado.
+    final form = !_project.legacy;
+    final sections = [
+      for (final key in _memoryKeys)
+        if (_pending!.current.containsKey(key))
+          if (_pending!.current[key] case Map() || List())
+            _section(key)
+          else
+            _editor([key]),
+    ];
+    return _page([
+      _title('Mapa resolvido (do arquivo salvo)'),
+      _regions(view.regions),
+      const SizedBox(height: 8),
+      if (form) ...[
+        MemoryForm(
+          pending: _pending!,
+          onChanged: _formChanged,
+          hasBoard: view.target == 'fpga' && view.board != null,
+          board: _description?.board(view.board),
+          revision: _generation + _rawEdits,
+        ),
+        const SizedBox(height: 16),
+        _allFields('memory', 'Todos os campos de memória', sections),
+      ] else
+        ...sections,
+    ]);
+  }
+
+  /// O `console` aparece com os periféricos nas placas que têm os pinos.
+  bool get _consoleChoice =>
+      _description?.board(_view?.board)?.uartPins ?? false;
 
   Widget _othersTab() {
     final keys = [
       for (final k in _pending!.current.keys)
-        if (!_ownTabs.contains(k)) k,
+        if (!_ownTabs.contains(k) && !(k == 'console' && _consoleChoice)) k,
     ];
     return _page([
       for (final key in keys)
@@ -611,121 +692,57 @@ class _EditorPageState extends State<EditorPage> {
     ]);
   }
 
-  Future<void> _addPeripheral() async {
-    final description = _description;
-    if (description == null) return;
-    final view = _view!;
-    final offers = view.board == null
-        ? description.target(view.target)?.peripherals ?? const <Offer>[]
-        : description.board(view.board)?.peripherals ?? const <Offer>[];
-    final current = _pending!.current['peripherals'];
-    final added = await showDialog<NewPeripheral>(
-      context: context,
-      builder: (_) => PeripheralDialog(
-        offers: offers,
-        kinds: description.kinds,
-        taken: {
-          if (current is Map)
-            for (final k in current.keys) '$k',
-        },
-      ),
-    );
-    if (added == null) return;
-    _pending!.set(['peripherals', added.key], added.block);
-    _reshaped();
-  }
-
-  Future<void> _rename(String key) async {
-    var name = key;
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Renomear $key'),
-        content: TextFormField(
-          key: const ValueKey('rename-field'),
-          initialValue: key,
-          onChanged: (v) => name = v.trim(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Renomear'),
-          ),
-        ],
-      ),
-    );
-    if (accepted != true || name == key) return;
-    if (!_pending!.rename(['peripherals', key], name)) {
-      setState(
-        () => _status =
-            'Não dá para renomear $key para "$name": já existe ou está vazio.',
-      );
-      return;
-    }
-    _reshaped();
-  }
-
   Widget _peripheralsTab(PlatformView view) {
-    final current = _pending!.current['peripherals'];
-    final resolved = {for (final r in view.peripherals) r.name: r};
+    final description = _description;
+    final board = description?.board(view.board);
+    final console = '${_pending!.current['console'] ?? 'jtag'}';
     return _page([
-      Align(
-        alignment: Alignment.centerLeft,
-        child: FilledButton.icon(
-          key: const ValueKey('add-peripheral'),
-          onPressed: _description == null ? null : _addPeripheral,
-          icon: const Icon(Icons.add),
-          label: const Text('Periférico'),
+      if (description == null)
+        const Text(
+          'As ofertas da placa e os tipos de periférico ainda não carregaram.',
+        ),
+      PeripheralsForm(
+        pending: _pending!,
+        onChanged: _formChanged,
+        offers: view.board == null
+            ? description?.target(view.target)?.peripherals ?? const []
+            : board?.peripherals ?? const [],
+        kinds: description?.kinds ?? const [],
+        board: board,
+        pins: board?.pins ?? const [],
+        resolved: {for (final r in view.peripherals) r.name: r},
+        revision: _generation + _rawEdits,
+        details: (key) => _allFields('peripheral:$key', 'Todos os campos', [
+          _editor(['peripherals', key]),
+        ]),
+        onRenameRefused: (key, to) => setState(
+          () => _status =
+              'Não dá para renomear $key para "$to": já existe ou está vazio.',
         ),
       ),
-      const SizedBox(height: 8),
-      if (current is Map)
-        for (final key in current.keys.cast<String>())
-          Card(
-            key: ValueKey('peripheral:$key'),
-            margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          key,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                      ),
-                      if (resolved[key] != null)
-                        Text(
-                          '${resolved[key]!.base} · ${shortBytes(resolved[key]!.sizeBytes)}',
-                          style: const TextStyle(fontFamily: 'monospace'),
-                        ),
-                      IconButton(
-                        tooltip: 'Renomear $key',
-                        icon: const Icon(Icons.drive_file_rename_outline),
-                        onPressed: () => _rename(key),
-                      ),
-                      IconButton(
-                        tooltip: 'Remover $key',
-                        icon: const Icon(Icons.delete),
-                        onPressed: () {
-                          _pending!.delete(['peripherals', key]);
-                          _reshaped();
-                        },
-                      ),
-                    ],
-                  ),
-                  _editor(['peripherals', key]),
-                ],
-              ),
+      if (_consoleChoice) ...[
+        _title('Console'),
+        DropdownButtonFormField<String>(
+          key: ValueKey('console@${_generation + _rawEdits}'),
+          initialValue: console,
+          items: [
+            const DropdownMenuItem(
+              value: 'jtag',
+              child: Text('JTAG (sem pinos)'),
             ),
-          ),
+            const DropdownMenuItem(
+              value: 'pinos',
+              child: Text('UART nos pinos da placa'),
+            ),
+            if (!const {'jtag', 'pinos'}.contains(console))
+              DropdownMenuItem(value: console, child: Text(console)),
+          ],
+          onChanged: (v) {
+            _pending!.set(['console'], v);
+            _formChanged();
+          },
+        ),
+      ],
     ]);
   }
 

@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../diagram.dart' show shortBytes;
 import '../tools/changes.dart';
 import '../tools/models.dart';
 import 'peripheral_dialog.dart';
@@ -73,6 +74,10 @@ class PeripheralsForm extends StatelessWidget {
     required this.kinds,
     this.board,
     this.pins = const [],
+    this.resolved = const {},
+    this.revision = 0,
+    this.details,
+    this.onRenameRefused,
   });
 
   final PendingDocument pending;
@@ -81,6 +86,19 @@ class PeripheralsForm extends StatelessWidget {
   final List<PeripheralKindInfo> kinds;
   final BoardInfo? board;
   final List<PinInfo> pins;
+
+  /// O endereço e o tamanho que o arquivo salvo resolveu, por nome.
+  final Map<String, Region> resolved;
+
+  /// Muda quando o documento é alterado fora do formulário, para os campos
+  /// nascerem de novo.
+  final int revision;
+
+  /// O que mais um cartão mostra, abaixo dos campos do formulário.
+  final Widget Function(String key)? details;
+
+  /// Chamado quando o nome novo está vazio ou já existe.
+  final void Function(String key, String to)? onRenameRefused;
 
   Map<dynamic, dynamic> get _peripherals {
     final map = pending.current['peripherals'];
@@ -261,11 +279,89 @@ class PeripheralsForm extends StatelessWidget {
     );
   }
 
+  /// O modo da saída de vídeo, entre os da placa. Vai em `io.video` e quem
+  /// diz se o PLL faz o relógio de pixel é o Tools.
+  Widget _videoMode(List<String> modes, String defaultMode) {
+    const path = <Object>['io', 'video'];
+    final video = valueAt(pending.current, path);
+    final current =
+        video is Map && video['width'] != null && video['height'] != null
+        ? '${video['width']}x${video['height']}@${video['refresh_hz'] ?? 60}'
+        : '';
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: DropdownButtonFormField<String>(
+        key: const ValueKey('video-mode'),
+        initialValue: current,
+        decoration: const InputDecoration(
+          labelText: 'Modo de vídeo',
+          helperText:
+              'Há modos cujo relógio de pixel o PLL não faz com os relógios '
+              'atuais; use Conferir.',
+          helperMaxLines: 2,
+        ),
+        items: [
+          DropdownMenuItem(
+            value: '',
+            child: Text('Padrão da placa ($defaultMode)'),
+          ),
+          for (final mode in {...modes, if (current.isNotEmpty) current})
+            DropdownMenuItem(value: mode, child: Text(mode)),
+        ],
+        onChanged: (mode) => _setVideoMode(mode ?? ''),
+      ),
+    );
+  }
+
+  void _setVideoMode(String mode) {
+    const path = <Object>['io', 'video'];
+    const fields = ['width', 'height', 'refresh_hz'];
+    pending.revert(path);
+    final found = RegExp(r'^(\d+)x(\d+)@(\d+)$').firstMatch(mode);
+    if (found == null) {
+      for (final field in fields) {
+        pending.delete([...path, field]);
+      }
+    } else {
+      final values = {
+        for (final (i, field) in fields.indexed)
+          field: int.parse(found[i + 1]!),
+      };
+      if (valueAt(pending.current, path) == null) {
+        // Escrever em `io` desliga o padrão do Tools, e sem o framebuffer
+        // reduzido de um projeto novo ele não cabe na janela do periférico.
+        pending.set(path, {
+          'pixel_format': 'indexed',
+          'fb_width': 320,
+          'fb_height': 200,
+          ...values,
+        });
+      } else {
+        for (final e in values.entries) {
+          pending.set([...path, e.key], e.value);
+        }
+      }
+    }
+    onChanged();
+  }
+
+  void _remove(String key, Map<dynamic, dynamic> block) {
+    // Sem o periférico, o `io.video` volta a ser assunto do Tools.
+    if (block['kind'] == 'video') pending.revert(['io', 'video']);
+    pending.delete(['peripherals', key]);
+    onChanged();
+  }
+
   Widget _card(BuildContext context, String key, Map<dynamic, dynamic> block) {
     final (title, icon, text) = _describe(key, block);
     final kind = kinds.where((k) => k.kind == block['kind']).firstOrNull;
     final signals = _signals(key, block);
     final real = _pinsOf(signals);
+    final video = block['kind'] == 'video' ? board?.video : null;
+    final modes = [for (final m in video?['modes'] as List? ?? const []) '$m'];
+    final region = resolved[key];
+    Widget fresh(String part, Widget child) =>
+        KeyedSubtree(key: ValueKey('$part@$revision'), child: child);
     return Card(
       key: ValueKey('peripheral-$key'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -294,68 +390,82 @@ class PeripheralsForm extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (region != null)
+                  SelectableText(
+                    '${region.base} · ${shortBytes(region.sizeBytes)}',
+                    style: const TextStyle(fontFamily: 'monospace'),
+                  ),
                 IconButton(
                   tooltip: 'Remover $key',
                   icon: const Icon(Icons.delete_outline),
-                  onPressed: () {
-                    pending.delete(['peripherals', key]);
-                    onChanged();
-                  },
+                  onPressed: () => _remove(key, block),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: ValueKey('name-$key'),
-                    initialValue: key,
-                    decoration: const InputDecoration(
-                      labelText: 'Nome',
-                      helperText: 'Enter para renomear',
-                    ),
-                    onFieldSubmitted: (to) {
-                      if (pending.rename(['peripherals', key], to.trim())) {
-                        onChanged();
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextFormField(
-                    key: ValueKey('base-$key'),
-                    initialValue: '${block['base'] ?? 'auto'}',
-                    decoration: const InputDecoration(
-                      labelText: 'Endereço inicial',
-                      helperText: 'auto deixa o Tools escolher',
-                    ),
-                    onChanged: (v) {
-                      if (v.trim().isNotEmpty) {
-                        _set(['peripherals', key, 'base'], v.trim());
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-            if (kind != null && kind.fields.isNotEmpty)
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                title: const Text('Ajustes do periférico'),
-                childrenPadding: const EdgeInsets.only(bottom: 8),
+            fresh(
+              'fields',
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      for (final field in kind.fields)
-                        _kindField(key, block, field),
-                    ],
+                  Expanded(
+                    child: TextFormField(
+                      key: ValueKey('name-$key'),
+                      initialValue: key,
+                      decoration: const InputDecoration(
+                        labelText: 'Nome',
+                        helperText: 'Enter para renomear',
+                      ),
+                      onFieldSubmitted: (to) {
+                        final name = to.trim();
+                        if (name == key) return;
+                        if (pending.rename(['peripherals', key], name)) {
+                          onChanged();
+                        } else {
+                          onRenameRefused?.call(key, name);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextFormField(
+                      key: ValueKey('base-$key'),
+                      initialValue: '${block['base'] ?? 'auto'}',
+                      decoration: const InputDecoration(
+                        labelText: 'Endereço inicial',
+                        helperText: 'auto deixa o Tools escolher',
+                      ),
+                      onChanged: (v) {
+                        if (v.trim().isNotEmpty) {
+                          _set(['peripherals', key, 'base'], v.trim());
+                        }
+                      },
+                    ),
                   ),
                 ],
+              ),
+            ),
+            if (modes.isNotEmpty)
+              fresh('video', _videoMode(modes, '${video!['default_mode']}')),
+            if (kind != null && kind.fields.isNotEmpty)
+              fresh(
+                'settings',
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: const Text('Ajustes do periférico'),
+                  childrenPadding: const EdgeInsets.only(top: 8, bottom: 8),
+                  children: [
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        for (final field in kind.fields)
+                          _kindField(key, block, field),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             if (const {'gpio', 'seg_display'}.contains(block['kind']) &&
                 _count(block) > 0)
@@ -382,6 +492,7 @@ class PeripheralsForm extends StatelessWidget {
                   ),
                 ],
               ),
+            ?details?.call(key),
           ],
         ),
       ),
