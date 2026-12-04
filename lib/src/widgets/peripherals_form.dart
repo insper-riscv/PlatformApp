@@ -72,6 +72,10 @@ const _kinds = {
 /// campos de endereço nascem de novo, e o que se acrescenta segue os outros.
 final _relocations = Expando<int>();
 
+/// O CLINT e o PLIC: blocos sem `kind`, ligados nas interrupções do núcleo.
+bool _isInterruptBlock(String key, Map<dynamic, dynamic> block) =>
+    block['kind'] == null && (key == 'CLINT' || key == 'PLIC');
+
 class PeripheralsForm extends StatelessWidget {
   const PeripheralsForm({
     super.key,
@@ -551,61 +555,99 @@ class PeripheralsForm extends StatelessWidget {
     if (added != null) _add(added.key, added.block);
   }
 
-  @override
-  Widget build(BuildContext context) {
+  /// Um grupo: o que dá para acrescentar e os cartões do que já existe.
+  List<Widget> _group(
+    BuildContext context, {
+    required String title,
+    required String about,
+    required bool interrupts,
+  }) {
+    final theme = Theme.of(context);
+    bool belongs(String key, Map<dynamic, dynamic> block) =>
+        _isInterruptBlock(key, block) == interrupts;
     final available = [
       for (final offer in offers)
-        if (!_peripherals.containsKey(offer.key)) offer,
+        if (!_peripherals.containsKey(offer.key) &&
+            belongs(offer.key, offer.block))
+          offer,
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (lowestBase(_peripherals) case final base?) ...[
-          const SizedBox(height: 12),
-          _BaseAddress(
-            key: ValueKey(('base', _relocations[pending])),
-            initial: addressText(base),
-            onApply: _relocate,
-          ),
-        ],
-        const Padding(
-          padding: EdgeInsets.only(top: 12, bottom: 8),
-          child: Text('O que dá para acrescentar nesta placa'),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final offer in available)
-              ActionChip(
-                key: ValueKey('add-offer-${offer.name}'),
-                avatar: const Icon(Icons.add, size: 18),
-                label: Text(
-                  '${_describe(offer.key, offer.block).$1} (${offer.key})',
-                ),
-                onPressed: () => _add(_freeKey(offer.key), offer.block),
+    final present = [
+      for (final entry in _peripherals.entries)
+        if (entry.value case final Map<dynamic, dynamic> block)
+          if (belongs('${entry.key}', block))
+            (key: '${entry.key}', block: block),
+    ];
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 20),
+        child: Text(title, style: theme.textTheme.titleMedium),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 8),
+        child: Text(about, style: theme.textTheme.bodySmall),
+      ),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final offer in available)
+            ActionChip(
+              key: ValueKey('add-offer-${offer.name}'),
+              avatar: const Icon(Icons.add, size: 18),
+              label: Text(
+                '${_describe(offer.key, offer.block).$1} (${offer.key})',
               ),
+              onPressed: () => _add(_freeKey(offer.key), offer.block),
+            ),
+          if (!interrupts)
             ActionChip(
               key: const ValueKey('add-by-type'),
               avatar: const Icon(Icons.tune, size: 18),
               label: const Text('Outro, por tipo…'),
               onPressed: () => _byKind(context),
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        CardGrid(
-          key: ValueKey(('cards', _relocations[pending])),
-          children: [
-            for (final entry in _peripherals.entries)
-              if (entry.value case final Map<dynamic, dynamic> block)
-                _card(context, '${entry.key}', block),
-          ],
-        ),
-        if (_peripherals.isEmpty) const Text('Nenhum periférico.'),
-      ],
-    );
+        ],
+      ),
+      const SizedBox(height: 12),
+      CardGrid(
+        key: ValueKey(('cards', interrupts, _relocations[pending])),
+        children: [
+          for (final item in present) _card(context, item.key, item.block),
+        ],
+      ),
+      if (present.isEmpty) const Text('Nenhum.'),
+    ];
   }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (lowestBase(_peripherals) case final base?) ...[
+        const SizedBox(height: 12),
+        _BaseAddress(
+          key: ValueKey(('base', _relocations[pending])),
+          initial: addressText(base),
+          onApply: _relocate,
+        ),
+      ],
+      ..._group(
+        context,
+        title: 'Interrupções e tempo',
+        about:
+            'Ligados direto no núcleo: o CLINT dá o timer e a interrupção de '
+            'software, o PLIC entrega as dos periféricos. Exigem Interrupts no '
+            'Core, que o Tools ajusta junto.',
+        interrupts: true,
+      ),
+      ..._group(
+        context,
+        title: 'Periféricos',
+        about: 'O que fala com o mundo de fora, no que esta placa oferece.',
+        interrupts: false,
+      ),
+    ],
+  );
 }
 
 /// O endereço base dos periféricos e o botão que os reorganiza a partir dele.

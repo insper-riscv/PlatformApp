@@ -48,6 +48,15 @@ void main() {
         ),
       ),
     );
+    expect(find.text('Interrupções e tempo'), findsOneWidget);
+    // O CLINT e o PLIC ficam no primeiro grupo, antes do título do segundo.
+    final second = tester.getTopLeft(find.text('Periféricos')).dy;
+    for (final key in ['CLINT', 'PLIC']) {
+      final card = find.byKey(ValueKey('peripheral-$key'));
+      expect(tester.getTopLeft(card).dy, lessThan(second), reason: key);
+    }
+    final uart = find.byKey(const ValueKey('peripheral-UART'));
+    expect(tester.getTopLeft(uart).dy, greaterThan(second));
     final field = find.byKey(const ValueKey('peripheral-base'));
     await tester.enterText(field, '0x10000000');
     await tester.tap(find.byKey(const ValueKey('relocate')));
