@@ -66,6 +66,36 @@ void main() {
     expect(base(pending, 'instructions'), '0x00001000');
   });
 
+  testWidgets('o barramento de endereços vai até o XLEN da base', (
+    tester,
+  ) async {
+    await open(tester, '0x00100000');
+    final bits = find.byKey(const ValueKey('address-bits'));
+    expect(find.textContaining('De 16 até 32'), findsOneWidget);
+    await tester.enterText(bits, '40');
+    await tester.pump();
+    expect(find.text('Use um número de 16 a 32.'), findsOneWidget);
+
+    final wide = PendingDocument({
+      'core': {'type': 64},
+      'memory': <String, dynamic>{},
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: MemoryForm(pending: wide, onChanged: () {}, hasBoard: false),
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('De 16 até 64'), findsOneWidget);
+    await tester.enterText(bits, '64');
+    await tester.pump();
+    expect(find.textContaining('Use um número'), findsNothing);
+    expect(wide.current['address_bits'], 64);
+  });
+
   testWidgets('vai até 128M', (tester) async {
     final pending = await open(tester, '0x40000000');
     await choose(tester, '128M');

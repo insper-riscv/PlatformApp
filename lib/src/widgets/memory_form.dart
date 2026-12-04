@@ -264,6 +264,8 @@ class MemoryForm extends StatelessWidget {
   Widget build(BuildContext context) {
     const boot = <Object>['memory', 'boot', 'size'];
     final bootSize = valueAt(pending.current, boot);
+    // O barramento vai até o XLEN da base do núcleo: 64 em RV64.
+    final xlen = valueAt(pending.current, ['core', 'type']) == 64 ? 64 : 32;
     // Uma troca de tipo muda outros campos, que precisam nascer de novo.
     final types = [
       for (final side in memorySides)
@@ -278,11 +280,19 @@ class MemoryForm extends StatelessWidget {
           key: const ValueKey('address-bits'),
           initialValue: '${pending.current['address_bits'] ?? 32}',
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Largura do endereço, em bits',
             helperText:
-                'De 16 até 32. Menor que 32, o núcleo precisa de AccessFaults.',
+                'De 16 até $xlen, o XLEN da base. Menor que $xlen, o núcleo '
+                'precisa de AccessFaults.',
           ),
+          autovalidateMode: AutovalidateMode.always,
+          validator: (text) {
+            final bits = int.tryParse(text?.trim() ?? '');
+            return bits != null && bits >= 16 && bits <= xlen
+                ? null
+                : 'Use um número de 16 a $xlen.';
+          },
           onChanged: (text) {
             final bits = int.tryParse(text.trim());
             if (bits == null) return;
