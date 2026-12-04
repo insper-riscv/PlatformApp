@@ -10,7 +10,18 @@ import '../memory_types.dart';
 import '../tools/changes.dart';
 import '../tools/models.dart';
 
-const _bootSizes = ['512', '1K', '2K', '4K', '8K', '16K'];
+/// As potências de dois de 512 B a 128 MB.
+final _bootSizes = [
+  for (var bytes = 512; bytes <= 128 << 20; bytes <<= 1)
+    bytes >= 1 << 20
+        ? '${bytes >> 20}M'
+        : bytes >= 1024
+        ? '${bytes >> 10}K'
+        : '$bytes',
+];
+
+String _address(int value) =>
+    '0x${value.toRadixString(16).toUpperCase().padLeft(8, '0')}';
 
 /// Nome e o que significa, por `type` do `platform.yaml`.
 const _types = {
@@ -169,6 +180,45 @@ class MemoryForm extends StatelessWidget {
     );
   }
 
+  /// Muda o tamanho da BOOT. Ela começa em zero, então a ROM que ficaria por
+  /// baixo vai para depois dela, e a RAM para depois da ROM.
+  void _bootSize(String? size) {
+    final bytes = parseBytes(size);
+    if (bytes == null) return;
+    const boot = <Object>['memory', 'boot', 'size'];
+    const rom = <Object>['memory', 'instructions', 0, 'base'];
+    const ram = <Object>['memory', 'data', 0, 'base'];
+    final before = parseBytes(valueAt(pending.current, boot));
+    final current = parseBytes(valueAt(pending.current, rom));
+    pending.set(boot, size);
+    final saved = parseBytes(pending.savedAt(rom));
+    if (current != null && saved != null) {
+      // Uma ROM que só estava ali por causa da BOOT volta com ela.
+      final followed = current == before;
+      final lowest = followed ? saved : current;
+      final next = bytes > lowest ? bytes : lowest;
+      if (next != current) pending.set(rom, _address(next));
+      final romSize = parseBytes(
+        valueAt(pending.current, ['memory', 'instructions', 0, 'size']),
+      );
+      final ramBase = parseBytes(valueAt(pending.current, ram));
+      final ramSize = parseBytes(
+        valueAt(pending.current, ['memory', 'data', 0, 'size']),
+      );
+      if (romSize != null &&
+          ramBase != null &&
+          ramSize != null &&
+          next + romSize > ramBase) {
+        var step = 4096;
+        while (step < ramSize) {
+          step <<= 1;
+        }
+        pending.set(ram, _address((next + romSize + step - 1) ~/ step * step));
+      }
+    }
+    onChanged();
+  }
+
   List<Widget> _side(
     BuildContext context,
     String side,
@@ -220,7 +270,7 @@ class MemoryForm extends StatelessWidget {
         valueAt(pending.current, ['memory', side, 0, 'type']),
     ].join(',');
     return Column(
-      key: ValueKey('memory-form-$revision-$types'),
+      key: ValueKey('memory-form-$revision-$types-$bootSize'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _title(context, 'Barramento de endereços (addr_t)'),
@@ -250,12 +300,18 @@ class MemoryForm extends StatelessWidget {
           DropdownButtonFormField<String>(
             key: const ValueKey('boot-size'),
             initialValue: '$bootSize',
-            decoration: const InputDecoration(labelText: 'Tamanho'),
+            decoration: const InputDecoration(
+              labelText: 'Tamanho',
+              helperText:
+                  'Fica na memória interna da FPGA: o que não couber é recusado '
+                  'em Conferir. Se cobrir a ROM, ela vai para depois da BOOT.',
+              helperMaxLines: 3,
+            ),
             items: [
               for (final size in {..._bootSizes, '$bootSize'})
                 DropdownMenuItem(value: size, child: Text(size)),
             ],
-            onChanged: (v) => _set(boot, v),
+            onChanged: _bootSize,
           ),
         ],
         ..._side(
