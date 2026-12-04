@@ -51,10 +51,19 @@ void main() {
   Object? base(PendingDocument pending, String side) =>
       valueAt(pending.current, ['memory', side, 0, 'base']);
 
-  testWidgets('a ROM e a RAM saem de baixo de uma BOOT maior e voltam', (
+  testWidgets('a primeira memória vem colada na BOOT e a RAM sai de baixo', (
     tester,
   ) async {
     final pending = await open(tester, '0x00100000');
+    final field = find.byKey(const ValueKey('base-instructions-0'));
+    expect(
+      tester
+          .widget<TextField>(
+            find.descendant(of: field, matching: find.byType(TextField)),
+          )
+          .readOnly,
+      isTrue,
+    );
     await choose(tester, '64K');
     expect(base(pending, 'instructions'), '0x00010000');
     expect(base(pending, 'data'), '0x00100000');
@@ -63,6 +72,48 @@ void main() {
     expect(base(pending, 'instructions'), '0x00100000');
     expect(base(pending, 'data'), '0x00110000');
     await choose(tester, '512');
+    expect(base(pending, 'instructions'), '0x00000200');
+  });
+
+  testWidgets('com os bancos A/B a primeira memória começa em 4K no mínimo', (
+    tester,
+  ) async {
+    final pending = PendingDocument({
+      'memory': {
+        'boot': {'base': '0x00000000', 'size': '4K'},
+        'instructions': [
+          {'type': 'onchip', 'base': '0x00001000', 'size': '64K'},
+        ],
+        'data': <Object>[],
+      },
+      'flash': {'banks': 'auto'},
+    });
+    await tester.binding.setSurfaceSize(const Size(900, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: StatefulBuilder(
+              builder: (context, setState) => MemoryForm(
+                pending: pending,
+                onChanged: () => setState(() {}),
+                hasBoard: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await choose(tester, '512');
+    expect(base(pending, 'instructions'), '0x00001000');
+    expect(find.textContaining('ela começa em 4K'), findsOneWidget);
+    // Sem os bancos ela cola na BOOT, e com eles volta a 4K.
+    await tester.tap(find.byKey(const ValueKey('flash-banks')));
+    await tester.pumpAndSettle();
+    expect(base(pending, 'instructions'), '0x00000200');
+    await tester.tap(find.byKey(const ValueKey('flash-banks')));
+    await tester.pumpAndSettle();
     expect(base(pending, 'instructions'), '0x00001000');
   });
 

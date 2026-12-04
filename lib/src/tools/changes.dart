@@ -153,6 +153,25 @@ class PendingDocument {
     if (_exists(_current, path)) _add(Change.delete(path));
   }
 
+  /// Põe [items] na lista de [path] a partir da posição [from], no lugar do que
+  /// havia dali em diante. Só vai ao Tools o que difere do arquivo.
+  void setTail(List<Object> path, int from, List<Object?> items) {
+    _changes.removeWhere(
+      (change) =>
+          change.path.length > path.length &&
+          sameValue(change.path.sublist(0, path.length), path) &&
+          (change.path[path.length] as int) >= from,
+    );
+    _rebuild();
+    for (var i = 0; i < items.length; i++) {
+      set([...path, from + i], items[i]);
+    }
+    var length = (valueAt(_current, path) as List).length;
+    while (length > from + items.length) {
+      delete([...path, --length]);
+    }
+  }
+
   /// Esquece as operações pendentes em [prefix] e abaixo dele.
   void revert(List<Object> prefix) {
     _changes.removeWhere(

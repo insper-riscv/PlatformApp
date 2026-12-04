@@ -216,7 +216,7 @@ class ToolsApi {
       timeout: Timeouts.show,
       operation: operation,
     );
-    return Answer(PlatformView(reply.data), reply.problems);
+    return Answer(PlatformView(reply.data, reply.toolsVersion), reply.problems);
   }
 
   /// `platform check`; o valor diz se passou.

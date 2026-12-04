@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../diagram.dart';
+import '../memory_types.dart';
 import '../project.dart';
 import '../quartus.dart';
 import '../software.dart';
@@ -493,7 +494,7 @@ class _EditorPageState extends State<EditorPage> {
       Text('Perfil do núcleo: ${view.profile ?? 'não informado'}'),
       const SizedBox(height: 8),
       _title('Mapa resolvido (do arquivo salvo)'),
-      _regions(view.regions),
+      _regions(view),
       if (board != null) ...[
         _title('Placa'),
         Text('${board.family} · ${board.device}'),
@@ -524,17 +525,31 @@ class _EditorPageState extends State<EditorPage> {
     _ => target,
   };
 
-  Widget _regions(List<Region> regions) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      for (final r in regions)
-        SelectableText(
-          '${r.name.padRight(14)} ${r.base}  ${shortBytes(r.sizeBytes)}'
-          '${r.kind == null ? '' : '  ${r.kind}'}',
-          style: const TextStyle(fontFamily: 'monospace'),
-        ),
-    ],
-  );
+  Widget _regions(PlatformView view) {
+    Widget line(String text) =>
+        SelectableText(text, style: const TextStyle(fontFamily: 'monospace'));
+    // A FLASH resolvida é a faixa do conjunto; cada memória vem abaixo dela.
+    final memories = instructionMemories(view.document);
+    final bases = instructionBases(view.document);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final r in view.regions) ...[
+          line(
+            '${r.name.padRight(14)} ${r.base}  ${shortBytes(r.sizeBytes)}'
+            '${r.kind == null ? '' : '  ${r.kind}'}',
+          ),
+          if (r.name == 'FLASH' && memories.length > 1)
+            for (final (i, memory) in memories.indexed)
+              line(
+                '${'  memória ${i + 1}'.padRight(14)} '
+                '${bases[i] == null ? '?' : '0x${bases[i]!.toRadixString(16).toUpperCase().padLeft(8, '0')}'}'
+                '  ${memory['size']}  ${memory['type']}',
+              ),
+        ],
+      ],
+    );
+  }
 
   List<String> get _extensions {
     final core = _pending!.current['core'];
@@ -657,15 +672,23 @@ class _EditorPageState extends State<EditorPage> {
     ];
     return _page([
       _title('Mapa resolvido (do arquivo salvo)'),
-      _regions(view.regions),
+      _regions(view),
       const SizedBox(height: 8),
       if (form) ...[
         MemoryForm(
           pending: _pending!,
           onChanged: _formChanged,
           hasBoard: view.target == 'fpga' && view.board != null,
-          board: _description?.board(view.board),
+          board: switch (_description?.board(view.board)) {
+            final board? => boardWithChipSizes(board, _project.chipsFolder),
+            null => null,
+          },
           revision: _generation + _rawEdits,
+          several: severalMemories(
+            view.toolsVersion,
+            decoder: _project.hasRangeDecoder,
+          ),
+          lutStorage: _description?.lutStorage ?? false,
         ),
         const SizedBox(height: 16),
         _allFields('memory', 'Todos os campos de memória', sections),

@@ -59,6 +59,8 @@ void main() {
           mounts: [?venv, ?env['PAPP_E2E_TOOLS'], ?env['PAPP_E2E_PYTHON']],
         ),
         baseFolder: p.join(root.path, 'cache', 'base'),
+        // Uma base que ainda não foi publicada, numa pasta ou noutro remoto.
+        source: env['PAPP_E2E_BASE'] ?? '',
       );
       final log = <String>[];
       final operation = Operation(onLog: log.add);
@@ -168,6 +170,51 @@ void main() {
         );
         expect(turned.value.applied, isTrue, reason: '$side: $type');
         expect((await api.check(project)).value, isTrue);
+      }
+
+      // Várias memórias de instrução, só com o Tools e a base que as aceitam
+      // (Tools 1.57.0 e a Platform com o mem_range_decoder).
+      final support = severalMemories(
+        (await api.show(project)).value.toolsVersion,
+        decoder: project.hasRangeDecoder,
+      );
+      // Uma base dada de fora é a que tem o decodificador: ali não se pula.
+      if (env['PAPP_E2E_BASE'] != null) {
+        expect(support, SeveralMemories.supported);
+      }
+      if (support == SeveralMemories.supported) {
+        for (final (step, edit) in <(String, void Function(PendingDocument))>[
+          ('duas', (d) => addInstructionMemory(d, board)),
+          (
+            'três, com a SDRAM',
+            (d) {
+              addInstructionMemory(d, board);
+              setInstructionType(d, board, 2, 'sdram');
+            },
+          ),
+          (
+            'dados emulados',
+            (d) => setMemoryType(d, board, 'data', 'emulated'),
+          ),
+          ('dados na SDRAM', (d) => setMemoryType(d, board, 'data', 'sdram')),
+          ('sem a do meio', (d) => removeInstructionMemory(d, board, 1)),
+          ('uma só', (d) => removeInstructionMemory(d, board, 1)),
+        ]) {
+          final shown = (await api.show(project)).value;
+          final pending = PendingDocument(shown.document);
+          edit(pending);
+          final turned = await api.apply(
+            project,
+            pending.changes,
+            revision: shown.revision,
+            generate: true,
+            operation: operation,
+          );
+          expect(turned.value.applied, isTrue, reason: step);
+          expect((await api.check(project)).value, isTrue, reason: step);
+        }
+      } else {
+        printOnFailure('Várias memórias de instrução: $support, não testadas.');
       }
 
       final cancel = CancelToken();

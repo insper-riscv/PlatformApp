@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../memory_types.dart';
 import '../project.dart';
 import '../project_create.dart';
 import '../software.dart';
@@ -561,7 +562,14 @@ class _HomePageState extends State<HomePage> {
         pending: draft!.pending,
         onChanged: changed,
         hasBoard: target?.needsBoard ?? false,
-        board: board,
+        board: board == null
+            ? null
+            : boardWithChipSizes(board, draft.project.chipsFolder),
+        several: severalMemories(
+          draft.view.toolsVersion,
+          decoder: draft.project.hasRangeDecoder,
+        ),
+        lutStorage: d.lutStorage,
       ),
     ];
 

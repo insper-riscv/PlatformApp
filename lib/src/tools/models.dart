@@ -180,6 +180,10 @@ class BaseDescription {
   late final List<PeripheralKindInfo> kinds = [
     for (final k in _maps(json['peripheral_kinds'])) PeripheralKindInfo(k),
   ];
+  /// Se o Tools monta a memória simulada em LUTs (`storage: lut`): o
+  /// `describe` lista em `limits.emulated_storage` onde ela pode ficar.
+  bool get lutStorage =>
+      _strings(_map(json['limits'])['emulated_storage']).contains('lut');
   int? get romMultiple => _map(json['limits'])['rom_multiple_bytes'] as int?;
   int? get ramMultiple => _map(json['limits'])['ram_multiple_bytes'] as int?;
 
@@ -202,9 +206,12 @@ class Region {
 
 /// `platform show`.
 class PlatformView {
-  PlatformView(this.json);
+  PlatformView(this.json, [this.toolsVersion = '']);
 
   final Map<String, dynamic> json;
+
+  /// A versão do Tools que respondeu.
+  final String toolsVersion;
 
   String get platform => '${json['platform'] ?? ''}';
   String get revision => '${json['revision'] ?? ''}';

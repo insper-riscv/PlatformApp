@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:platform_app/src/memory_types.dart';
 import 'package:platform_app/src/tools/changes.dart';
@@ -44,10 +46,15 @@ void main() {
 
   test('dados da SDRAM para a SRAM: o tamanho cabe e o relógio fica', () {
     final pending = _document();
-    setMemoryType(pending, _board('de2-115'), 'data', 'sram');
+    // A capacidade da SRAM vem do arquivo do chip, e o tamanho cabe nela.
+    final chips = tempDir(addTearDown);
+    File('${chips.path}/IS61WV102416BLL-10.yaml')
+        .writeAsStringSync('organization: {words: 1048576, width: 16}\n');
+    final board = boardWithChipSizes(_board('de2-115'), chips.path);
+    setMemoryType(pending, board, 'data', 'sram');
     final data = _side(pending, 'data');
     expect(data['type'], 'sram');
-    expect(data['size'], '1M');
+    expect(data['size'], '2M');
     expect(data['cache'], isNotNull);
     expect(_clock(pending), {'mhz': 100});
     // O relógio vai no pedido, senão o Tools o tira junto da SDRAM.
@@ -80,10 +87,11 @@ void main() {
   test('as duas na SDRAM dividem o chip', () {
     final pending = _document();
     setMemoryType(pending, _board('de0-cv'), 'instructions', 'sdram');
-    expect(_side(pending, 'instructions')['offset'], '0x00001000');
-    expect(_side(pending, 'instructions')['size'], '124K');
-    expect(_side(pending, 'data')['offset'], '32M');
-    expect(_side(pending, 'data')['size'], '32M');
+    // Dados no começo do chip, instruções no topo; juntos, o chip menos a BOOT.
+    expect(_side(pending, 'instructions')['offset'], '0x03C01000');
+    expect(_side(pending, 'instructions')['size'], '4092K');
+    expect(_side(pending, 'data')['offset'], 0);
+    expect(_side(pending, 'data')['size'], '60M');
   });
 
   test('voltar ao tipo salvo não deixa alteração', () {

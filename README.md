@@ -89,17 +89,29 @@ Se o Tools encontra um erro, nada é gravado e os achados aparecem na parte de b
 
 As abas **Núcleo**, **Memória** e **Periféricos** têm os mesmos formulários da criação. O que eles não cobrem continua editável no bloco **Todos os campos** de cada uma. Projetos no formato antigo mostram a Memória só pelos campos.
 
-Cada lado da memória tem uma só memória, de um destes tipos:
+Cada memória é de um destes tipos:
 
-| Tipo | Instruções | Dados | A placa precisa de |
-| :--- | :---: | :---: | :--- |
-| Emulada em blocos da FPGA | sim | sim | nada |
-| Blocos da FPGA, dentro do Core (sem cache) | sim | sim | nada |
-| FLASH NOR | sim | não | chip de FLASH NOR |
-| SDRAM | sim | sim | chip de SDRAM |
-| SRAM | não | sim | chip de SRAM |
+| Grupo | Tipo | Instruções | Dados | A placa precisa de |
+| :--- | :--- | :---: | :---: | :--- |
+| RAM interna do Core | Blocos da FPGA, dentro do Core (sem cache) | sim | sim | nada |
+| Memória simulada | Em blocos de RAM, com o atraso de um chip | sim | sim | nada |
+| Chips da placa | FLASH NOR | sim | não | chip de FLASH NOR |
+| Chips da placa | SDRAM | sim | sim | chip de SDRAM |
+| Chips da placa | SRAM | não | sim | chip de SRAM |
 
-Ao trocar o tipo, o app ajusta o barramento, o tamanho, o relógio da memória externa e, com as duas na SDRAM, divide o chip ao meio. Confira o tamanho e use **Conferir**.
+A memória simulada também pode ficar nas LUTs da FPGA, e essa opção aparece quando o Tools a oferece.
+
+Ao trocar o tipo, o app ajusta o barramento, o tamanho e o relógio da memória externa. Todo tamanho numa memória externa mostra a capacidade do chip da placa. Confira o tamanho e use **Conferir**.
+
+Com instruções e dados na SDRAM aparece o bloco **Divisão da SDRAM**. Os dados ficam no começo do chip e as instruções no topo. Mude o tamanho de um lado e o outro recebe o resto. Da parte das instruções, o começo que corresponde ao que vem antes delas no mapa, como a BOOT_MEMORY, fica sem uso. Num chip de 64 MB, 4M de instruções e 60M de dados dão um programa de 4M menos a BOOT.
+
+Num projeto de placa, o botão **memória de instruções** acrescenta memórias depois da primeira, e cada uma pode ser removida. Ele exige o Tools 1.57.0 ou mais novo e uma Platform com o `mem_range_decoder`. Os dados continuam numa memória só.
+
+1. Podem ser simuladas, FLASH NOR ou SDRAM, com no máximo uma FLASH NOR e uma SDRAM. A primeira vem colada na BOOT_MEMORY. As seguintes começam onde a anterior termina, ou no endereço escrito, que o Tools pode recusar em **Conferir**.
+2. O boot, os bancos A/B e a cache de instruções ficam na primeira. Com uma delas na SDRAM, a cache é obrigatória.
+3. Carregar um programa na placa já gravada só escreve a primeira memória, e um programa que passa dela é recusado.
+4. Uma memória simulada depois da primeira só muda recompilando a FPGA. A FLASH NOR depois da primeira não é gravada por nenhuma ferramenta.
+5. O SDK da aba **Software** ainda exige uma só memória de instruções. Com mais de uma, use a aba **Programas**.
 
 No cartão de vídeo VGA, **Modo de vídeo** lista os modos da placa. Nem todo modo tem um relógio de pixel que o PLL faça com os relógios do projeto, e o Tools recusa os que não têm.
 
