@@ -30,7 +30,7 @@ const _types = {
     'Fica nos blocos de RAM da FPGA, no barramento, como se fosse um chip.',
   ),
   'onchip': (
-    'Blocos da FPGA, direto',
+    'Blocos da FPGA, dentro do Core',
     'O núcleo lê os blocos de RAM da FPGA pela própria porta, sem cache.',
   ),
   'flash': ('FLASH NOR da placa', 'O programa fica no chip de FLASH.'),
@@ -223,14 +223,22 @@ class MemoryForm extends StatelessWidget {
     BuildContext context,
     String side,
     String title,
-    String name,
-  ) {
+    String name, {
+    Widget? banks,
+  }) {
     final list = valueAt(pending.current, ['memory', side]);
     if (list is! List) return const [];
+    final first = list.firstOrNull;
     return [
+      _title(context, title),
+      // O que vale para o lado inteiro vem antes das memórias. A cache é a da
+      // primeira, e só existe para uma memória no barramento.
+      ?banks,
+      if (hasBoard && first is Map && first['type'] != 'onchip')
+        _cache(side, 0, name),
       for (var i = 0; i < list.length; i++)
         if (list[i] case final Map<dynamic, dynamic> memory) ...[
-          _title(context, list.length > 1 ? '$title ${i + 1}' : title),
+          if (list.length > 1) _title(context, 'Memória ${i + 1}'),
           if (memory['type'] != null)
             _type(context, side, i, '${memory['type']}'),
           if (memory['base'] != null) ...[
@@ -249,8 +257,6 @@ class MemoryForm extends StatelessWidget {
             i,
             'size',
           ]),
-          // A cache só existe para uma memória no barramento.
-          if (hasBoard && memory['type'] != 'onchip') _cache(side, i, name),
         ],
     ];
   }
@@ -329,8 +335,8 @@ class MemoryForm extends StatelessWidget {
           'instructions',
           'Memória de instruções (ROM)',
           'instruções',
+          banks: hasBoard ? _banks() : null,
         ),
-        if (hasBoard) _banks(),
         ..._side(context, 'data', 'Memória de dados (RAM)', 'dados'),
       ],
     );

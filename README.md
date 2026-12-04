@@ -94,7 +94,7 @@ Cada lado da memória tem uma só memória, de um destes tipos:
 | Tipo | Instruções | Dados | A placa precisa de |
 | :--- | :---: | :---: | :--- |
 | Emulada em blocos da FPGA | sim | sim | nada |
-| Blocos da FPGA, direto no núcleo (sem cache) | sim | sim | nada |
+| Blocos da FPGA, dentro do Core (sem cache) | sim | sim | nada |
 | FLASH NOR | sim | não | chip de FLASH NOR |
 | SDRAM | sim | sim | chip de SDRAM |
 | SRAM | não | sim | chip de SRAM |
