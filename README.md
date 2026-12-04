@@ -9,7 +9,7 @@ Aplicativo Flutter para Linux que cria e edita projetos Insper-RISC-V. As escolh
 1. Linux x86_64 com glibc 2.34 ou mais nova e GTK 3.
 2. Docker, e o seu usuário com permissão para rodar contêineres (`docker run hello-world` funciona sem `sudo`).
 3. Acesso à internet na primeira abertura, para baixar a imagem `dev_tools` e a base.
-4. A imagem `dev_tools` com o Tools 1.49.0 ou mais novo. Com uma imagem mais antiga o app avisa e não segue.
+4. A imagem `dev_tools` com o Tools 1.49.0 ou mais novo. Com uma imagem mais antiga o app avisa e não segue. Os recursos que o `describe` da imagem não informa ficam escondidos.
 
 ### 1.2 Gerar o pacote
 
@@ -89,35 +89,39 @@ Se o Tools encontra um erro, nada é gravado e os achados aparecem na parte de b
 
 As abas **Núcleo**, **Memória** e **Periféricos** têm os mesmos formulários da criação. O que eles não cobrem continua editável no bloco **Todos os campos** de cada uma. Projetos no formato antigo mostram a Memória só pelos campos.
 
-Cada memória é de um destes tipos:
+Os tipos de cada lado, o lugar em que cada um vale e quantos cabem vêm do `describe` da placa (`memory_support`). Com uma imagem do Tools que não o informa, o tipo das memórias só é mostrado.
 
-| Grupo | Tipo | Instruções | Dados | A placa precisa de |
-| :--- | :--- | :---: | :---: | :--- |
-| RAM interna do Core | Blocos da FPGA, dentro do Core (sem cache) | sim | sim | nada |
-| Memória simulada | Em blocos de RAM, com o atraso de um chip | sim | sim | nada |
-| Chips da placa | FLASH NOR | sim | não | chip de FLASH NOR |
-| Chips da placa | SDRAM | sim | sim | chip de SDRAM |
-| Chips da placa | SRAM | não | sim | chip de SRAM |
+| Grupo no seletor | Tipo | Observação |
+| :--- | :--- | :--- |
+| RAM interna do Core | Blocos da FPGA, dentro do Core, sem cache | Nas instruções vale sozinha ou como a primeira de várias; nos dados, só sozinha |
+| Memória simulada | Em blocos de RAM ou em LUTs, com o atraso de um chip | LUTs comportam poucos KB e aparecem quando o Tools as oferece |
+| Chips da placa | FLASH NOR, SDRAM e SRAM | Só os chips que a placa tem |
 
-A memória simulada também pode ficar nas LUTs da FPGA, e essa opção aparece quando o Tools a oferece.
+Ao trocar o tipo, o app ajusta o barramento, o tamanho e o relógio da memória externa. Todo tamanho numa memória externa mostra a capacidade do chip. Confira o tamanho e use **Conferir**.
 
-Ao trocar o tipo, o app ajusta o barramento, o tamanho e o relógio da memória externa. Todo tamanho numa memória externa mostra a capacidade do chip da placa. Confira o tamanho e use **Conferir**.
+### 3.1 Várias memórias
 
-Com instruções e dados na SDRAM aparece o bloco **Divisão da SDRAM**. Os dados ficam no começo do chip e as instruções no topo. Mude o tamanho de um lado e o outro recebe o resto. Da parte das instruções, o começo que corresponde ao que vem antes delas no mapa, como a BOOT_MEMORY, fica sem uso. Num chip de 64 MB, 4M de instruções e 60M de dados dão um programa de 4M menos a BOOT.
+Os botões **memória de instruções** e **memória de dados** acrescentam memórias depois da primeira, e cada uma pode ser removida. Eles exigem uma Platform com o `mem_range_decoder`.
 
-Num projeto de placa, o botão **memória de instruções** acrescenta memórias depois da primeira, e cada uma pode ser removida. Ele exige o Tools 1.57.0 ou mais novo e uma Platform com o `mem_range_decoder`. Os dados continuam numa memória só.
+1. A primeira de instruções vem colada na BOOT_MEMORY. As seguintes começam onde a anterior termina, ou no endereço escrito. O app avisa quando sobra um intervalo.
+2. Os dados ficam em endereços seguidos. A última guarda `stdout`, `tohost`, `fromhost` e a pilha.
+3. Todas as instruções ficam antes dos dados. Quando preciso, o app empurra a RAM.
+4. Cada lado tem uma cache, na primeira memória que a aceita. Com a primeira de instruções dentro do Core, a cache fica na memória seguinte.
+5. Uma memória que não é gravada com a placa já ligada traz esse aviso, assim como a de LUTs nos dados, que a JTAG não alcança.
 
-1. Podem ser simuladas, FLASH NOR ou SDRAM, com no máximo uma FLASH NOR e uma SDRAM. A primeira vem colada na BOOT_MEMORY. As seguintes começam onde a anterior termina, ou no endereço escrito, que o Tools pode recusar em **Conferir**.
-2. O boot, os bancos A/B e a cache de instruções ficam na primeira. Com uma delas na SDRAM, a cache é obrigatória.
-3. Carregar um programa na placa já gravada só escreve a primeira memória, e um programa que passa dela é recusado.
-4. Uma memória simulada depois da primeira só muda recompilando a FPGA. A FLASH NOR depois da primeira não é gravada por nenhuma ferramenta.
-5. O SDK da aba **Software** ainda exige uma só memória de instruções. Com mais de uma, use a aba **Programas**.
+Um programa grande, como o do DOOM, usa a primeira memória de instruções dentro do Core, a segunda na SDRAM e os dados na mesma SDRAM.
+
+### 3.2 Chip dividido
+
+Com instruções e dados no mesmo chip (SDRAM ou SRAM), aparece o bloco **Divisão**. Os dados ficam no começo do chip e as instruções no topo. Mude o tamanho de um lado e o outro recebe o resto. Da parte das instruções, o começo que corresponde ao que vem antes delas no mapa, como a BOOT_MEMORY, fica sem uso. Num chip de 64 MB, 4M de instruções e 60M de dados dão um programa de 4M menos a BOOT.
+
+### 3.3 Vídeo e programas
 
 No cartão de vídeo VGA, **Modo de vídeo** lista os modos da placa. Nem todo modo tem um relógio de pixel que o PLL faça com os relógios do projeto, e o Tools recusa os que não têm.
 
-A aba **Programas** compila os programas em C do projeto e os roda no Spike. Nos alvos de simulação e ASIC, **Simular** os roda no hardware.
+A aba **Programas** compila os programas do projeto e os roda no Spike. Nos alvos de simulação e ASIC, **Simular** os roda no hardware. Um projeto criado com alguma linguagem marcada já traz o programa `tests/c/ola`.
 
-### 3.1 Projetos ASIC
+### 3.4 Projetos ASIC
 
 O alvo ASIC aparece na criação quando a base o oferece e precisa do Tools 1.51.0 ou mais novo na imagem `dev_tools`. Um projeto ASIC não tem placa e ganha a aba **ASIC**, que trabalha sobre o arquivo salvo.
 
@@ -128,7 +132,7 @@ O alvo ASIC aparece na criação quando a base o oferece e precisa do Tools 1.51
 
 O relatório traz os erros, as macros, as caixas-pretas encontradas, os bits sem reset e as células. A conferência é estrutural; rode os programas em **Simular** antes de considerar a netlist verificada.
 
-### 3.2 Aplicação C, C++ ou Rust
+### 3.5 Aplicação C, C++ ou Rust
 
 Num projeto novo, a aba **Software** cria as aplicações em C, C++ e Rust, cada uma em `software/<c|cpp|rust>`, com o SDK da base (`hardware/Platform/sdk`) e os drivers dos periféricos da plataforma. Depois de **Gerar**, os drivers são atualizados.
 
@@ -136,9 +140,9 @@ Num projeto novo, a aba **Software** cria as aplicações em C, C++ e Rust, cada
 2. Clique em **Abrir no VS Code** e escolha **Reopen in Container**.
 3. Use as tarefas `RV32:`. O guia está em `hardware/Platform/sdk/README.md`.
 
-A aplicação exige um núcleo RV32I, uma região de instruções, uma de dados e as áreas reservadas `stdout`, `tohost` e `fromhost`.
+A aplicação exige um núcleo RV32I, memória de instruções, memória de dados e as áreas reservadas `stdout`, `tohost` e `fromhost`.
 
-### 3.3 Migrar para outra placa
+### 3.6 Migrar para outra placa
 
 Num projeto de placa salvo, o botão **Migrar para outra placa**, na barra do editor, cria um projeto novo para outra placa. O original não é alterado. O botão aparece quando o `riscv-tools` da imagem tem o `project migrate`.
 
