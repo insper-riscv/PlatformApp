@@ -1149,7 +1149,12 @@ class _EditorPageState extends State<EditorPage> {
             child: const Text('Compilar'),
           ),
           FilledButton.tonal(
-            onPressed: run('Spike', ['spike-run']),
+            // O Spike lê o que o compilar grava: sem isso ele falha.
+            onPressed: run(
+              'Spike',
+              ['spike-run'],
+              before: ['compile', '--emit', 'mif'],
+            ),
             child: const Text('Rodar no Spike'),
           ),
           FilledButton.tonal(
@@ -1157,11 +1162,13 @@ class _EditorPageState extends State<EditorPage> {
                 ? run(
                     'Simular',
                     ['sim'],
-                    // A simulação lê o que o `--emit hex` grava, e o botão
-                    // Compilar só gera o `mif`.
-                    before: _view?.target == 'simulation'
-                        ? ['compile', '--emit', 'hex']
-                        : null,
+                    // Cada alvo lê o que um `--emit` grava: o de simulação o
+                    // `hex`, o ASIC o `mif`.
+                    before: [
+                      'compile',
+                      '--emit',
+                      _view?.target == 'simulation' ? 'hex' : 'mif',
+                    ],
                   )
                 : null,
             child: const Text('Simular (GHDL/cocotb)'),
