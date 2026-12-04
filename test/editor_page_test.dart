@@ -272,7 +272,7 @@ void main() {
       {
         'op': 'set',
         'path': ['peripherals', 'TIMER0'],
-        'value': {'kind': 'timer', 'base': 'auto'},
+        'value': {'kind': 'timer', 'base': 'auto', 'size': 32},
       },
       {
         'op': 'delete',

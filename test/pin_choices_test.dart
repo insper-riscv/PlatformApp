@@ -167,7 +167,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(valueAt(pending.current, ['peripherals', 'I2C']), {
       'kind': 'i2c',
-      'role': 'i2c',
       'base': 'auto',
       'pins': {'scl': 'GPIO_0[0]'},
     });

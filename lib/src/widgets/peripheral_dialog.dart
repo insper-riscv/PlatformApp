@@ -61,10 +61,20 @@ class _PeripheralDialogState extends State<PeripheralDialog> {
     super.dispose();
   }
 
+  /// O que o Tools exige de um bloco novo além do endereço, e o `describe`
+  /// não informa.
+  static const _required = {
+    'gpio': {'groups': 'all'},
+    'seg_display': {'groups': 'all'},
+    'timer': {'size': 32},
+  };
+
   Map<String, dynamic> get _block => {
     'kind': _kind!.kind,
-    'role': ?_role,
+    // Um tipo de um papel só não aceita `role`: quem escolhe é quem tem mais.
+    if (_kind!.roles.length > 1) 'role': ?_role,
     'base': 'auto',
+    ...?_required[_kind!.kind],
     for (final e in _values.entries)
       if (e.value.trim().isNotEmpty)
         e.key: parseFieldValue(e.value, _textual(_kind!, e.key) ? '' : null),
