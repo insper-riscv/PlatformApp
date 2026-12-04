@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "command": "platform.show",
-  "tools_version": "1.49.0",
+  "tools_version": "1.62.0",
   "ok": true,
   "data": {
     "platform": "src/cyclone-v/meu-projeto/platform.yaml",
@@ -249,7 +249,8 @@
           "size_bytes": 640
         }
       ]
-    }
+    },
+    "migration": null
   },
   "problems": []
 }

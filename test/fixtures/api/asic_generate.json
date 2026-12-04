@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "command": "asic.generate",
-  "tools_version": "1.51.0",
+  "tools_version": "1.62.0",
   "ok": true,
   "data": {
     "top": "chip_asic_top",

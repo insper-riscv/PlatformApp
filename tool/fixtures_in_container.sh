@@ -22,20 +22,24 @@ tools() {
 }
 
 tools base_status_absent base status --base "${base}"
-tools base_fetch base fetch --base "${base}"
+source=()
+[[ -d /work/Platform ]] && source=(--source /work/Platform)
+tools base_fetch base fetch --base "${base}" "${source[@]}"
 tools base_status base status --base "${base}"
 tools describe describe --base "${base}" --board de0-cv
 # Os dados da MKR Vidor 4000 são GPL-3.0-only e ficam fora do repositório.
 jq 'del(.data.boards[] | select(.name == "mkr-vidor-4000"))' "${out}/describe.json" >"${out}/describe.tmp"
 mv "${out}/describe.tmp" "${out}/describe.json"
+# Os pinos da DE0-CV e os sinais por tipo, para as listas de pinos.
+jq '.data.boards |= map(select(.name == "de0-cv"))' "${out}/describe.json" >"${out}/describe_pins.json"
 
 spec='{"schema_version":1,"name":"Meu Projeto","target":"fpga","board":"de0-cv","ram":"64M","peripherals":["clint","plic","ledr"],"generate":true}'
 tools new_project new-project --spec - --dir "${projects}" --base "${base}" <<<"${spec}"
 tools err_exists new-project --spec - --dir "${projects}" --base "${base}" <<<"${spec}"
 tools err_unknown_board new-project --spec - --dir "${projects}" --base "${base}" \
     <<<'{"schema_version":1,"name":"x","target":"fpga","board":"nope"}'
-tools err_unavailable_target new-project --spec - --dir "${projects}" --base "${base}" \
-    <<<'{"schema_version":1,"name":"s","target":"simulation"}'
+# `err_unavailable_target.json` é de um Tools em que o alvo de simulação ainda
+# não existia; os de hoje criam os três.
 tools err_unsupported_schema new-project --spec - --dir "${projects}" --base "${base}" \
     <<<'{"schema_version":2,"name":"s","target":"fpga"}'
 
@@ -51,6 +55,18 @@ tools err_check_failed --root "${root}" platform apply --platform "${platform}" 
 tools err_stale_revision --root "${root}" platform apply --platform "${platform}" --changes - \
     <<<'{"schema_version":1,"revision":"sha256:0","changes":[]}'
 tools apply --root "${root}" platform apply --platform "${platform}" --changes - <<<"${request}"
+
+# O migrador (Tools com `project.migrate`), a partir de um projeto próprio.
+old="${projects}/migrar" new="${projects}/migrar-de0-nano"
+tools describe_migrate describe --base "${base}"
+jq '.data.boards |= map(select(.name == "de0-cv" or .name == "de0-nano" or .name == "de2-115"))' \
+    "${out}/describe_migrate.json" >"${out}/describe.tmp"
+mv "${out}/describe.tmp" "${out}/describe_migrate.json"
+riscv-tools new-project --spec - --dir "${projects}" --base "${base}" >/dev/null 2>&1 \
+    <<<'{"schema_version":1,"name":"migrar","target":"fpga","board":"de0-cv","ram":"64M","peripherals":["clint","plic","ledr","hex","kbd"]}'
+tools migrate_dry project migrate --dir "${old}" --board de0-nano --to "${new}" --base "${base}" --dry-run
+tools migrate project migrate --dir "${old}" --board de0-nano --to "${new}" --base "${base}"
+tools show_migration --root "${new}/hardware" platform show --platform src/cyclone-iv-e/migrar/platform.yaml
 
 if [[ -d /work/legacy ]]; then
     tools legacy_show --root /work/legacy platform show --platform src/cyclone-v/de0-cv/platform.yaml

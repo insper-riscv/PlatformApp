@@ -1,0 +1,815 @@
+/// As memórias de cada lado e o que depende do conjunto delas. Que tipos cada
+/// lado aceita, em que posição e quantos vêm do `memory_support` do
+/// `describe`; aqui só se escreve o `platform.yaml` de acordo, e quem decide
+/// se o resultado vale continua sendo o Tools.
+library;
+
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:yaml/yaml.dart';
+
+import 'tools/changes.dart';
+import 'tools/models.dart';
+
+const memorySides = ['instructions', 'data'];
+
+/// O nome, no `board.memories`, do chip que um `type` do `platform.yaml` usa.
+/// Um tipo fora daqui fica dentro da FPGA.
+const _boardChip = {'flash': 'nor', 'sdram': 'sdram', 'sram': 'sram'};
+
+/// A cache com que um lado começa quando passa a poder tê-la.
+const _defaultCache = {'size_bits': 32768};
+
+/// A memória em LUTs é pequena: é com este tamanho que ela começa.
+const lutBytes = 4096;
+
+/// `64M`, `0x1000` ou um número, em bytes; null para o que for expressão.
+int? parseBytes(Object? value) {
+  if (value is int) return value;
+  if (value is! String) return null;
+  final text = value.trim();
+  if (text.startsWith('0x')) return int.tryParse(text);
+  final found = RegExp(r'^(\d+)([KM])?$').firstMatch(text);
+  if (found == null) return null;
+  final shift = switch (found[2]) {
+    'K' => 10,
+    'M' => 20,
+    _ => 0,
+  };
+  return int.parse(found[1]!) << shift;
+}
+
+/// Bytes como o `platform.yaml` os escreve: `60M`, `4092K` ou o número.
+String sizeText(int bytes) => bytes % (1 << 20) == 0
+    ? '${bytes >> 20}M'
+    : bytes % 1024 == 0
+    ? '${bytes >> 10}K'
+    : '$bytes';
+
+/// Um endereço como o `platform.yaml` o escreve.
+String addressText(int value) =>
+    '0x${value.toRadixString(16).toUpperCase().padLeft(8, '0')}';
+
+/// A capacidade do chip da placa para o `type` [type]; null sem o chip ou sem
+/// saber o tamanho dele.
+int? chipBytes(BoardInfo board, String type) {
+  final memory = board.memories[_boardChip[type]];
+  final bytes = memory is Map ? memory['bytes'] : null;
+  return bytes is int ? bytes : null;
+}
+
+/// A placa com os bytes de todos os chips. O `describe` só os diz para a
+/// SDRAM; os outros saem dos arquivos de chip da base, na pasta [chips]
+/// (`Memory/chips`), que é de onde o Tools também os lê.
+BoardInfo boardWithChipSizes(BoardInfo board, String chips) {
+  int? read(Object? chip, Object? count) {
+    if (chip is! String ||
+        !RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*$').hasMatch(chip)) {
+      return null;
+    }
+    try {
+      final file = File(p.join(chips, '$chip.yaml'));
+      final doc = loadYaml(file.readAsStringSync());
+      final organization = doc['organization'];
+      final words = organization['words'] as int;
+      final width = organization['width'] as int;
+      return words * width ~/ 8 * (count is int ? count : 1);
+    } on Object {
+      // Arquivo ausente ou noutro formato: a capacidade fica desconhecida.
+      return null;
+    }
+  }
+
+  final json = deepCopy(board.json) as Map<String, dynamic>;
+  final memories = json['memories'];
+  if (memories is Map) {
+    for (final memory in memories.values) {
+      if (memory is Map && memory['bytes'] == null) {
+        memory['bytes'] = read(memory['chip'], memory['chips']);
+      }
+    }
+  }
+  return BoardInfo(json);
+}
+
+// ---- o documento ----------------------------------------------------------
+
+/// As memórias de um lado, na ordem do documento.
+List<Map<dynamic, dynamic>> memoriesOf(Object? document, String side) {
+  final list = valueAt(document, ['memory', side]);
+  return [
+    if (list is List)
+      for (final memory in list)
+        if (memory is Map) memory,
+  ];
+}
+
+List<Map<dynamic, dynamic>> instructionMemories(Object? document) =>
+    memoriesOf(document, 'instructions');
+
+Map<String, List<Map<String, dynamic>>> _copy(Object? document) => {
+  for (final side in memorySides)
+    side: [
+      for (final memory in memoriesOf(document, side))
+        deepCopy(memory) as Map<String, dynamic>,
+    ],
+};
+
+/// O menor múltiplo em potência de dois, a partir de 4K, que cobre [bytes].
+int _powerOfTwo(int bytes) {
+  var power = 4096;
+  while (power < bytes) {
+    power <<= 1;
+  }
+  return power;
+}
+
+/// Onde cada memória de um lado começa; null quando um valor é uma expressão.
+///
+/// Nas instruções a primeira sem `base` começa onde a BOOT_MEMORY termina e as
+/// outras onde a anterior termina. Depois de uma primeira dentro do Core, a
+/// seguinte começa no fim da janela direta: a potência de dois que cobre a
+/// BOOT_MEMORY e essa memória. Os dados são contíguos.
+List<int?> memoryBases(Object? document, String side) {
+  final memories = memoriesOf(document, side);
+  int? next;
+  if (side == 'instructions') {
+    final start = parseBytes(valueAt(document, ['memory', 'boot', 'base']));
+    final boot = parseBytes(valueAt(document, ['memory', 'boot', 'size']));
+    next = start == null || boot == null ? null : start + boot;
+  }
+  final bases = <int?>[];
+  for (final (i, memory) in memories.indexed) {
+    final base = memory['base'] == null ? next : parseBytes(memory['base']);
+    final size = parseBytes(memory['size']);
+    bases.add(base);
+    next = base == null || size == null ? null : base + size;
+    if (i == 0 &&
+        side == 'instructions' &&
+        memories.length > 1 &&
+        memory['type'] == 'onchip' &&
+        next != null) {
+      next = _powerOfTwo(next);
+    }
+  }
+  return bases;
+}
+
+List<int?> instructionBases(Object? document) =>
+    memoryBases(document, 'instructions');
+
+/// Os bytes sem memória entre a instrução [index] e a que vem antes dela no
+/// mapa; 0 quando ela está colada, ou quando não dá para saber.
+int instructionGap(Object? document, int index) {
+  final memories = instructionMemories(document);
+  final bases = instructionBases(document);
+  if (index < 1 || index >= memories.length || bases[index] == null) return 0;
+  var end = 0;
+  for (var i = 0; i < memories.length; i++) {
+    final base = bases[i];
+    final size = parseBytes(memories[i]['size']);
+    if (i == index || base == null || size == null) continue;
+    if (base < bases[index]! && base + size > end) end = base + size;
+  }
+  return end > 0 && bases[index]! > end ? bases[index]! - end : 0;
+}
+
+// ---- o que a placa aceita -------------------------------------------------
+
+/// Os tipos que o lado [side] aceita na placa, na ordem do `describe`; vazio
+/// num Tools que não os informa.
+List<String> memoryTypes(BoardInfo board, String side) => [
+  for (final type in board.memorySupport?.side(side).types ?? const [])
+    type.type,
+];
+
+/// Os tipos que a memória [index] do lado pode ter, num lado com [count]
+/// memórias (as de hoje, quando omitido).
+List<String> offeredTypes(
+  BoardInfo board,
+  Object? document,
+  String side,
+  int index, {
+  required bool onchipWithBus,
+  int? count,
+}) {
+  final support = board.memorySupport?.side(side);
+  if (support == null) return const [];
+  final memories = memoriesOf(document, side);
+  final total = count ?? memories.length;
+  bool allowed(MemoryTypeSupport type) {
+    if (total <= 1) return type.alone;
+    if (!type.combined || type.firstOnly && index != 0) return false;
+    // Dentro do Core com outras no barramento depende do Tools.
+    if (type.type == 'onchip' && side == 'instructions' && !onchipWithBus) {
+      return false;
+    }
+    final max = type.max;
+    if (max == null) return true;
+    final others = [
+      for (final (i, memory) in memories.indexed)
+        if (i != index && memory['type'] == type.type) memory,
+    ];
+    return others.length < max;
+  }
+
+  return [
+    for (final type in support.types)
+      if (allowed(type)) type.type,
+  ];
+}
+
+/// Se o lado aceita mais uma memória.
+bool canAddMemory(
+  BoardInfo board,
+  Object? document,
+  String side, {
+  required bool onchipWithBus,
+}) {
+  final support = board.memorySupport?.side(side);
+  final memories = memoriesOf(document, side);
+  if (support == null || memories.isEmpty) return false;
+  final most = support.maxMemories;
+  if (most != null && memories.length >= most) return false;
+  final first = support.type(memories.first['type']);
+  if (first == null || !first.combined) return false;
+  if (first.type == 'onchip' && side == 'instructions' && !onchipWithBus) {
+    return false;
+  }
+  return offeredTypes(
+    board,
+    document,
+    side,
+    memories.length,
+    onchipWithBus: onchipWithBus,
+    count: memories.length + 1,
+  ).isNotEmpty;
+}
+
+// ---- tamanhos -------------------------------------------------------------
+
+/// Os que usam os recursos internos da FPGA.
+const _internal = {'emulated', 'onchip'};
+
+/// Acima disto de blocos de RAM, a FPGA começa com 64K simulados, não 16K.
+const _largeBlockRam = 256 * 1024;
+
+num? _memClock(BoardInfo board) {
+  final clocks = board.defaults?['clocks'];
+  final mem = clocks is Map ? clocks['mem'] : null;
+  final mhz = mem is Map ? mem['mhz'] : null;
+  return mhz is num ? mhz : null;
+}
+
+/// Quanto cabe nos blocos da FPGA, pelos padrões da placa.
+int? _blockBytes(BoardInfo board, String side) {
+  final memory = board.defaults?['memory'];
+  final entry = memory is Map ? memory[side] : null;
+  if (entry is Map && entry['type'] == 'emulated') {
+    return entry['size_bytes'] as int?;
+  }
+  final resources = board.json['resources'];
+  final ram = resources is Map ? resources['block_ram'] : null;
+  if (ram is! Map) return 16 * 1024;
+  final total =
+      (ram['blocks'] as int? ?? 0) * (ram['bits_per_block'] as int? ?? 0) ~/ 8;
+  return total < _largeBlockRam ? 16 * 1024 : 64 * 1024;
+}
+
+/// O tamanho com que o lado começa no tipo [type], vindo de [before].
+int _sizeFor(
+  BoardInfo board,
+  String side,
+  String type,
+  String? before,
+  int size,
+) {
+  if (_internal.contains(type)) {
+    if (_internal.contains(before)) return size;
+    final limit = _blockBytes(board, side);
+    return limit != null && size > limit ? limit : size;
+  }
+  final capacity = chipBytes(board, type);
+  if (capacity == null) return size;
+  // Quem sai dos blocos da FPGA para os dados passa a ter o chip.
+  final grows = side == 'data' && _internal.contains(before);
+  return grows || size > capacity ? capacity : size;
+}
+
+/// Uma memória nova depois da primeira. Não tem `base`: o Tools a põe em
+/// seguida à anterior. Os dados num chip começam com ele inteiro.
+Map<String, dynamic> _newMemory(BoardInfo board, String side, String type) {
+  final chip = chipBytes(board, type);
+  final size = _internal.contains(type)
+      ? 16 * 1024
+      : side == 'data' && chip != null
+      ? chip
+      : 1 << 20;
+  return {'type': type, 'size': sizeText(size), 'on_bus': true};
+}
+
+// ---- edições --------------------------------------------------------------
+
+/// Troca o tipo da memória [index] do lado [side]. Voltar ao tipo salvo
+/// devolve a memória como o arquivo a tem.
+void setMemoryType(
+  PendingDocument pending,
+  BoardInfo board,
+  String side,
+  String type, {
+  int index = 0,
+}) {
+  final lists = _copy(pending.current);
+  final list = lists[side]!;
+  if (index >= list.length || list[index]['type'] == type) return;
+  final before = list[index];
+  final saved = pending.savedAt(['memory', side, index]);
+  final Map<String, dynamic> next;
+  if (saved is Map && saved['type'] == type) {
+    next = deepCopy(saved) as Map<String, dynamic>;
+  } else if (index > 0) {
+    next = _newMemory(board, side, type);
+  } else {
+    next = deepCopy(before) as Map<String, dynamic>
+      ..remove('offset')
+      ..['type'] = type;
+    final size = parseBytes(before['size']);
+    if (size != null) {
+      final fit = _sizeFor(board, side, type, '${before['type']}', size);
+      if (fit != size) next['size'] = sizeText(fit);
+    }
+  }
+  // O endereço é escolha de quem o deu, não do tipo.
+  before.containsKey('base')
+      ? next['base'] = before['base']
+      : next.remove('base');
+  list[index] = next;
+  _commit(pending, board, side, lists);
+}
+
+/// Mais uma memória no fim do lado, no primeiro tipo que cabe ali.
+void addMemory(
+  PendingDocument pending,
+  BoardInfo board,
+  String side, {
+  bool onchipWithBus = true,
+}) {
+  if (!canAddMemory(
+    board,
+    pending.current,
+    side,
+    onchipWithBus: onchipWithBus,
+  )) {
+    return;
+  }
+  final lists = _copy(pending.current);
+  final list = lists[side]!;
+  final types = offeredTypes(
+    board,
+    pending.current,
+    side,
+    list.length,
+    onchipWithBus: onchipWithBus,
+    count: list.length + 1,
+  );
+  final saved = pending.savedAt(['memory', side, list.length]);
+  list.add(
+    saved is Map && types.contains(saved['type'])
+        ? deepCopy(saved) as Map<String, dynamic>
+        : _newMemory(board, side, types.first),
+  );
+  _commit(pending, board, side, lists);
+}
+
+/// Tira a memória [index], que nunca é a primeira. Um endereço escrito nas
+/// outras instruções é escolha da pessoa e continua.
+void removeMemory(
+  PendingDocument pending,
+  BoardInfo board,
+  String side,
+  int index,
+) {
+  final lists = _copy(pending.current);
+  if (index < 1 || index >= lists[side]!.length) return;
+  lists[side]!.removeAt(index);
+  _commit(pending, board, side, lists);
+}
+
+/// Onde a memória simulada guarda os dados: `lut` nas LUTs da FPGA; null, nos
+/// blocos de RAM, não se escreve. Em LUTs ela começa pequena.
+void setStorage(
+  PendingDocument pending,
+  BoardInfo board,
+  String side,
+  int index,
+  String? storage,
+) {
+  final lists = _copy(pending.current);
+  if (index >= lists[side]!.length) return;
+  final memory = lists[side]![index];
+  if (memory['storage'] == storage) return;
+  final saved = pending.savedAt(['memory', side, index]);
+  if (storage == null) {
+    memory.remove('storage');
+    if (saved is Map &&
+        saved['type'] == memory['type'] &&
+        saved['storage'] == null) {
+      memory['size'] = saved['size'];
+    }
+  } else {
+    memory['storage'] = storage;
+    final size = parseBytes(memory['size']);
+    if (size != null && size > lutBytes) memory['size'] = sizeText(lutBytes);
+  }
+  _commit(pending, board, side, lists);
+}
+
+/// Acerta o que depende do conjunto das memórias depois de um campo mudar: a
+/// divisão dos chips, o relógio das memórias externas e o lugar da RAM.
+void arrange(PendingDocument pending, BoardInfo board) {
+  final lists = _copy(pending.current);
+  _normalize(pending, board, lists);
+  _write(pending, lists);
+  _clock(pending, board);
+  pushData(pending);
+}
+
+/// Aplica as listas editadas, com a cache no primeiro segmento que a aceita.
+void _commit(
+  PendingDocument pending,
+  BoardInfo board,
+  String edited,
+  Map<String, List<Map<String, dynamic>>> lists,
+) {
+  final support = board.memorySupport;
+  if (support != null) {
+    final before = memoriesOf(pending.current, edited);
+    final side = support.side(edited);
+    final list = lists[edited]!;
+    bool takes(Map<dynamic, dynamic> m) => side.type(m['type'])?.cache ?? false;
+    var cache = before.map((m) => m['cache']).nonNulls.firstOrNull;
+    // Um lado que não podia ter cache começa a tê-la ligada quando pode.
+    if (cache == null && before.isNotEmpty && !before.any(takes)) {
+      cache = pending.savedAt(['memory', edited, 0, 'cache']) ?? _defaultCache;
+    }
+    final at = list.indexWhere(takes);
+    final kept = at < 0 ? null : list[at]['cache'] ?? cache;
+    for (final memory in list) {
+      memory.remove('cache');
+    }
+    if (kept != null) list[at]['cache'] = deepCopy(kept);
+  }
+  _normalize(pending, board, lists);
+  _write(pending, lists);
+  _clock(pending, board);
+  pushData(pending);
+}
+
+/// Se os tipos e a quantidade de memórias são os do arquivo.
+bool _sameShape(
+  PendingDocument pending,
+  Map<String, List<Map<String, dynamic>>> lists,
+) => memorySides.every((side) {
+  final saved = pending.savedAt(['memory', side]);
+  if (saved is! List || saved.length != lists[side]!.length) return false;
+  return [
+    for (final (i, memory) in lists[side]!.indexed)
+      saved[i] is Map && (saved[i] as Map)['type'] == memory['type'],
+  ].every((same) => same);
+});
+
+/// Deixa em cada memória só o que o tipo e a posição dela aceitam.
+void _normalize(
+  PendingDocument pending,
+  BoardInfo board,
+  Map<String, List<Map<String, dynamic>>> lists,
+) {
+  final sameShape = _sameShape(pending, lists);
+  final shared = board.memorySupport?.sharedChips ?? const [];
+  for (final side in memorySides) {
+    for (final (i, memory) in lists[side]!.indexed) {
+      final type = memory['type'];
+      final saved = pending.savedAt(['memory', side, i]);
+      final savedHere = saved is Map && saved['type'] == type ? saved : null;
+      // O Tools quer `on_bus` nos dois lados ou em nenhum.
+      if (!sameShape) {
+        memory['on_bus'] = type != 'onchip';
+      } else if (savedHere != null) {
+        savedHere.containsKey('on_bus')
+            ? memory['on_bus'] = savedHere['on_bus']
+            : memory.remove('on_bus');
+      }
+      if (type != 'emulated') {
+        for (final field in const ['latency', 'sector_bytes', 'storage']) {
+          memory.remove(field);
+        }
+      }
+      if (side == 'data') {
+        memory.remove('sector_bytes');
+        if (i > 0) {
+          memory.remove('fetch');
+          // Os dados são contíguos: só a primeira diz onde começa.
+          if (!sameShape) memory.remove('base');
+        } else if (type == 'onchip' && lists[side]!.length == 1) {
+          // A RAM lida direto pelo núcleo não é alcançada pela busca.
+          memory.remove('fetch');
+        }
+      }
+      if (!shared.contains(type)) memory.remove('offset');
+    }
+  }
+  _splits(pending, board, lists);
+}
+
+/// Escreve as listas no pedido: só vai ao Tools o que difere do arquivo.
+void _write(
+  PendingDocument pending,
+  Map<String, List<Map<String, dynamic>>> lists,
+) {
+  void diff(List<Object> path, Map<dynamic, dynamic> from, Map to) {
+    for (final key in from.keys) {
+      if (!to.containsKey(key)) pending.delete([...path, '$key']);
+    }
+    for (final entry in to.entries) {
+      final key = '${entry.key}';
+      final old = from[key];
+      if (!from.containsKey(key)) {
+        pending.set([...path, key], entry.value);
+      } else if (old is Map && entry.value is Map) {
+        diff([...path, key], old, entry.value as Map);
+      } else if (!sameValue(old, entry.value)) {
+        pending.set([...path, key], entry.value);
+      }
+    }
+  }
+
+  for (final side in memorySides) {
+    final path = <Object>['memory', side];
+    if (pending.savedAt(path) is! List) continue;
+    pending.revert(path);
+    final saved = pending.savedAt(path)! as List;
+    final list = lists[side]!;
+    for (final (i, memory) in list.indexed) {
+      i < saved.length && saved[i] is Map
+          ? diff([...path, i], saved[i] as Map, memory)
+          : pending.set([...path, i], memory);
+    }
+    for (var i = saved.length - 1; i >= list.length; i--) {
+      pending.delete([...path, i]);
+    }
+  }
+}
+
+/// O relógio das memórias externas só vai no pedido quando os chips em uso
+/// mudam.
+void _clock(PendingDocument pending, BoardInfo board) {
+  const path = <Object>['clocks', 'mem'];
+  Set<Object?> chips(Object? Function(String side) list) => {
+    for (final side in memorySides)
+      if (list(side) case final List<dynamic> memories)
+        for (final memory in memories)
+          if (memory is Map && _boardChip.containsKey(memory['type']))
+            memory['type'],
+  };
+
+  final now = chips((side) => valueAt(pending.current, ['memory', side]));
+  final file = chips((side) => pending.savedAt(['memory', side]));
+  pending.revert(path);
+  if (now.length == file.length && now.containsAll(file)) return;
+  if (now.isEmpty) {
+    pending.delete(path);
+    return;
+  }
+  final clock =
+      pending.savedAt(path) ??
+      (_memClock(board) == null ? null : {'mhz': _memClock(board)});
+  if (clock != null) pending.force(path, clock);
+}
+
+/// A base da RAM que o app empurrou, para poder devolvê-la.
+final _pushed = Expando<String>();
+
+/// A base que o app deu à RAM; null quando ela está onde a pessoa a pôs.
+String? pushedBase(PendingDocument pending) => _pushed[pending];
+
+/// Todas as instruções ficam antes dos dados: a RAM que ficaria por baixo
+/// delas vai para depois, e volta quando o lugar dela fica livre.
+void pushData(PendingDocument pending) {
+  const path = <Object>['memory', 'data', 0, 'base'];
+  final pushed = _pushed[pending];
+  if (pushed != null && valueAt(pending.current, path) == pushed) {
+    pending.revert(path);
+    _pushed[pending] = null;
+  }
+  final ram = parseBytes(valueAt(pending.current, path));
+  if (ram == null) return;
+  var end = 0;
+  final bases = instructionBases(pending.current);
+  for (final (i, memory) in instructionMemories(pending.current).indexed) {
+    final base = bases[i];
+    final size = parseBytes(memory['size']);
+    if (base == null || size == null) return;
+    if (base + size > end) end = base + size;
+  }
+  if (end <= ram) return;
+  var total = 0;
+  for (final memory in memoriesOf(pending.current, 'data')) {
+    final size = parseBytes(memory['size']);
+    if (size == null) return;
+    total += size;
+  }
+  final step = _powerOfTwo(total);
+  final next = addressText((end + step - 1) ~/ step * step);
+  pending.set(path, next);
+  _pushed[pending] = next;
+}
+
+// ---- um chip dividido entre os dois lados ---------------------------------
+
+/// Um chip dividido entre instruções e dados, como o documento o diz. O app
+/// escreve os dados no começo do chip e as instruções no topo dele, como a
+/// plataforma do DOOM: assim os dois somados são o chip, menos o começo da
+/// parte das instruções que corresponde ao que vem antes no mapa.
+class ChipSplit {
+  ChipSplit({
+    required this.type,
+    required this.chip,
+    required this.index,
+    required this.dataIndex,
+    required this.base,
+    this.size,
+    this.offset,
+    this.data,
+    this.dataOffset,
+  });
+
+  /// O `type` dividido: `sdram` ou `sram`.
+  final String type;
+
+  /// Os bytes do chip.
+  final int chip;
+
+  /// A memória de instruções e a de dados que estão no chip.
+  final int index;
+  final int dataIndex;
+
+  /// Onde a de instruções começa no mapa.
+  final int base;
+
+  /// O que o documento diz hoje, em bytes; null quando não está escrito.
+  final int? size;
+  final int? offset;
+  final int? data;
+  final int? dataOffset;
+
+  /// A parte do chip das instruções quando a divisão é a do app: os dados no
+  /// byte 0, as instruções até o fim do chip. Null numa divisão escrita à mão.
+  int? get share {
+    final (size, offset, data) = (this.size, this.offset, this.data);
+    if (size == null || offset == null || data == null || dataOffset != 0) {
+      return null;
+    }
+    final part = chip - data;
+    return offset + size == chip && offset - data == _unused(base, part)
+        ? part
+        : null;
+  }
+}
+
+/// Quanto do começo de uma parte de [part] bytes não é usado por uma memória
+/// que começa em [base]: assim o endereço no chip sai sem um somador.
+int _unused(int base, int part) {
+  final low = base % _powerOfTwo(part);
+  return low < part ? low : 0;
+}
+
+/// Quanto o programa tem quando a parte das instruções é de [part] bytes.
+int instructionBytes(ChipSplit split, int part) =>
+    part - _unused(split.base, part);
+
+ChipSplit? _splitOf(Object? document, BoardInfo board, String type) {
+  final chip = chipBytes(board, type);
+  final at = instructionMemories(document).indexWhere((m) => m['type'] == type);
+  final dataAt = memoriesOf(
+    document,
+    'data',
+  ).indexWhere((m) => m['type'] == type);
+  if (chip == null || at < 0 || dataAt < 0) return null;
+  final base = instructionBases(document)[at];
+  if (base == null) return null;
+  final instruction = instructionMemories(document)[at];
+  final data = memoriesOf(document, 'data')[dataAt];
+  return ChipSplit(
+    type: type,
+    chip: chip,
+    index: at,
+    dataIndex: dataAt,
+    base: base,
+    size: parseBytes(instruction['size']),
+    offset: parseBytes(instruction['offset']),
+    data: parseBytes(data['size']),
+    dataOffset: parseBytes(data['offset']),
+  );
+}
+
+/// Os chips da placa que o documento divide entre os dois lados.
+List<ChipSplit> chipSplits(Object? document, BoardInfo board) => [
+  for (final type in board.memorySupport?.sharedChips ?? const [])
+    ?_splitOf(document, board, type),
+];
+
+/// Por que as instruções não podem ficar com [part] bytes do chip, ou null.
+String? splitShareProblem(ChipSplit split, int part) {
+  if (part % 4096 != 0) return 'Use um múltiplo de 4K.';
+  if (part >= split.chip || instructionBytes(split, part) < 4096) {
+    return 'Não cabe: cada lado precisa de uma parte do chip.';
+  }
+  return null;
+}
+
+/// A parte com que uma divisão nova começa: o bastante para o tamanho que as
+/// instruções já tinham, e no mínimo um dezesseis avos do chip.
+int _defaultShare(ChipSplit split) {
+  final needed = (split.size ?? 0) + split.base % split.chip;
+  final least = split.chip ~/ 16;
+  final part = _powerOfTwo(needed > least ? needed : least);
+  return part > split.chip ~/ 2 ? split.chip ~/ 2 : part;
+}
+
+void _give(
+  ChipSplit split,
+  Map<String, List<Map<String, dynamic>>> lists,
+  int part,
+) {
+  if (splitShareProblem(split, part) != null) return;
+  final size = instructionBytes(split, part);
+  lists['instructions']![split.index]
+    ..['offset'] = addressText(split.chip - size)
+    ..['size'] = sizeText(size);
+  lists['data']![split.dataIndex]
+    ..['offset'] = 0
+    ..['size'] = sizeText(split.chip - part);
+}
+
+/// Mantém os `offset` dos chips divididos de acordo com as memórias de hoje.
+void _splits(
+  PendingDocument pending,
+  BoardInfo board,
+  Map<String, List<Map<String, dynamic>>> lists,
+) {
+  final document = {
+    'memory': {...pending.current['memory'] as Map, ...lists},
+  };
+  for (final type in board.memorySupport?.sharedChips ?? const []) {
+    final split = _splitOf(document, board, type);
+    if (split != null) {
+      if (split.offset == null || split.dataOffset == null) {
+        _give(split, lists, _defaultShare(split));
+      } else if (split.dataOffset == 0 &&
+          split.size != null &&
+          split.share == null &&
+          split.offset! + split.size! == split.chip) {
+        // A memória mudou de endereço: a parte é a mesma, o começo acompanha.
+        // Uma divisão escrita à mão de outro jeito não se refaz.
+        _give(split, lists, split.chip - (split.data ?? 0));
+      }
+      continue;
+    }
+    // Sem o par, o `offset` que o app pôs sai; o do arquivo fica.
+    for (final side in memorySides) {
+      for (final (i, memory) in lists[side]!.indexed) {
+        if (memory['type'] != type || memory['offset'] == null) continue;
+        final saved = pending.savedAt(['memory', side, i]);
+        final same = saved is Map && saved['type'] == type;
+        if (same && saved['offset'] != null) continue;
+        memory.remove('offset');
+        // Sem instruções no chip, os dados voltam a ter o que tinham.
+        if (side != 'data') continue;
+        final chip = chipBytes(board, type);
+        if (same) {
+          memory['size'] = saved['size'];
+        } else if (chip != null) {
+          memory['size'] = sizeText(chip);
+        }
+      }
+    }
+  }
+}
+
+/// Dá às instruções [part] bytes do topo do chip [type] e o resto aos dados.
+/// Um valor que não vale não muda nada.
+void setChipShare(
+  PendingDocument pending,
+  BoardInfo board,
+  String type,
+  int part,
+) {
+  final split = _splitOf(pending.current, board, type);
+  if (split == null || splitShareProblem(split, part) != null) return;
+  final lists = _copy(pending.current);
+  _give(split, lists, part);
+  _write(pending, lists);
+  _clock(pending, board);
+  pushData(pending);
+}

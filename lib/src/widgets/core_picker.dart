@@ -5,6 +5,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../tools/models.dart';
+import 'columns.dart';
 
 /// As categorias do `config_pkg` (Common-Components), na mesma ordem.
 const _categories = <(String, List<String>)>[
@@ -231,18 +232,28 @@ class CorePicker extends StatelessWidget {
             padding: const EdgeInsets.only(top: 8),
             child: Text(notice, style: theme.textTheme.bodySmall),
           ),
-        for (final (name, extensions) in categories)
-          if (extensions.any(offered.contains)) ...[
-            title(name),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final e in extensions)
-                  if (offered.contains(e)) chip(e),
-              ],
-            ),
+        // As categorias dividem a largura da janela.
+        CardGrid(
+          minWidth: 420,
+          children: [
+            for (final (name, extensions) in categories)
+              if (extensions.any(offered.contains))
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    title(name),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final e in extensions)
+                          if (offered.contains(e)) chip(e),
+                      ],
+                    ),
+                  ],
+                ),
           ],
+        ),
         if (profiles.bases.contains(base) &&
             matchProfile(profiles, base, selected) == null)
           Padding(

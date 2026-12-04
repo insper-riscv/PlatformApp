@@ -6,8 +6,15 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-/// Imagem do Docker que traz o `riscv-tools`.
-const toolsImage = 'ghcr.io/insper-riscv/dev_tools:latest';
+/// A imagem publicada que traz o `riscv-tools`.
+const officialToolsImage = 'ghcr.io/insper-riscv/dev_tools:latest';
+
+/// A imagem usada: a publicada, ou a de `PLATFORMAPP_TOOLS_IMAGE`, para
+/// testar um Tools que ainda não foi publicado.
+final String toolsImage = () {
+  final chosen = Platform.environment['PLATFORMAPP_TOOLS_IMAGE']?.trim();
+  return chosen == null || chosen.isEmpty ? officialToolsImage : chosen;
+}();
 
 /// Como uma execução terminou.
 enum RunOutcome { done, cancelled, timedOut }
@@ -90,12 +97,12 @@ typedef ProcessStarter = Future<Process> Function(
 class ToolsRunner {
   ToolsRunner({
     ProcessStarter? start,
-    this.image = toolsImage,
+    String? image,
     this.memory = '8g',
     this.environment = const {},
     this.mounts = const [],
     this.killInterval = const Duration(milliseconds: 500),
-  }) : _start = start ?? Process.start;
+  }) : image = image ?? toolsImage, _start = start ?? Process.start;
 
   final ProcessStarter _start;
   final String image;
@@ -122,6 +129,7 @@ class ToolsRunner {
     List<String> args, {
     String? cwd,
     List<String> mounts = const [],
+    List<String> readOnlyMounts = const [],
     String? input,
     Duration timeout = defaultTimeout,
     CancelToken? cancel,
@@ -130,6 +138,7 @@ class ToolsRunner {
     ['riscv-tools', ...args],
     cwd: cwd,
     mounts: mounts,
+    readOnlyMounts: readOnlyMounts,
     input: input,
     timeout: timeout,
     cancel: cancel,

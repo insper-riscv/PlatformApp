@@ -31,11 +31,13 @@ As respostas do alvo ASIC (`asic_*.json`) saem de outro script, que vale o commi
 tool/generate_asic_fixtures.sh /caminho/Tools /caminho/Platform /caminho/Memory /caminho/Peripherals
 ```
 
-O teste de ponta a ponta cria um projeto com o Docker e a rede:
+Os testes de ponta a ponta criam projetos com o Docker e a rede. O `e2e_scenarios_test.dart` aplica, gera e confere os projetos que as páginas montam, e leva dezenas de minutos:
 
 ```bash
-PAPP_E2E=1 flutter test test/e2e_test.dart
+PAPP_E2E=1 flutter test test/e2e_test.dart test/e2e_scenarios_test.dart
 ```
+
+Para um Tools ou uma Platform ainda não publicados, use `PLATFORMAPP_TOOLS_IMAGE=nome:etiqueta` e `PAPP_E2E_BASE=/caminho/Platform`.
 
 O app não repete regra de plataforma em Dart. O que depende de placa, alvo ou perfil vem do `describe`, e quem confere é o Tools.
 

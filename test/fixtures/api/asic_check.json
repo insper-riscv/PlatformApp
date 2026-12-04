@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "command": "asic.check",
-  "tools_version": "1.51.0",
+  "tools_version": "1.62.0",
   "ok": true,
   "data": {
     "passed": true,
@@ -53,34 +53,34 @@
       }
     ],
     "simulation": "not run by this command",
-    "cells": 4834,
+    "cells": 4858,
     "cell_types": {
       "$add": 168,
       "$adff": 63,
       "$adffe": 324,
-      "$and": 1292,
+      "$and": 1291,
       "$bmux": 157,
       "$dff": 36,
-      "$dffe": 69,
-      "$eq": 418,
+      "$dffe": 75,
+      "$eq": 420,
       "$ge": 12,
       "$gt": 6,
       "$le": 1,
-      "$logic_not": 48,
+      "$logic_not": 49,
       "$lt": 22,
       "$mul": 1,
-      "$mux": 893,
+      "$mux": 903,
       "$ne": 18,
       "$neg": 4,
-      "$not": 270,
+      "$not": 272,
       "$or": 551,
       "$pmux": 83,
-      "$reduce_and": 21,
+      "$reduce_and": 22,
       "$reduce_bool": 33,
-      "$reduce_or": 18,
-      "$sdff": 3,
+      "$reduce_or": 21,
+      "$sdff": 2,
       "$sdffce": 3,
-      "$sdffe": 85,
+      "$sdffe": 86,
       "$shiftx": 30,
       "$shl": 2,
       "$sub": 4,
@@ -90,12 +90,42 @@
       "rom_1r": 3,
       "sram_1rw": 1
     },
-    "flip_flop_bits": 5772,
+    "flip_flop_bits": 5841,
     "init_values": {
-      "reset_covered": 4766,
-      "power_up": 750,
+      "reset_covered": 4767,
+      "power_up": 818,
       "no_init": 256,
       "items": [
+        {
+          "signal": "u_soc.gen_data_port.u_interconnect.hit_q",
+          "bits": 7,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_data_port.u_interconnect.in_reg_q",
+          "bits": 7,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_data_port.u_interconnect.o_p_addr",
+          "bits": 20,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_data_port.u_interconnect.o_p_wdata",
+          "bits": 32,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_data_port.u_interconnect.p_re_q",
+          "bits": 1,
+          "init": true
+        },
+        {
+          "signal": "u_soc.gen_data_port.u_interconnect.p_we_q",
+          "bits": 1,
+          "init": true
+        },
         {
           "signal": "u_soc.gen_interrupts.u_clint.cmp_hi",
           "bits": 32,
