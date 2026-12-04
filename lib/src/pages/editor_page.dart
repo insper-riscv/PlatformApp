@@ -21,8 +21,10 @@ import '../widgets/asic_report.dart';
 import '../widgets/core_picker.dart';
 import '../widgets/document_editor.dart';
 import '../widgets/memory_form.dart';
+import '../widgets/migration.dart';
 import '../widgets/panels.dart';
 import '../widgets/peripherals_form.dart';
+import 'migrate_page.dart';
 
 /// Chaves de primeiro nível que têm aba própria.
 const _memoryKeys = ['memory', 'boot', 'flash', 'reserved', 'address_bits'];
@@ -231,6 +233,7 @@ class _EditorPageState extends State<EditorPage> {
 
   /// Grava as alterações e, com [generate], gera o hardware.
   Future<void> _apply({required bool generate}) async {
+    var waiting = false;
     final ok = await _run(generate ? 'Gerando' : 'Salvando', (operation) async {
       final answer = await _api.apply(
         _project,
@@ -242,13 +245,84 @@ class _EditorPageState extends State<EditorPage> {
       );
       await _read(operation);
       _problems = answer.problems;
-      _status =
-          '${generate ? 'Hardware gerado.' : 'Salvo.'}${_derived(answer.value)}';
+      // O Tools grava, mas não gera, com pendências de uma migração.
+      waiting = generate && answer.value.pending.any((i) => i.blocking);
+      final done = waiting
+          ? 'Salvo. O hardware só é gerado depois de resolver as pendências '
+                'da migração.'
+          : generate
+          ? 'Hardware gerado.'
+          : 'Salvo.';
+      _status = '$done${_derived(answer.value)}';
     });
-    if (ok && generate && hasSoftware(_project)) {
+    if (ok && generate && !waiting && hasSoftware(_project)) {
       await _refreshDrivers();
     }
   }
+
+  /// Resolve pendências da migração, com as operações que o Tools deu.
+  Future<void> _resolve(
+    List<MigrationItem> items, [
+    List<Change> changes = const [],
+  ]) => _run('Resolvendo', (operation) async {
+    if (_dirty) {
+      _status = 'Salve ou descarte as alterações antes.';
+      return;
+    }
+    final answer = await _api.apply(
+      _project,
+      changes,
+      revision: _view!.revision,
+      derive: _derive,
+      resolve: [for (final item in items) item.id],
+      operation: operation,
+    );
+    await _read(operation);
+    _problems = answer.problems;
+    final left = _view!.pending.where((i) => i.blocking).length;
+    _status = left == 0
+        ? 'Resolvido. Nada mais impede gerar o hardware.'
+        : 'Resolvido. Faltam $left pendências que impedem gerar.';
+  });
+
+  /// Leva à aba onde a pendência se resolve; um bloco a ligar em pinos
+  /// livres volta ao documento para a pessoa escolher os pinos.
+  void _goTo(BuildContext tabs, MigrationItem item, [MigrationOption? option]) {
+    final block = option?.value ?? const {};
+    if (block.isNotEmpty && item.path.length == 2) {
+      _pending!.set(item.path, block);
+      _formChanged();
+    }
+    final tab = migrationTab(item);
+    if (tab != null) DefaultTabController.of(tabs).animateTo(tab.position);
+  }
+
+  /// Escolhe a placa e a pasta, e abre o projeto criado no lugar deste.
+  Future<void> _migrate() async {
+    final created = await Navigator.of(context).push<Project>(
+      MaterialPageRoute(
+        builder: (_) => MigratePage(project: _project, api: _api),
+      ),
+    );
+    if (created == null || !mounted) return;
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => EditorPage(
+          project: created,
+          api: _api,
+          software: widget.software,
+          quartus: widget.quartus,
+        ),
+      ),
+    );
+  }
+
+  /// Só os projetos de placa, num Tools que sabe migrar.
+  bool get _canMigrate =>
+      (_description?.canMigrate ?? false) &&
+      !_project.legacy &&
+      _view?.target == 'fpga' &&
+      _view?.board != null;
 
   Future<void> _discard() async {
     final discard = await confirm(
@@ -346,6 +420,17 @@ class _EditorPageState extends State<EditorPage> {
                 _dirty ? _discard : null,
               ),
               _action('reload', Icons.refresh, 'Reler', _reload),
+              if (_canMigrate)
+                IconButton(
+                  key: const ValueKey('action-migrate'),
+                  tooltip: _dirty
+                      ? 'Salve antes de migrar para outra placa'
+                      : 'Migrar para outra placa',
+                  onPressed: _busy || _dirty ? null : _migrate,
+                  icon: const Icon(Icons.drive_file_move_outline),
+                  color: Colors.white,
+                  disabledColor: Colors.white38,
+                ),
               const SizedBox(width: 8),
             ],
             bottom: view == null
@@ -477,6 +562,17 @@ class _EditorPageState extends State<EditorPage> {
   Widget _overviewTab(PlatformView view) {
     final board = _description?.board(view.board);
     return _page([
+      if (view.pending.isNotEmpty)
+        // O contexto abaixo das abas, para o atalho trocar de aba.
+        Builder(
+          builder: (tabs) => PendingList(
+            from: view.migratedFrom,
+            items: view.pending,
+            enabled: !_busy,
+            onResolve: _resolve,
+            onGo: (item, [option]) => _goTo(tabs, item, option),
+          ),
+        ),
       if (_project.legacy)
         const Card(
           child: Padding(

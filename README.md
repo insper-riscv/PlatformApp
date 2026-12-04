@@ -138,6 +138,17 @@ Num projeto novo, a aba **Software** cria as aplicações em C, C++ e Rust, cada
 
 A aplicação exige um núcleo RV32I, uma região de instruções, uma de dados e as áreas reservadas `stdout`, `tohost` e `fromhost`.
 
+### 3.3 Migrar para outra placa
+
+Num projeto de placa salvo, o botão **Migrar para outra placa**, na barra do editor, cria um projeto novo para outra placa. O original não é alterado. O botão aparece quando o `riscv-tools` da imagem tem o `project migrate`.
+
+1. Escolha a placa nova e a pasta do projeto novo, que não pode existir.
+2. Clique em **Analisar**. O app mostra o que vai e as pendências, sem gravar nada.
+3. Clique em **Criar o projeto**. Ele abre com a lista **Pendências da migração** na primeira aba.
+4. Resolva cada pendência por uma das opções, ou ajuste na aba indicada e salve.
+
+Enquanto houver uma pendência marcada como erro, o hardware não é gerado.
+
 ## 4. Projetos antigos
 
 Projetos criados por versões anteriores, com a pasta `Insper-RISC-V/`, continuam abrindo para conferir, editar e gerar. Neles o Tools não deriva endereços nem interrupções a partir de uma alteração, então ajuste o que decorrer dela à mão.

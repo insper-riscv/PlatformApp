@@ -10,6 +10,16 @@ class Change {
   const Change.delete(this.path) : op = 'delete', value = null, to = null;
   const Change.rename(this.path, String this.to) : op = 'rename', value = null;
 
+  /// Uma operação que o Tools devolveu pronta, como a opção de uma pendência.
+  factory Change.fromJson(Map<String, dynamic> json) {
+    final path = [for (final key in json['path'] as List) key as Object];
+    return switch (json['op']) {
+      'delete' => Change.delete(path),
+      'rename' => Change.rename(path, '${json['to']}'),
+      _ => Change.set(path, json['value']),
+    };
+  }
+
   final String op;
 
   /// Chaves de mapa (texto) e índices de lista (número).

@@ -54,6 +54,18 @@ tools err_stale_revision --root "${root}" platform apply --platform "${platform}
     <<<'{"schema_version":1,"revision":"sha256:0","changes":[]}'
 tools apply --root "${root}" platform apply --platform "${platform}" --changes - <<<"${request}"
 
+# O migrador (Tools com `project.migrate`), a partir de um projeto próprio.
+old="${projects}/migrar" new="${projects}/migrar-de0-nano"
+tools describe_migrate describe --base "${base}"
+jq '.data.boards |= map(select(.name == "de0-cv" or .name == "de0-nano" or .name == "de2-115"))' \
+    "${out}/describe_migrate.json" >"${out}/describe.tmp"
+mv "${out}/describe.tmp" "${out}/describe_migrate.json"
+riscv-tools new-project --spec - --dir "${projects}" --base "${base}" >/dev/null 2>&1 \
+    <<<'{"schema_version":1,"name":"migrar","target":"fpga","board":"de0-cv","ram":"64M","peripherals":["clint","plic","ledr","hex","kbd"]}'
+tools migrate_dry project migrate --dir "${old}" --board de0-nano --to "${new}" --base "${base}" --dry-run
+tools migrate project migrate --dir "${old}" --board de0-nano --to "${new}" --base "${base}"
+tools show_migration --root "${new}/hardware" platform show --platform src/cyclone-iv-e/migrar/platform.yaml
+
 if [[ -d /work/legacy ]]; then
     tools legacy_show --root /work/legacy platform show --platform src/cyclone-v/de0-cv/platform.yaml
 fi

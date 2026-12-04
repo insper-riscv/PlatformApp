@@ -2,6 +2,8 @@
 /// respondem. O app não calcula nada daqui: só mostra e devolve ao Tools.
 library;
 
+import 'changes.dart';
+
 Map<String, dynamic> _map(Object? value) =>
     value is Map<String, dynamic> ? value : const {};
 
@@ -248,6 +250,9 @@ class BaseDescription {
   bool get lutStorage =>
       _strings(_map(json['limits'])['emulated_storage']).contains('lut');
 
+  /// Se o Tools leva um projeto para outra placa (`project migrate`).
+  bool get canMigrate => _strings(json['features']).contains('project.migrate');
+
   /// Se o Tools aceita o `pins` dos periféricos.
   bool get peripheralPins => _map(json['limits'])['peripheral_pins'] == true;
   int? get romMultiple => _map(json['limits'])['rom_multiple_bytes'] as int?;
@@ -285,6 +290,14 @@ class PlatformView {
   String? get board => _text(json['board']);
   String? get profile => _text(json['profile']);
   Map<String, dynamic> get document => _map(json['document']);
+
+  /// O que a migração de um projeto deixou para resolver.
+  List<MigrationItem> get pending =>
+      MigrationItem.list(_map(json['migration'])['pending']);
+
+  /// A placa de onde o projeto foi migrado; null num projeto que não foi.
+  String? get migratedFrom =>
+      _text(_map(_map(json['migration'])['from'])['board']);
   List<Region> get regions => [
     for (final r in _maps(_map(json['resolved'])['regions'])) Region(r),
   ];
@@ -309,6 +322,76 @@ class ApplyResult {
       if (p is List) List<Object?>.from(p),
   ];
   List<String> get files => _strings(json['files']);
+
+  /// As pendências da migração que continuam abertas.
+  List<MigrationItem> get pending => MigrationItem.list(json['pending']);
+}
+
+/// Um jeito de resolver uma pendência, como o Tools o oferece.
+class MigrationOption {
+  MigrationOption(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get id => '${json['id']}';
+  String get label => '${json['label']}';
+
+  /// As operações do `apply`; null pede que a pessoa edite o projeto.
+  List<Change>? get changes => json['changes'] is List
+      ? [for (final c in _maps(json['changes'])) Change.fromJson(c)]
+      : null;
+
+  /// O bloco de onde a edição parte.
+  Map<String, dynamic> get value => _map(json['value']);
+}
+
+/// O que o `project migrate` não levou sozinho.
+class MigrationItem {
+  MigrationItem(this.json);
+
+  static List<MigrationItem> list(Object? value) => [
+    for (final item in _maps(value)) MigrationItem(item),
+  ];
+
+  final Map<String, dynamic> json;
+
+  String get id => '${json['id']}';
+  String get code => '${json['code']}';
+
+  /// `error`, `warning` ou `note`.
+  String get severity => '${json['severity']}';
+
+  /// Impede a geração do hardware.
+  bool get blocking => json['blocking'] == true;
+  String get message => '${json['message']}';
+
+  /// Onde no documento da plataforma; vazio fora dele.
+  List<Object> get path => [
+    if (json['path'] case final List<dynamic> keys)
+      for (final key in keys) key as Object,
+  ];
+  List<MigrationOption> get options => [
+    for (final o in _maps(json['options'])) MigrationOption(o),
+  ];
+}
+
+/// `project migrate`.
+class MigrationResult {
+  MigrationResult(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get project => '${json['project'] ?? ''}';
+  String get board => '${json['board'] ?? ''}';
+  bool get created => json['created'] == true;
+  bool get generated => json['generated'] == true;
+  List<MigrationItem> get pending => MigrationItem.list(json['pending']);
+  Map<String, dynamic> get _carried => _map(json['carried']);
+  List<String> get extensions => _strings(_carried['extensions']);
+  List<Map<String, dynamic>> get memories => _maps(_carried['memories']);
+  List<String> get peripherals => _strings(_carried['peripherals']);
+  List<String> get software => _strings(_carried['software']);
+  String get console => '${_carried['console'] ?? ''}';
 }
 
 /// A resposta do `new-project --spec`.
