@@ -486,6 +486,23 @@ class _HomePageState extends State<HomePage> {
             ),
         ],
       ),
+      title('Preparar a compilação em'),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final language in SoftwareLanguage.values)
+            FilterChip(
+              key: ValueKey('language-${language.argument}'),
+              label: Text(language.label),
+              selected: _languages.contains(language),
+              onSelected: (on) => setState(
+                () =>
+                    on ? _languages.add(language) : _languages.remove(language),
+              ),
+            ),
+        ],
+      ),
+      // A placa fica por último: as etiquetas dela ocupam o resto da página.
       if (target?.needsBoard ?? false) ...[
         title('Placa'),
         DropdownButtonFormField<String>(
@@ -500,23 +517,6 @@ class _HomePageState extends State<HomePage> {
         ),
         if (board != null) BoardTags(board: board),
       ],
-      title('Preparar a compilação em'),
-      Wrap(
-        spacing: 8,
-        children: [
-          for (final language in SoftwareLanguage.values)
-            FilterChip(
-              key: ValueKey('language-${language.argument}'),
-              avatar: const Icon(Icons.code, size: 18),
-              label: Text(language.label),
-              selected: _languages.contains(language),
-              onSelected: (on) => setState(
-                () =>
-                    on ? _languages.add(language) : _languages.remove(language),
-              ),
-            ),
-        ],
-      ),
     ];
 
     List<Widget> core() {
