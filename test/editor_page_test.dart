@@ -248,7 +248,7 @@ void main() {
     await press(tester, find.byKey(const ValueKey('add-by-type')));
     await tester.tap(find.byKey(const ValueKey('peripheral-kind')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('timer').last);
+    await tester.tap(find.text('Timer').last);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('peripheral-name')),

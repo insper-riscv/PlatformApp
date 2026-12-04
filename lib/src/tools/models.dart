@@ -79,6 +79,14 @@ class PinInfo {
   String get direction => '${json['direction'] ?? ''}';
   String get confirmed => '${json['confirmed'] ?? ''}';
   bool get conflict => json['conflict'] == true;
+  String get ioStandard => '${json['io_standard'] ?? ''}';
+
+  /// Verdadeiro nos pinos dos conectores de expansão.
+  bool get free => json['free'] == true;
+
+  /// O conector (`gpio`, `hsmc`) e o número do pino nele.
+  String? get header => _text(json['header']);
+  int? get headerIndex => json['header_index'] as int?;
 }
 
 class BoardInfo {
@@ -92,6 +100,16 @@ class BoardInfo {
   String get device => '${json['device'] ?? ''}';
   Map<String, dynamic> get io => _map(json['io']);
   Map<String, dynamic> get memories => _map(json['memories']);
+
+  /// Os sinais que a placa dá a cada papel de periférico, um por cópia.
+  Map<String, dynamic> get buses => _map(json['buses']);
+
+  /// Os grupos de sinais (`UART_TXD`, `SD_DATA[3:0]`) que as cópias do papel
+  /// [role] ligam no pino [pin].
+  List<String> busSignals(String role, String pin) => [
+    for (final copy in _maps(buses[role]))
+      if (_map(copy['pins'])[pin] case final String signal) signal,
+  ];
   Map<String, dynamic>? get video => json['video'] as Map<String, dynamic>?;
   bool get uartPins => _map(json['console'])['uart_pins'] == true;
 
@@ -149,6 +167,31 @@ class KindField {
 
   /// As variantes em que o campo vale; vazio vale em todas.
   List<String> get only => _strings(json['only']);
+
+  /// O valor do campo que escolhe a entidade, quando não é escrito.
+  String? get fallback => _text(json['default']);
+}
+
+/// Um sinal da entidade de um periférico, a ligar num pino da placa.
+class KindPin {
+  KindPin(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get name => '${json['name']}';
+
+  /// `in`, `out` ou `inout`.
+  String get direction => '${json['direction']}';
+
+  /// As direções de sinal da placa que o Tools aceita.
+  List<String> get accepts => _strings(json['accepts']);
+  bool get required => json['required'] == true;
+
+  /// Bits do sinal; 0 quando varia com um campo.
+  int get width => json['width'] as int? ?? 1;
+
+  /// O campo que liga o sinal (`has_flow_control`); null vale sempre.
+  String? get when => _text(json['when']);
 }
 
 class PeripheralKindInfo {
@@ -161,6 +204,25 @@ class PeripheralKindInfo {
   List<KindField> get fields => [
     for (final f in _maps(json['fields'])) KindField(f),
   ];
+
+  /// Os sinais da entidade que o bloco [block] escolhe, só os que valem com
+  /// os campos dele.
+  List<KindPin> pinsOf(Map<dynamic, dynamic> block) {
+    final variants = _map(json['pins']);
+    var chosen = variants[''];
+    for (final field in fields) {
+      final value = block[field.name] ?? field.fallback;
+      if (chosen == null && field.choices.contains('$value')) {
+        chosen = variants['$value'];
+      }
+    }
+    return [
+      for (final p in _maps(chosen))
+        if (KindPin(p) case final pin
+            when pin.when == null || '${block[pin.when]}' == 'true')
+          pin,
+    ];
+  }
 }
 
 /// `describe`: tudo o que o app sabe sobre a base.
@@ -180,10 +242,14 @@ class BaseDescription {
   late final List<PeripheralKindInfo> kinds = [
     for (final k in _maps(json['peripheral_kinds'])) PeripheralKindInfo(k),
   ];
+
   /// Se o Tools monta a memória simulada em LUTs (`storage: lut`): o
   /// `describe` lista em `limits.emulated_storage` onde ela pode ficar.
   bool get lutStorage =>
       _strings(_map(json['limits'])['emulated_storage']).contains('lut');
+
+  /// Se o Tools aceita o `pins` dos periféricos.
+  bool get peripheralPins => _map(json['limits'])['peripheral_pins'] == true;
   int? get romMultiple => _map(json['limits'])['rom_multiple_bytes'] as int?;
   int? get ramMultiple => _map(json['limits'])['ram_multiple_bytes'] as int?;
 

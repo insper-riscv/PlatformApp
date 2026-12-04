@@ -28,6 +28,8 @@ tools describe describe --base "${base}" --board de0-cv
 # Os dados da MKR Vidor 4000 são GPL-3.0-only e ficam fora do repositório.
 jq 'del(.data.boards[] | select(.name == "mkr-vidor-4000"))' "${out}/describe.json" >"${out}/describe.tmp"
 mv "${out}/describe.tmp" "${out}/describe.json"
+# Os pinos da DE0-CV e os sinais por tipo, para as listas de pinos.
+jq '.data.boards |= map(select(.name == "de0-cv"))' "${out}/describe.json" >"${out}/describe_pins.json"
 
 spec='{"schema_version":1,"name":"Meu Projeto","target":"fpga","board":"de0-cv","ram":"64M","peripherals":["clint","plic","ledr"],"generate":true}'
 tools new_project new-project --spec - --dir "${projects}" --base "${base}" <<<"${spec}"

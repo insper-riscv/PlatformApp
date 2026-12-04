@@ -11,61 +11,14 @@ import '../tools/changes.dart';
 import '../tools/models.dart';
 import 'columns.dart';
 import 'peripheral_dialog.dart';
-
-/// Nome, ícone e o que faz, por tipo (ou pela chave, nos que não têm tipo).
-const _kinds = {
-  'UART': ('UART (console)', Icons.terminal, 'Entrada e saída de texto.'),
-  'CLINT': (
-    'CLINT',
-    Icons.timer_outlined,
-    'Timer de máquina e interrupção de software.',
-  ),
-  'PLIC': (
-    'PLIC',
-    Icons.notifications_active_outlined,
-    'Controlador das interrupções externas.',
-  ),
-  'leds': ('LEDs', Icons.lightbulb_outline, 'Saídas nos LEDs da placa.'),
-  'switches': ('Chaves', Icons.toggle_on_outlined, 'Entradas das chaves.'),
-  'keys': ('Botões', Icons.radio_button_checked, 'Entradas dos botões.'),
-  'gpio': ('GPIO', Icons.settings_input_component, 'Pinos de uso geral.'),
-  'seg_display': (
-    'Display de 7 segmentos',
-    Icons.pin_outlined,
-    'Dígitos da placa.',
-  ),
-  'timer': ('Timer', Icons.timer_outlined, 'Temporizador.'),
-  'ps2': ('PS/2', Icons.keyboard_outlined, 'Teclado ou mouse.'),
-  'video': ('Vídeo', Icons.monitor, 'Saída de vídeo.'),
-  'sd_native': ('Cartão SD', Icons.sd_card_outlined, 'SD no modo nativo.'),
-  'sd_spi': ('Cartão SD (SPI)', Icons.sd_card_outlined, 'SD por SPI.'),
-  'ir': (
-    'Infravermelho',
-    Icons.settings_remote_outlined,
-    'Receptor de controle remoto.',
-  ),
-  'lcd': ('LCD', Icons.text_fields, 'Display de caracteres.'),
-  'usb': ('USB', Icons.usb, 'Controlador USB da placa.'),
-  'i2c': ('I²C', Icons.device_hub, 'Barramento I²C.'),
-  'spi': ('SPI', Icons.device_hub, 'Barramento SPI.'),
-  'uart': ('Serial (UART)', Icons.cable, 'Porta serial.'),
-  'audio': ('Áudio', Icons.volume_up_outlined, 'Codec de áudio.'),
-  'eth': ('Ethernet', Icons.lan_outlined, 'Rede com fio.'),
-  'tv': ('Entrada de TV', Icons.tv, 'Decodificador de vídeo analógico.'),
-  'adc': ('ADC', Icons.show_chart, 'Conversor analógico-digital.'),
-  'adxl345': (
-    'Acelerômetro',
-    Icons.screen_rotation_outlined,
-    'Acelerômetro ADXL345.',
-  ),
-  'hdmi': ('HDMI', Icons.monitor, 'Saída HDMI.'),
-  'hdmi_audio': ('Áudio HDMI', Icons.volume_up_outlined, 'Som pelo HDMI.'),
-};
+import 'peripheral_labels.dart';
+import 'pin_choices.dart';
 
 (String, IconData, String) _describe(String key, Map<dynamic, dynamic> block) {
   final kind = block['kind'];
   final name = kind == 'gpio' ? block['role'] : kind ?? key;
-  return _kinds[name] ?? ('${kind ?? key}', Icons.extension_outlined, '');
+  return peripheralKinds[name] ??
+      ('${kind ?? key}', Icons.extension_outlined, '');
 }
 
 /// Quantas vezes os periféricos de um documento foram reorganizados: os
@@ -89,7 +42,11 @@ class PeripheralsForm extends StatelessWidget {
     this.revision = 0,
     this.details,
     this.onRenameRefused,
+    this.pinChoice = false,
   });
+
+  /// Se o Tools aceita escolher os pinos de um periférico.
+  final bool pinChoice;
 
   final PendingDocument pending;
   final VoidCallback onChanged;
@@ -248,9 +205,25 @@ class PeripheralsForm extends StatelessWidget {
     final value = block[field.name];
     if (field.type == 'bool') {
       return FilterChip(
-        label: Text(field.name),
+        key: ValueKey('field-$key-${field.name}'),
+        label: Text(fieldLabel(field.name)),
         selected: value == true,
-        onSelected: (on) => _set(path, on),
+        onSelected: (on) {
+          // Sem o campo, os sinais que ele liga deixam de ocupar pinos.
+          final chosen = block['pins'];
+          final kind = kinds.where((k) => k.kind == block['kind']).firstOrNull;
+          if (!on && chosen is Map && kind != null) {
+            final valid = {
+              for (final p in kind.pinsOf({...block, field.name: false}))
+                p.name,
+            };
+            _setPins(key, {
+              for (final e in chosen.entries)
+                if (valid.contains(e.key)) '${e.key}': e.value,
+            });
+          }
+          _set(path, on);
+        },
       );
     }
     if (field.type == 'choice') {
@@ -259,7 +232,7 @@ class PeripheralsForm extends StatelessWidget {
         child: DropdownButtonFormField<String>(
           key: ValueKey('field-$key-${field.name}'),
           initialValue: field.choices.contains('$value') ? '$value' : null,
-          decoration: InputDecoration(labelText: field.name),
+          decoration: InputDecoration(labelText: fieldLabel(field.name)),
           items: [
             for (final c in field.choices)
               DropdownMenuItem(value: c, child: Text(c)),
@@ -274,7 +247,7 @@ class PeripheralsForm extends StatelessWidget {
         key: ValueKey('field-$key-${field.name}'),
         initialValue: value == null ? '' : '$value',
         decoration: InputDecoration(
-          labelText: field.name,
+          labelText: fieldLabel(field.name),
           hintText: 'padrão',
           floatingLabelBehavior: FloatingLabelBehavior.always,
         ),
@@ -354,6 +327,50 @@ class PeripheralsForm extends StatelessWidget {
       }
     }
     onChanged();
+  }
+
+  /// Escreve o `pins` inteiro de um periférico; sem escolhas, volta ao da
+  /// placa.
+  void _setPins(String key, Map<String, dynamic> chosen) {
+    final path = <Object>['peripherals', key, 'pins'];
+    pending.revert(path);
+    if (chosen.isEmpty) {
+      pending.delete(path);
+    } else {
+      pending.set(path, chosen);
+    }
+    onChanged();
+  }
+
+  /// As listas de pinos do cartão, se o Tools e o tipo as têm.
+  Widget? _pinChoices(String key, Map<dynamic, dynamic> block) {
+    final kind = kinds.where((k) => k.kind == block['kind']).firstOrNull;
+    final board = this.board;
+    if (!pinChoice || kind == null || board == null) return null;
+    final signals = kind.pinsOf(block);
+    if (signals.isEmpty) return null;
+    final role = kind.roles.firstOrNull ?? kind.kind;
+    // Sem o papel na placa, o periférico só funciona com os pinos escritos.
+    final needed = !board.buses.containsKey(role);
+    return ExpansionTile(
+      key: PageStorageKey('pins-$key'),
+      tilePadding: EdgeInsets.zero,
+      initiallyExpanded: needed,
+      maintainState: true,
+      title: const Text('Pinos da placa por sinal'),
+      childrenPadding: const EdgeInsets.only(bottom: 12),
+      children: [
+        PinChoices(
+          id: key,
+          kind: kind,
+          block: block,
+          board: board,
+          pins: pins,
+          taken: takenSignals(_peripherals, pins, except: key),
+          onChanged: (chosen) => _setPins(key, chosen),
+        ),
+      ],
+    );
   }
 
   void _remove(String key, Map<dynamic, dynamic> block) {
@@ -481,7 +498,9 @@ class PeripheralsForm extends StatelessWidget {
             if (const {'gpio', 'seg_display'}.contains(block['kind']) &&
                 _count(block) > 0)
               _groups(key, block),
-            if (signals.isNotEmpty)
+            if (_pinChoices(key, block) case final choices?)
+              fresh('pins', choices),
+            if (signals.isNotEmpty && block['pins'] == null)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 title: Text(
@@ -550,6 +569,10 @@ class PeripheralsForm extends StatelessWidget {
         offers: const [],
         kinds: kinds,
         taken: {for (final k in _peripherals.keys) '$k'},
+        board: board,
+        pins: pins,
+        peripherals: _peripherals,
+        pinChoice: pinChoice,
       ),
     );
     if (added != null) _add(added.key, added.block);

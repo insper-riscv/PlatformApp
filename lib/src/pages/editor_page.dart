@@ -733,6 +733,7 @@ class _EditorPageState extends State<EditorPage> {
         kinds: description?.kinds ?? const [],
         board: board,
         pins: board?.pins ?? const [],
+        pinChoice: description?.peripheralPins ?? false,
         resolved: {for (final r in view.peripherals) r.name: r},
         revision: _generation + _rawEdits,
         details: (key) => _allFields('peripheral:$key', 'Todos os campos', [
