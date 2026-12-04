@@ -1,22 +1,30 @@
 /// A página de memória: o barramento de endereços, a memória de
-/// inicialização e as memórias de instruções e de dados com as caches. Os
-/// valores vêm do `platform.yaml` e quem confere é o Tools.
+/// inicialização e as memórias de instruções e de dados, com o tipo de cada
+/// uma e as caches. Os valores vêm do `platform.yaml` e quem confere é o
+/// Tools.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../memory_types.dart';
 import '../tools/changes.dart';
+import '../tools/models.dart';
 
 const _bootSizes = ['512', '1K', '2K', '4K', '8K', '16K'];
 
-const _typeNames = {
-  'emulated': 'FLASH emulada em M10K',
-  'block_ram': 'RAM em blocos da FPGA',
-  'sdram': 'SDRAM da placa',
-  'sram': 'SRAM da placa',
-  'nor': 'FLASH NOR da placa',
-  'serial_flash': 'FLASH serial da placa',
-  'onchip_flash': 'FLASH interna da FPGA',
+/// Nome e o que significa, por `type` do `platform.yaml`.
+const _types = {
+  'emulated': (
+    'Emulada em blocos da FPGA',
+    'Fica nos blocos de RAM da FPGA, no barramento, como se fosse um chip.',
+  ),
+  'onchip': (
+    'Blocos da FPGA, direto',
+    'O núcleo lê os blocos de RAM da FPGA pela própria porta, sem cache.',
+  ),
+  'flash': ('FLASH NOR da placa', 'O programa fica no chip de FLASH.'),
+  'sdram': ('SDRAM da placa', 'O chip de SDRAM da placa.'),
+  'sram': ('SRAM da placa', 'O chip de SRAM da placa.'),
 };
 
 class MemoryForm extends StatelessWidget {
@@ -25,6 +33,8 @@ class MemoryForm extends StatelessWidget {
     required this.pending,
     required this.onChanged,
     required this.hasBoard,
+    this.board,
+    this.revision = 0,
   });
 
   final PendingDocument pending;
@@ -32,6 +42,13 @@ class MemoryForm extends StatelessWidget {
 
   /// Os alvos sem placa não têm cache nem bancos na FLASH.
   final bool hasBoard;
+
+  /// A placa do projeto; sem ela o tipo das memórias só é mostrado.
+  final BoardInfo? board;
+
+  /// Muda quando o documento é alterado fora do formulário, para os campos
+  /// nascerem de novo.
+  final int revision;
 
   void _set(List<Object> path, Object? value) {
     pending.set(path, value);
@@ -54,6 +71,46 @@ class MemoryForm extends StatelessWidget {
       _set(path, number ? int.tryParse(value) ?? value : value);
     },
   );
+
+  Widget _type(BuildContext context, String side, int index, String type) {
+    // A troca de tipo vale para a única memória de cada lado.
+    final offered = board == null || index > 0
+        ? <String>[]
+        : memoryTypes(board!, side);
+    final shown = {...offered, type};
+    final text = _types[type]?.$2;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final name in shown)
+              ChoiceChip(
+                key: ValueKey('type-$side-$name'),
+                avatar: const Icon(Icons.sd_storage_outlined, size: 18),
+                label: Text(_types[name]?.$1 ?? name),
+                // A marca cobriria o ícone.
+                showCheckmark: false,
+                selected: name == type,
+                onSelected: offered.isEmpty
+                    ? null
+                    : (_) {
+                        setMemoryType(pending, board!, side, name);
+                        onChanged();
+                      },
+              ),
+          ],
+        ),
+        if (text != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 8),
+            child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+          ),
+      ],
+    );
+  }
 
   Widget _cache(String side, int index, String name) {
     final path = <Object>['memory', side, index, 'cache'];
@@ -125,18 +182,7 @@ class MemoryForm extends StatelessWidget {
         if (list[i] case final Map<dynamic, dynamic> memory) ...[
           _title(context, list.length > 1 ? '$title ${i + 1}' : title),
           if (memory['type'] != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Chip(
-                  avatar: const Icon(Icons.sd_storage_outlined, size: 18),
-                  label: Text(
-                    '${_typeNames[memory['type']] ?? memory['type']}',
-                  ),
-                ),
-              ),
-            ),
+            _type(context, side, i, '${memory['type']}'),
           if (memory['base'] != null) ...[
             _field(
               'base-$side-$i',
@@ -153,7 +199,8 @@ class MemoryForm extends StatelessWidget {
             i,
             'size',
           ]),
-          if (hasBoard) _cache(side, i, name),
+          // A cache só existe para uma memória no barramento.
+          if (hasBoard && memory['type'] != 'onchip') _cache(side, i, name),
         ],
     ];
   }
@@ -167,7 +214,13 @@ class MemoryForm extends StatelessWidget {
   Widget build(BuildContext context) {
     const boot = <Object>['memory', 'boot', 'size'];
     final bootSize = valueAt(pending.current, boot);
+    // Uma troca de tipo muda outros campos, que precisam nascer de novo.
+    final types = [
+      for (final side in memorySides)
+        valueAt(pending.current, ['memory', side, 0, 'type']),
+    ].join(',');
     return Column(
+      key: ValueKey('memory-form-$revision-$types'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _title(context, 'Barramento de endereços (addr_t)'),

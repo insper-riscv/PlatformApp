@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:platform_app/src/memory_types.dart';
 import 'package:platform_app/src/project.dart';
 import 'package:platform_app/src/project_create.dart';
 import 'package:platform_app/src/software.dart';
@@ -143,6 +144,29 @@ void main() {
           operation: operation,
         );
         expect(turned.value.applied, isTrue);
+        expect((await api.check(project)).value, isTrue);
+      }
+
+      // A troca de tipo das memórias, como a página Memória a pede.
+      final board = description.board('de0-cv')!;
+      for (final (side, type) in const [
+        ('instructions', 'sdram'),
+        ('data', 'onchip'),
+        ('instructions', 'onchip'),
+        ('data', 'sdram'),
+        ('instructions', 'emulated'),
+      ]) {
+        final shown = (await api.show(project)).value;
+        final pending = PendingDocument(shown.document);
+        setMemoryType(pending, board, side, type);
+        final turned = await api.apply(
+          project,
+          pending.changes,
+          revision: shown.revision,
+          generate: true,
+          operation: operation,
+        );
+        expect(turned.value.applied, isTrue, reason: '$side: $type');
         expect((await api.check(project)).value, isTrue);
       }
 

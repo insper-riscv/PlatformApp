@@ -550,6 +550,7 @@ class _HomePageState extends State<HomePage> {
         pending: draft!.pending,
         onChanged: changed,
         hasBoard: target?.needsBoard ?? false,
+        board: board,
       ),
     ];
 

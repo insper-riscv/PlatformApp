@@ -145,6 +145,10 @@ class PendingDocument {
     _add(Change.set(path, value));
   }
 
+  /// Como o [set], mas vai ao Tools mesmo sem mudar o valor: o que o pedido
+  /// escreve o Tools não deriva por cima.
+  void force(List<Object> path, Object? value) => _add(Change.set(path, value));
+
   void delete(List<Object> path) {
     if (_exists(_current, path)) _add(Change.delete(path));
   }
