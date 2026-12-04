@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../diagram.dart' show shortBytes;
 import '../tools/changes.dart';
 import '../tools/models.dart';
+import 'columns.dart';
 import 'peripheral_dialog.dart';
 
 /// Nome, ícone e o que faz, por tipo (ou pela chave, nos que não têm tipo).
@@ -555,9 +556,13 @@ class PeripheralsForm extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        for (final entry in _peripherals.entries)
-          if (entry.value case final Map<dynamic, dynamic> block)
-            _card(context, '${entry.key}', block),
+        CardGrid(
+          children: [
+            for (final entry in _peripherals.entries)
+              if (entry.value case final Map<dynamic, dynamic> block)
+                _card(context, '${entry.key}', block),
+          ],
+        ),
         if (_peripherals.isEmpty) const Text('Nenhum periférico.'),
       ],
     );

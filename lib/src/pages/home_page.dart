@@ -10,6 +10,7 @@ import '../tools/envelope.dart';
 import '../tools/models.dart';
 import '../tools/runner.dart';
 import '../widgets/board_tags.dart';
+import '../widgets/columns.dart';
 import '../widgets/core_picker.dart';
 import '../widgets/memory_form.dart';
 import '../widgets/panels.dart';
@@ -331,7 +332,10 @@ class _HomePageState extends State<HomePage> {
           ),
           body: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 860),
+              // A criação usa colunas numa janela larga.
+              constraints: BoxConstraints(
+                maxWidth: _mode == _Mode.create ? 1800 : 860,
+              ),
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
@@ -457,8 +461,7 @@ class _HomePageState extends State<HomePage> {
       child: Text(text, style: theme.textTheme.titleMedium),
     );
 
-    List<Widget> start() => [
-      if (_s.baseOutdated || _s.busy) _outdatedBase(),
+    List<Widget> choices() => [
       TextField(
         key: const ValueKey('project-name'),
         controller: _name,
@@ -515,8 +518,16 @@ class _HomePageState extends State<HomePage> {
           ],
           onChanged: (v) => setState(() => _board = v),
         ),
-        if (board != null) BoardTags(board: board),
       ],
+    ];
+
+    List<Widget> start() => [
+      if (_s.baseOutdated || _s.busy) _outdatedBase(),
+      // Numa janela larga o que a placa tem fica ao lado das escolhas.
+      SideBySide(
+        left: choices(),
+        right: [if (board != null) BoardTags(board: board)],
+      ),
     ];
 
     List<Widget> core() {
