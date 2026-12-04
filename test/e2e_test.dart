@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:platform_app/src/memory_types.dart';
 import 'package:platform_app/src/project.dart';
 import 'package:platform_app/src/project_create.dart';
 import 'package:platform_app/src/software.dart';
@@ -58,6 +59,8 @@ void main() {
           mounts: [?venv, ?env['PAPP_E2E_TOOLS'], ?env['PAPP_E2E_PYTHON']],
         ),
         baseFolder: p.join(root.path, 'cache', 'base'),
+        // Uma base que ainda não foi publicada, numa pasta ou noutro remoto.
+        source: env['PAPP_E2E_BASE'] ?? '',
       );
       final log = <String>[];
       final operation = Operation(onLog: log.add);
@@ -144,6 +147,74 @@ void main() {
         );
         expect(turned.value.applied, isTrue);
         expect((await api.check(project)).value, isTrue);
+      }
+
+      // A troca de tipo das memórias, como a página Memória a pede.
+      final board = description.board('de0-cv')!;
+      for (final (side, type) in const [
+        ('instructions', 'sdram'),
+        ('data', 'onchip'),
+        ('instructions', 'onchip'),
+        ('data', 'sdram'),
+        ('instructions', 'emulated'),
+      ]) {
+        final shown = (await api.show(project)).value;
+        final pending = PendingDocument(shown.document);
+        setMemoryType(pending, board, side, type);
+        final turned = await api.apply(
+          project,
+          pending.changes,
+          revision: shown.revision,
+          generate: true,
+          operation: operation,
+        );
+        expect(turned.value.applied, isTrue, reason: '$side: $type');
+        expect((await api.check(project)).value, isTrue);
+      }
+
+      // Várias memórias de instrução, só com o Tools e a base que as aceitam
+      // (Tools 1.57.0 e a Platform com o mem_range_decoder).
+      final support = severalMemories(
+        (await api.show(project)).value.toolsVersion,
+        decoder: project.hasRangeDecoder,
+      );
+      // Uma base dada de fora é a que tem o decodificador: ali não se pula.
+      if (env['PAPP_E2E_BASE'] != null) {
+        expect(support, SeveralMemories.supported);
+      }
+      if (support == SeveralMemories.supported) {
+        for (final (step, edit) in <(String, void Function(PendingDocument))>[
+          ('duas', (d) => addInstructionMemory(d, board)),
+          (
+            'três, com a SDRAM',
+            (d) {
+              addInstructionMemory(d, board);
+              setInstructionType(d, board, 2, 'sdram');
+            },
+          ),
+          (
+            'dados emulados',
+            (d) => setMemoryType(d, board, 'data', 'emulated'),
+          ),
+          ('dados na SDRAM', (d) => setMemoryType(d, board, 'data', 'sdram')),
+          ('sem a do meio', (d) => removeInstructionMemory(d, board, 1)),
+          ('uma só', (d) => removeInstructionMemory(d, board, 1)),
+        ]) {
+          final shown = (await api.show(project)).value;
+          final pending = PendingDocument(shown.document);
+          edit(pending);
+          final turned = await api.apply(
+            project,
+            pending.changes,
+            revision: shown.revision,
+            generate: true,
+            operation: operation,
+          );
+          expect(turned.value.applied, isTrue, reason: step);
+          expect((await api.check(project)).value, isTrue, reason: step);
+        }
+      } else {
+        printOnFailure('Várias memórias de instrução: $support, não testadas.');
       }
 
       final cancel = CancelToken();

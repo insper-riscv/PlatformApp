@@ -2,6 +2,8 @@
 /// respondem. O app não calcula nada daqui: só mostra e devolve ao Tools.
 library;
 
+import 'changes.dart';
+
 Map<String, dynamic> _map(Object? value) =>
     value is Map<String, dynamic> ? value : const {};
 
@@ -79,6 +81,14 @@ class PinInfo {
   String get direction => '${json['direction'] ?? ''}';
   String get confirmed => '${json['confirmed'] ?? ''}';
   bool get conflict => json['conflict'] == true;
+  String get ioStandard => '${json['io_standard'] ?? ''}';
+
+  /// Verdadeiro nos pinos dos conectores de expansão.
+  bool get free => json['free'] == true;
+
+  /// O conector (`gpio`, `hsmc`) e o número do pino nele.
+  String? get header => _text(json['header']);
+  int? get headerIndex => json['header_index'] as int?;
 }
 
 class BoardInfo {
@@ -92,6 +102,16 @@ class BoardInfo {
   String get device => '${json['device'] ?? ''}';
   Map<String, dynamic> get io => _map(json['io']);
   Map<String, dynamic> get memories => _map(json['memories']);
+
+  /// Os sinais que a placa dá a cada papel de periférico, um por cópia.
+  Map<String, dynamic> get buses => _map(json['buses']);
+
+  /// Os grupos de sinais (`UART_TXD`, `SD_DATA[3:0]`) que as cópias do papel
+  /// [role] ligam no pino [pin].
+  List<String> busSignals(String role, String pin) => [
+    for (final copy in _maps(buses[role]))
+      if (_map(copy['pins'])[pin] case final String signal) signal,
+  ];
   Map<String, dynamic>? get video => json['video'] as Map<String, dynamic>?;
   bool get uartPins => _map(json['console'])['uart_pins'] == true;
 
@@ -149,6 +169,31 @@ class KindField {
 
   /// As variantes em que o campo vale; vazio vale em todas.
   List<String> get only => _strings(json['only']);
+
+  /// O valor do campo que escolhe a entidade, quando não é escrito.
+  String? get fallback => _text(json['default']);
+}
+
+/// Um sinal da entidade de um periférico, a ligar num pino da placa.
+class KindPin {
+  KindPin(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get name => '${json['name']}';
+
+  /// `in`, `out` ou `inout`.
+  String get direction => '${json['direction']}';
+
+  /// As direções de sinal da placa que o Tools aceita.
+  List<String> get accepts => _strings(json['accepts']);
+  bool get required => json['required'] == true;
+
+  /// Bits do sinal; 0 quando varia com um campo.
+  int get width => json['width'] as int? ?? 1;
+
+  /// O campo que liga o sinal (`has_flow_control`); null vale sempre.
+  String? get when => _text(json['when']);
 }
 
 class PeripheralKindInfo {
@@ -161,6 +206,25 @@ class PeripheralKindInfo {
   List<KindField> get fields => [
     for (final f in _maps(json['fields'])) KindField(f),
   ];
+
+  /// Os sinais da entidade que o bloco [block] escolhe, só os que valem com
+  /// os campos dele.
+  List<KindPin> pinsOf(Map<dynamic, dynamic> block) {
+    final variants = _map(json['pins']);
+    var chosen = variants[''];
+    for (final field in fields) {
+      final value = block[field.name] ?? field.fallback;
+      if (chosen == null && field.choices.contains('$value')) {
+        chosen = variants['$value'];
+      }
+    }
+    return [
+      for (final p in _maps(chosen))
+        if (KindPin(p) case final pin
+            when pin.when == null || '${block[pin.when]}' == 'true')
+          pin,
+    ];
+  }
 }
 
 /// `describe`: tudo o que o app sabe sobre a base.
@@ -180,6 +244,17 @@ class BaseDescription {
   late final List<PeripheralKindInfo> kinds = [
     for (final k in _maps(json['peripheral_kinds'])) PeripheralKindInfo(k),
   ];
+
+  /// Se o Tools monta a memória simulada em LUTs (`storage: lut`): o
+  /// `describe` lista em `limits.emulated_storage` onde ela pode ficar.
+  bool get lutStorage =>
+      _strings(_map(json['limits'])['emulated_storage']).contains('lut');
+
+  /// Se o Tools leva um projeto para outra placa (`project migrate`).
+  bool get canMigrate => _strings(json['features']).contains('project.migrate');
+
+  /// Se o Tools aceita o `pins` dos periféricos.
+  bool get peripheralPins => _map(json['limits'])['peripheral_pins'] == true;
   int? get romMultiple => _map(json['limits'])['rom_multiple_bytes'] as int?;
   int? get ramMultiple => _map(json['limits'])['ram_multiple_bytes'] as int?;
 
@@ -202,9 +277,12 @@ class Region {
 
 /// `platform show`.
 class PlatformView {
-  PlatformView(this.json);
+  PlatformView(this.json, [this.toolsVersion = '']);
 
   final Map<String, dynamic> json;
+
+  /// A versão do Tools que respondeu.
+  final String toolsVersion;
 
   String get platform => '${json['platform'] ?? ''}';
   String get revision => '${json['revision'] ?? ''}';
@@ -212,6 +290,14 @@ class PlatformView {
   String? get board => _text(json['board']);
   String? get profile => _text(json['profile']);
   Map<String, dynamic> get document => _map(json['document']);
+
+  /// O que a migração de um projeto deixou para resolver.
+  List<MigrationItem> get pending =>
+      MigrationItem.list(_map(json['migration'])['pending']);
+
+  /// A placa de onde o projeto foi migrado; null num projeto que não foi.
+  String? get migratedFrom =>
+      _text(_map(_map(json['migration'])['from'])['board']);
   List<Region> get regions => [
     for (final r in _maps(_map(json['resolved'])['regions'])) Region(r),
   ];
@@ -236,6 +322,76 @@ class ApplyResult {
       if (p is List) List<Object?>.from(p),
   ];
   List<String> get files => _strings(json['files']);
+
+  /// As pendências da migração que continuam abertas.
+  List<MigrationItem> get pending => MigrationItem.list(json['pending']);
+}
+
+/// Um jeito de resolver uma pendência, como o Tools o oferece.
+class MigrationOption {
+  MigrationOption(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get id => '${json['id']}';
+  String get label => '${json['label']}';
+
+  /// As operações do `apply`; null pede que a pessoa edite o projeto.
+  List<Change>? get changes => json['changes'] is List
+      ? [for (final c in _maps(json['changes'])) Change.fromJson(c)]
+      : null;
+
+  /// O bloco de onde a edição parte.
+  Map<String, dynamic> get value => _map(json['value']);
+}
+
+/// O que o `project migrate` não levou sozinho.
+class MigrationItem {
+  MigrationItem(this.json);
+
+  static List<MigrationItem> list(Object? value) => [
+    for (final item in _maps(value)) MigrationItem(item),
+  ];
+
+  final Map<String, dynamic> json;
+
+  String get id => '${json['id']}';
+  String get code => '${json['code']}';
+
+  /// `error`, `warning` ou `note`.
+  String get severity => '${json['severity']}';
+
+  /// Impede a geração do hardware.
+  bool get blocking => json['blocking'] == true;
+  String get message => '${json['message']}';
+
+  /// Onde no documento da plataforma; vazio fora dele.
+  List<Object> get path => [
+    if (json['path'] case final List<dynamic> keys)
+      for (final key in keys) key as Object,
+  ];
+  List<MigrationOption> get options => [
+    for (final o in _maps(json['options'])) MigrationOption(o),
+  ];
+}
+
+/// `project migrate`.
+class MigrationResult {
+  MigrationResult(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get project => '${json['project'] ?? ''}';
+  String get board => '${json['board'] ?? ''}';
+  bool get created => json['created'] == true;
+  bool get generated => json['generated'] == true;
+  List<MigrationItem> get pending => MigrationItem.list(json['pending']);
+  Map<String, dynamic> get _carried => _map(json['carried']);
+  List<String> get extensions => _strings(_carried['extensions']);
+  List<Map<String, dynamic>> get memories => _maps(_carried['memories']);
+  List<String> get peripherals => _strings(_carried['peripherals']);
+  List<String> get software => _strings(_carried['software']);
+  String get console => '${_carried['console'] ?? ''}';
 }
 
 /// A resposta do `new-project --spec`.

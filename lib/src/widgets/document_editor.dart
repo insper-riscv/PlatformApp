@@ -41,7 +41,7 @@ class DocumentEditor extends StatelessWidget {
       );
     }
     return ExpansionTile(
-      key: PageStorageKey('tile:${childPath.join('.')}@$generation'),
+      key: ValueKey('tile:${childPath.join('.')}@$generation'),
       title: Text(label),
       initiallyExpanded: true,
       childrenPadding: const EdgeInsets.only(left: 16),

@@ -4,65 +4,30 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../diagram.dart' show shortBytes;
+import '../memory_types.dart' show parseBytes;
+import '../peripheral_map.dart';
 import '../tools/changes.dart';
 import '../tools/models.dart';
+import 'columns.dart';
 import 'peripheral_dialog.dart';
-
-/// Nome, ícone e o que faz, por tipo (ou pela chave, nos que não têm tipo).
-const _kinds = {
-  'UART': ('UART (console)', Icons.terminal, 'Entrada e saída de texto.'),
-  'CLINT': (
-    'CLINT',
-    Icons.timer_outlined,
-    'Timer de máquina e interrupção de software.',
-  ),
-  'PLIC': (
-    'PLIC',
-    Icons.notifications_active_outlined,
-    'Controlador das interrupções externas.',
-  ),
-  'leds': ('LEDs', Icons.lightbulb_outline, 'Saídas nos LEDs da placa.'),
-  'switches': ('Chaves', Icons.toggle_on_outlined, 'Entradas das chaves.'),
-  'keys': ('Botões', Icons.radio_button_checked, 'Entradas dos botões.'),
-  'gpio': ('GPIO', Icons.settings_input_component, 'Pinos de uso geral.'),
-  'seg_display': (
-    'Display de 7 segmentos',
-    Icons.pin_outlined,
-    'Dígitos da placa.',
-  ),
-  'timer': ('Timer', Icons.timer_outlined, 'Temporizador.'),
-  'ps2': ('PS/2', Icons.keyboard_outlined, 'Teclado ou mouse.'),
-  'video': ('Vídeo', Icons.monitor, 'Saída de vídeo.'),
-  'sd_native': ('Cartão SD', Icons.sd_card_outlined, 'SD no modo nativo.'),
-  'sd_spi': ('Cartão SD (SPI)', Icons.sd_card_outlined, 'SD por SPI.'),
-  'ir': (
-    'Infravermelho',
-    Icons.settings_remote_outlined,
-    'Receptor de controle remoto.',
-  ),
-  'lcd': ('LCD', Icons.text_fields, 'Display de caracteres.'),
-  'usb': ('USB', Icons.usb, 'Controlador USB da placa.'),
-  'i2c': ('I²C', Icons.device_hub, 'Barramento I²C.'),
-  'spi': ('SPI', Icons.device_hub, 'Barramento SPI.'),
-  'uart': ('Serial (UART)', Icons.cable, 'Porta serial.'),
-  'audio': ('Áudio', Icons.volume_up_outlined, 'Codec de áudio.'),
-  'eth': ('Ethernet', Icons.lan_outlined, 'Rede com fio.'),
-  'tv': ('Entrada de TV', Icons.tv, 'Decodificador de vídeo analógico.'),
-  'adc': ('ADC', Icons.show_chart, 'Conversor analógico-digital.'),
-  'adxl345': (
-    'Acelerômetro',
-    Icons.screen_rotation_outlined,
-    'Acelerômetro ADXL345.',
-  ),
-  'hdmi': ('HDMI', Icons.monitor, 'Saída HDMI.'),
-  'hdmi_audio': ('Áudio HDMI', Icons.volume_up_outlined, 'Som pelo HDMI.'),
-};
+import 'peripheral_labels.dart';
+import 'pin_choices.dart';
 
 (String, IconData, String) _describe(String key, Map<dynamic, dynamic> block) {
   final kind = block['kind'];
   final name = kind == 'gpio' ? block['role'] : kind ?? key;
-  return _kinds[name] ?? ('${kind ?? key}', Icons.extension_outlined, '');
+  return peripheralKinds[name] ??
+      ('${kind ?? key}', Icons.extension_outlined, '');
 }
+
+/// Quantas vezes os periféricos de um documento foram reorganizados: os
+/// campos de endereço nascem de novo, e o que se acrescenta segue os outros.
+final _relocations = Expando<int>();
+
+/// O CLINT e o PLIC: blocos sem `kind`, ligados nas interrupções do núcleo.
+bool _isInterruptBlock(String key, Map<dynamic, dynamic> block) =>
+    block['kind'] == null && (key == 'CLINT' || key == 'PLIC');
 
 class PeripheralsForm extends StatelessWidget {
   const PeripheralsForm({
@@ -73,7 +38,15 @@ class PeripheralsForm extends StatelessWidget {
     required this.kinds,
     this.board,
     this.pins = const [],
+    this.resolved = const {},
+    this.revision = 0,
+    this.details,
+    this.onRenameRefused,
+    this.pinChoice = false,
   });
+
+  /// Se o Tools aceita escolher os pinos de um periférico.
+  final bool pinChoice;
 
   final PendingDocument pending;
   final VoidCallback onChanged;
@@ -81,6 +54,19 @@ class PeripheralsForm extends StatelessWidget {
   final List<PeripheralKindInfo> kinds;
   final BoardInfo? board;
   final List<PinInfo> pins;
+
+  /// O endereço e o tamanho que o arquivo salvo resolveu, por nome.
+  final Map<String, Region> resolved;
+
+  /// Muda quando o documento é alterado fora do formulário, para os campos
+  /// nascerem de novo.
+  final int revision;
+
+  /// O que mais um cartão mostra, abaixo dos campos do formulário.
+  final Widget Function(String key)? details;
+
+  /// Chamado quando o nome novo está vazio ou já existe.
+  final void Function(String key, String to)? onRenameRefused;
 
   Map<dynamic, dynamic> get _peripherals {
     final map = pending.current['peripherals'];
@@ -219,9 +205,25 @@ class PeripheralsForm extends StatelessWidget {
     final value = block[field.name];
     if (field.type == 'bool') {
       return FilterChip(
-        label: Text(field.name),
+        key: ValueKey('field-$key-${field.name}'),
+        label: Text(fieldLabel(field.name)),
         selected: value == true,
-        onSelected: (on) => _set(path, on),
+        onSelected: (on) {
+          // Sem o campo, os sinais que ele liga deixam de ocupar pinos.
+          final chosen = block['pins'];
+          final kind = kinds.where((k) => k.kind == block['kind']).firstOrNull;
+          if (!on && chosen is Map && kind != null) {
+            final valid = {
+              for (final p in kind.pinsOf({...block, field.name: false}))
+                p.name,
+            };
+            _setPins(key, {
+              for (final e in chosen.entries)
+                if (valid.contains(e.key)) '${e.key}': e.value,
+            });
+          }
+          _set(path, on);
+        },
       );
     }
     if (field.type == 'choice') {
@@ -230,7 +232,7 @@ class PeripheralsForm extends StatelessWidget {
         child: DropdownButtonFormField<String>(
           key: ValueKey('field-$key-${field.name}'),
           initialValue: field.choices.contains('$value') ? '$value' : null,
-          decoration: InputDecoration(labelText: field.name),
+          decoration: InputDecoration(labelText: fieldLabel(field.name)),
           items: [
             for (final c in field.choices)
               DropdownMenuItem(value: c, child: Text(c)),
@@ -245,7 +247,7 @@ class PeripheralsForm extends StatelessWidget {
         key: ValueKey('field-$key-${field.name}'),
         initialValue: value == null ? '' : '$value',
         decoration: InputDecoration(
-          labelText: field.name,
+          labelText: fieldLabel(field.name),
           hintText: 'padrão',
           floatingLabelBehavior: FloatingLabelBehavior.always,
         ),
@@ -261,11 +263,133 @@ class PeripheralsForm extends StatelessWidget {
     );
   }
 
+  /// O modo da saída de vídeo, entre os da placa. Vai em `io.video` e quem
+  /// diz se o PLL faz o relógio de pixel é o Tools.
+  Widget _videoMode(List<String> modes, String defaultMode) {
+    const path = <Object>['io', 'video'];
+    final video = valueAt(pending.current, path);
+    final current =
+        video is Map && video['width'] != null && video['height'] != null
+        ? '${video['width']}x${video['height']}@${video['refresh_hz'] ?? 60}'
+        : '';
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: DropdownButtonFormField<String>(
+        key: const ValueKey('video-mode'),
+        initialValue: current,
+        decoration: const InputDecoration(
+          labelText: 'Modo de vídeo',
+          helperText:
+              'Há modos cujo relógio de pixel o PLL não faz com os relógios '
+              'atuais; use Conferir.',
+          helperMaxLines: 2,
+        ),
+        items: [
+          DropdownMenuItem(
+            value: '',
+            child: Text('Padrão da placa ($defaultMode)'),
+          ),
+          for (final mode in {...modes, if (current.isNotEmpty) current})
+            DropdownMenuItem(value: mode, child: Text(mode)),
+        ],
+        onChanged: (mode) => _setVideoMode(mode ?? ''),
+      ),
+    );
+  }
+
+  void _setVideoMode(String mode) {
+    const path = <Object>['io', 'video'];
+    const fields = ['width', 'height', 'refresh_hz'];
+    pending.revert(path);
+    final found = RegExp(r'^(\d+)x(\d+)@(\d+)$').firstMatch(mode);
+    if (found == null) {
+      for (final field in fields) {
+        pending.delete([...path, field]);
+      }
+    } else {
+      final values = {
+        for (final (i, field) in fields.indexed)
+          field: int.parse(found[i + 1]!),
+      };
+      if (valueAt(pending.current, path) == null) {
+        // Escrever em `io` desliga o padrão do Tools, e sem o framebuffer
+        // reduzido de um projeto novo ele não cabe na janela do periférico.
+        pending.set(path, {
+          'pixel_format': 'indexed',
+          'fb_width': 320,
+          'fb_height': 200,
+          ...values,
+        });
+      } else {
+        for (final e in values.entries) {
+          pending.set([...path, e.key], e.value);
+        }
+      }
+    }
+    onChanged();
+  }
+
+  /// Escreve o `pins` inteiro de um periférico; sem escolhas, volta ao da
+  /// placa.
+  void _setPins(String key, Map<String, dynamic> chosen) {
+    final path = <Object>['peripherals', key, 'pins'];
+    pending.revert(path);
+    if (chosen.isEmpty) {
+      pending.delete(path);
+    } else {
+      pending.set(path, chosen);
+    }
+    onChanged();
+  }
+
+  /// As listas de pinos do cartão, se o Tools e o tipo as têm.
+  Widget? _pinChoices(String key, Map<dynamic, dynamic> block) {
+    final kind = kinds.where((k) => k.kind == block['kind']).firstOrNull;
+    final board = this.board;
+    if (!pinChoice || kind == null || board == null) return null;
+    final signals = kind.pinsOf(block);
+    if (signals.isEmpty) return null;
+    final role = kind.roles.firstOrNull ?? kind.kind;
+    // Sem o papel na placa, o periférico só funciona com os pinos escritos.
+    final needed = !board.buses.containsKey(role);
+    return ExpansionTile(
+      key: PageStorageKey('pins-$key'),
+      tilePadding: EdgeInsets.zero,
+      initiallyExpanded: needed,
+      maintainState: true,
+      title: const Text('Pinos da placa por sinal'),
+      childrenPadding: const EdgeInsets.only(bottom: 12),
+      children: [
+        PinChoices(
+          id: key,
+          kind: kind,
+          block: block,
+          board: board,
+          pins: pins,
+          taken: takenSignals(_peripherals, pins, except: key),
+          onChanged: (chosen) => _setPins(key, chosen),
+        ),
+      ],
+    );
+  }
+
+  void _remove(String key, Map<dynamic, dynamic> block) {
+    // Sem o periférico, o `io.video` volta a ser assunto do Tools.
+    if (block['kind'] == 'video') pending.revert(['io', 'video']);
+    pending.delete(['peripherals', key]);
+    onChanged();
+  }
+
   Widget _card(BuildContext context, String key, Map<dynamic, dynamic> block) {
     final (title, icon, text) = _describe(key, block);
     final kind = kinds.where((k) => k.kind == block['kind']).firstOrNull;
     final signals = _signals(key, block);
     final real = _pinsOf(signals);
+    final video = block['kind'] == 'video' ? board?.video : null;
+    final modes = [for (final m in video?['modes'] as List? ?? const []) '$m'];
+    final region = resolved[key];
+    Widget fresh(String part, Widget child) =>
+        KeyedSubtree(key: ValueKey('$part@$revision'), child: child);
     return Card(
       key: ValueKey('peripheral-$key'),
       margin: const EdgeInsets.only(bottom: 12),
@@ -294,73 +418,89 @@ class PeripheralsForm extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (region != null)
+                  SelectableText(
+                    '${region.base} · ${shortBytes(region.sizeBytes)}',
+                    style: const TextStyle(fontFamily: 'monospace'),
+                  ),
                 IconButton(
                   tooltip: 'Remover $key',
                   icon: const Icon(Icons.delete_outline),
-                  onPressed: () {
-                    pending.delete(['peripherals', key]);
-                    onChanged();
-                  },
+                  onPressed: () => _remove(key, block),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: ValueKey('name-$key'),
-                    initialValue: key,
-                    decoration: const InputDecoration(
-                      labelText: 'Nome',
-                      helperText: 'Enter para renomear',
-                    ),
-                    onFieldSubmitted: (to) {
-                      if (pending.rename(['peripherals', key], to.trim())) {
-                        onChanged();
-                      }
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextFormField(
-                    key: ValueKey('base-$key'),
-                    initialValue: '${block['base'] ?? 'auto'}',
-                    decoration: const InputDecoration(
-                      labelText: 'Endereço inicial',
-                      helperText: 'auto deixa o Tools escolher',
-                    ),
-                    onChanged: (v) {
-                      if (v.trim().isNotEmpty) {
-                        _set(['peripherals', key, 'base'], v.trim());
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-            if (kind != null && kind.fields.isNotEmpty)
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                title: const Text('Ajustes do periférico'),
-                childrenPadding: const EdgeInsets.only(bottom: 8),
+            fresh(
+              'fields',
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      for (final field in kind.fields)
-                        _kindField(key, block, field),
-                    ],
+                  Expanded(
+                    child: TextFormField(
+                      key: ValueKey('name-$key'),
+                      initialValue: key,
+                      decoration: const InputDecoration(
+                        labelText: 'Nome',
+                        helperText: 'Enter para renomear',
+                      ),
+                      onFieldSubmitted: (to) {
+                        final name = to.trim();
+                        if (name == key) return;
+                        if (pending.rename(['peripherals', key], name)) {
+                          onChanged();
+                        } else {
+                          onRenameRefused?.call(key, name);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextFormField(
+                      key: ValueKey('base-$key'),
+                      initialValue: '${block['base'] ?? 'auto'}',
+                      decoration: const InputDecoration(
+                        labelText: 'Endereço inicial',
+                        helperText: 'auto deixa o Tools escolher',
+                      ),
+                      onChanged: (v) {
+                        if (v.trim().isNotEmpty) {
+                          _set(['peripherals', key, 'base'], v.trim());
+                        }
+                      },
+                    ),
                   ),
                 ],
+              ),
+            ),
+            if (modes.isNotEmpty)
+              fresh('video', _videoMode(modes, '${video!['default_mode']}')),
+            if (kind != null && kind.fields.isNotEmpty)
+              fresh(
+                'settings',
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: const Text('Ajustes do periférico'),
+                  childrenPadding: const EdgeInsets.only(top: 8, bottom: 8),
+                  children: [
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        for (final field in kind.fields)
+                          _kindField(key, block, field),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             if (const {'gpio', 'seg_display'}.contains(block['kind']) &&
                 _count(block) > 0)
               _groups(key, block),
-            if (signals.isNotEmpty)
+            if (_pinChoices(key, block) case final choices?)
+              fresh('pins', choices),
+            if (signals.isNotEmpty && block['pins'] == null)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 title: Text(
@@ -382,9 +522,35 @@ class PeripheralsForm extends StatelessWidget {
                   ),
                 ],
               ),
+            ?details?.call(key),
           ],
         ),
       ),
+    );
+  }
+
+  /// Põe todos em sequência a partir de [base].
+  void _relocate(int base) {
+    for (final e in packPeripherals(_peripherals, base, resolved).entries) {
+      pending.set(['peripherals', e.key, 'base'], addressText(e.value));
+    }
+    _relocations[pending] = (_relocations[pending] ?? 0) + 1;
+    onChanged();
+  }
+
+  /// Acrescenta um bloco; depois de uma reorganização ele vai para depois dos
+  /// outros, e não para o endereço padrão da oferta.
+  void _add(String key, Map<String, dynamic> block) {
+    _set(
+      ['peripherals', key],
+      _relocations[pending] == null
+          ? block
+          : {
+              ...block,
+              'base': addressText(
+                nextFree(_peripherals, slotOf(block, null), resolved),
+              ),
+            },
     );
   }
 
@@ -403,52 +569,170 @@ class PeripheralsForm extends StatelessWidget {
         offers: const [],
         kinds: kinds,
         taken: {for (final k in _peripherals.keys) '$k'},
+        board: board,
+        pins: pins,
+        peripherals: _peripherals,
+        pinChoice: pinChoice,
       ),
     );
-    if (added != null) _set(['peripherals', added.key], added.block);
+    if (added != null) _add(added.key, added.block);
   }
 
-  @override
-  Widget build(BuildContext context) {
+  /// Um grupo: o que dá para acrescentar e os cartões do que já existe.
+  List<Widget> _group(
+    BuildContext context, {
+    required String title,
+    required String about,
+    required bool interrupts,
+  }) {
+    final theme = Theme.of(context);
+    bool belongs(String key, Map<dynamic, dynamic> block) =>
+        _isInterruptBlock(key, block) == interrupts;
     final available = [
       for (final offer in offers)
-        if (!_peripherals.containsKey(offer.key)) offer,
+        if (!_peripherals.containsKey(offer.key) &&
+            belongs(offer.key, offer.block))
+          offer,
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 12, bottom: 8),
-          child: Text('O que dá para acrescentar nesta placa'),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final offer in available)
-              ActionChip(
-                key: ValueKey('add-offer-${offer.name}'),
-                avatar: const Icon(Icons.add, size: 18),
-                label: Text(
-                  '${_describe(offer.key, offer.block).$1} (${offer.key})',
-                ),
-                onPressed: () =>
-                    _set(['peripherals', _freeKey(offer.key)], offer.block),
+    final present = [
+      for (final entry in _peripherals.entries)
+        if (entry.value case final Map<dynamic, dynamic> block)
+          if (belongs('${entry.key}', block))
+            (key: '${entry.key}', block: block),
+    ];
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 20),
+        child: Text(title, style: theme.textTheme.titleMedium),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 8),
+        child: Text(about, style: theme.textTheme.bodySmall),
+      ),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final offer in available)
+            ActionChip(
+              key: ValueKey('add-offer-${offer.name}'),
+              avatar: const Icon(Icons.add, size: 18),
+              label: Text(
+                '${_describe(offer.key, offer.block).$1} (${offer.key})',
               ),
+              onPressed: () => _add(_freeKey(offer.key), offer.block),
+            ),
+          if (!interrupts)
             ActionChip(
               key: const ValueKey('add-by-type'),
               avatar: const Icon(Icons.tune, size: 18),
               label: const Text('Outro, por tipo…'),
               onPressed: () => _byKind(context),
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        for (final entry in _peripherals.entries)
-          if (entry.value case final Map<dynamic, dynamic> block)
-            _card(context, '${entry.key}', block),
-        if (_peripherals.isEmpty) const Text('Nenhum periférico.'),
-      ],
-    );
+        ],
+      ),
+      const SizedBox(height: 12),
+      CardGrid(
+        key: ValueKey(('cards', interrupts, _relocations[pending])),
+        children: [
+          for (final item in present) _card(context, item.key, item.block),
+        ],
+      ),
+      if (present.isEmpty) const Text('Nenhum.'),
+    ];
   }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (lowestBase(_peripherals) case final base?) ...[
+        const SizedBox(height: 12),
+        _BaseAddress(
+          key: ValueKey(('base', _relocations[pending])),
+          initial: addressText(base),
+          onApply: _relocate,
+        ),
+      ],
+      ..._group(
+        context,
+        title: 'Interrupções e tempo',
+        about:
+            'Ligados direto no núcleo: o CLINT dá o timer e a interrupção de '
+            'software, o PLIC entrega as dos periféricos. Exigem Interrupts no '
+            'Core, que o Tools ajusta junto.',
+        interrupts: true,
+      ),
+      ..._group(
+        context,
+        title: 'Periféricos',
+        about: 'O que fala com o mundo de fora, no que esta placa oferece.',
+        interrupts: false,
+      ),
+    ],
+  );
+}
+
+/// O endereço base dos periféricos e o botão que os reorganiza a partir dele.
+class _BaseAddress extends StatefulWidget {
+  const _BaseAddress({super.key, required this.initial, required this.onApply});
+
+  final String initial;
+  final void Function(int base) onApply;
+
+  @override
+  State<_BaseAddress> createState() => _BaseAddressState();
+}
+
+class _BaseAddressState extends State<_BaseAddress> {
+  late final _text = TextEditingController(text: widget.initial);
+  String? _error;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _apply() {
+    final base = parseBytes(_text.text.trim());
+    if (base == null || base < 0 || base > 0xFFFFFFFF) {
+      setState(() => _error = 'Use um endereço como 0x80000000.');
+      return;
+    }
+    setState(() => _error = null);
+    widget.onApply(base);
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: TextField(
+          key: const ValueKey('peripheral-base'),
+          controller: _text,
+          decoration: InputDecoration(
+            labelText: 'Endereço base dos periféricos',
+            helperText:
+                'Reorganizar põe todos em sequência a partir dele; cada cartão '
+                'continua editável, e Conferir acusa sobreposição.',
+            helperMaxLines: 2,
+            errorText: _error,
+          ),
+          onSubmitted: (_) => _apply(),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: OutlinedButton.icon(
+          key: const ValueKey('relocate'),
+          onPressed: _apply,
+          icon: const Icon(Icons.low_priority),
+          label: const Text('Reorganizar'),
+        ),
+      ),
+    ],
+  );
 }

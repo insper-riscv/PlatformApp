@@ -122,6 +122,7 @@ class ToolsRunner {
     List<String> args, {
     String? cwd,
     List<String> mounts = const [],
+    List<String> readOnlyMounts = const [],
     String? input,
     Duration timeout = defaultTimeout,
     CancelToken? cancel,
@@ -130,6 +131,7 @@ class ToolsRunner {
     ['riscv-tools', ...args],
     cwd: cwd,
     mounts: mounts,
+    readOnlyMounts: readOnlyMounts,
     input: input,
     timeout: timeout,
     cancel: cancel,
