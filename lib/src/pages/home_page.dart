@@ -574,6 +574,7 @@ class _HomePageState extends State<HomePage> {
         kinds: d.kinds,
         board: board,
         pins: _pins,
+        resolved: {for (final r in draft.view.peripherals) r.name: r},
       ),
       if (board?.uartPins ?? false) ...[
         title('Console'),

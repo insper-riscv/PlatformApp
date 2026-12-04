@@ -5,6 +5,8 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../diagram.dart' show shortBytes;
+import '../memory_types.dart' show parseBytes;
+import '../peripheral_map.dart';
 import '../tools/changes.dart';
 import '../tools/models.dart';
 import 'columns.dart';
@@ -65,6 +67,10 @@ const _kinds = {
   final name = kind == 'gpio' ? block['role'] : kind ?? key;
   return _kinds[name] ?? ('${kind ?? key}', Icons.extension_outlined, '');
 }
+
+/// Quantas vezes os periféricos de um documento foram reorganizados: os
+/// campos de endereço nascem de novo, e o que se acrescenta segue os outros.
+final _relocations = Expando<int>();
 
 class PeripheralsForm extends StatelessWidget {
   const PeripheralsForm({
@@ -500,6 +506,31 @@ class PeripheralsForm extends StatelessWidget {
     );
   }
 
+  /// Põe todos em sequência a partir de [base].
+  void _relocate(int base) {
+    for (final e in packPeripherals(_peripherals, base, resolved).entries) {
+      pending.set(['peripherals', e.key, 'base'], addressText(e.value));
+    }
+    _relocations[pending] = (_relocations[pending] ?? 0) + 1;
+    onChanged();
+  }
+
+  /// Acrescenta um bloco; depois de uma reorganização ele vai para depois dos
+  /// outros, e não para o endereço padrão da oferta.
+  void _add(String key, Map<String, dynamic> block) {
+    _set(
+      ['peripherals', key],
+      _relocations[pending] == null
+          ? block
+          : {
+              ...block,
+              'base': addressText(
+                nextFree(_peripherals, slotOf(block, null), resolved),
+              ),
+            },
+    );
+  }
+
   String _freeKey(String key) {
     var name = key;
     for (var i = 2; _peripherals.containsKey(name); i++) {
@@ -517,7 +548,7 @@ class PeripheralsForm extends StatelessWidget {
         taken: {for (final k in _peripherals.keys) '$k'},
       ),
     );
-    if (added != null) _set(['peripherals', added.key], added.block);
+    if (added != null) _add(added.key, added.block);
   }
 
   @override
@@ -529,6 +560,14 @@ class PeripheralsForm extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (lowestBase(_peripherals) case final base?) ...[
+          const SizedBox(height: 12),
+          _BaseAddress(
+            key: ValueKey(('base', _relocations[pending])),
+            initial: addressText(base),
+            onApply: _relocate,
+          ),
+        ],
         const Padding(
           padding: EdgeInsets.only(top: 12, bottom: 8),
           child: Text('O que dá para acrescentar nesta placa'),
@@ -544,8 +583,7 @@ class PeripheralsForm extends StatelessWidget {
                 label: Text(
                   '${_describe(offer.key, offer.block).$1} (${offer.key})',
                 ),
-                onPressed: () =>
-                    _set(['peripherals', _freeKey(offer.key)], offer.block),
+                onPressed: () => _add(_freeKey(offer.key), offer.block),
               ),
             ActionChip(
               key: const ValueKey('add-by-type'),
@@ -557,6 +595,7 @@ class PeripheralsForm extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         CardGrid(
+          key: ValueKey(('cards', _relocations[pending])),
           children: [
             for (final entry in _peripherals.entries)
               if (entry.value case final Map<dynamic, dynamic> block)
@@ -567,4 +606,68 @@ class PeripheralsForm extends StatelessWidget {
       ],
     );
   }
+}
+
+/// O endereço base dos periféricos e o botão que os reorganiza a partir dele.
+class _BaseAddress extends StatefulWidget {
+  const _BaseAddress({super.key, required this.initial, required this.onApply});
+
+  final String initial;
+  final void Function(int base) onApply;
+
+  @override
+  State<_BaseAddress> createState() => _BaseAddressState();
+}
+
+class _BaseAddressState extends State<_BaseAddress> {
+  late final _text = TextEditingController(text: widget.initial);
+  String? _error;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _apply() {
+    final base = parseBytes(_text.text.trim());
+    if (base == null || base < 0 || base > 0xFFFFFFFF) {
+      setState(() => _error = 'Use um endereço como 0x80000000.');
+      return;
+    }
+    setState(() => _error = null);
+    widget.onApply(base);
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: TextField(
+          key: const ValueKey('peripheral-base'),
+          controller: _text,
+          decoration: InputDecoration(
+            labelText: 'Endereço base dos periféricos',
+            helperText:
+                'Reorganizar põe todos em sequência a partir dele; cada cartão '
+                'continua editável, e Conferir acusa sobreposição.',
+            helperMaxLines: 2,
+            errorText: _error,
+          ),
+          onSubmitted: (_) => _apply(),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: OutlinedButton.icon(
+          key: const ValueKey('relocate'),
+          onPressed: _apply,
+          icon: const Icon(Icons.low_priority),
+          label: const Text('Reorganizar'),
+        ),
+      ),
+    ],
+  );
 }
