@@ -733,7 +733,6 @@ class _EditorPageState extends State<EditorPage> {
         kinds: description?.kinds ?? const [],
         board: board,
         pins: board?.pins ?? const [],
-        pinChoice: description?.peripheralPins ?? false,
         resolved: {for (final r in view.peripherals) r.name: r},
         revision: _generation + _rawEdits,
         details: (key) => _allFields('peripheral:$key', 'Todos os campos', [
@@ -792,34 +791,42 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   /// Um comando do Tools que usa o `config.yaml` da plataforma.
-  Future<void> _program(String label, List<String> args) =>
-      _run(label, (operation) async {
-        final result = await _api.runner.run(
-          [
-            '--root',
-            _project.workspace,
-            '--config',
-            p.relative(_project.configFile, from: _project.workspace),
-            ...args,
-          ],
-          cwd: _project.workspace,
-          mounts: [_project.folder],
-          timeout: _programTimeout,
-          cancel: operation.cancel,
-          onLog: operation.onLog,
-        );
-        for (final line in result.out.trim().split('\n')) {
-          if (line.isNotEmpty) operation.onLog?.call(line);
-        }
-        _status = switch (result.outcome) {
-          RunOutcome.cancelled => '$label: cancelado.',
-          RunOutcome.timedOut => '$label: passou do tempo limite.',
-          RunOutcome.done =>
-            result.ok
-                ? '$label: terminou.'
-                : '$label: falhou (código ${result.code}).',
-        };
-      });
+  /// Roda um comando do Tools, ou vários em ordem: o primeiro que falha
+  /// encerra.
+  Future<void> _program(
+    String label,
+    List<String> args, {
+    List<String>? before,
+  }) => _run(label, (operation) async {
+    for (final step in [?before, args]) {
+      final result = await _api.runner.run(
+        [
+          '--root',
+          _project.workspace,
+          '--config',
+          p.relative(_project.configFile, from: _project.workspace),
+          ...step,
+        ],
+        cwd: _project.workspace,
+        mounts: [_project.folder],
+        timeout: _programTimeout,
+        cancel: operation.cancel,
+        onLog: operation.onLog,
+      );
+      for (final line in result.out.trim().split('\n')) {
+        if (line.isNotEmpty) operation.onLog?.call(line);
+      }
+      _status = switch (result.outcome) {
+        RunOutcome.cancelled => '$label: cancelado.',
+        RunOutcome.timedOut => '$label: passou do tempo limite.',
+        RunOutcome.done =>
+          result.ok
+              ? '$label: terminou.'
+              : '$label: falhou (código ${result.code}).',
+      };
+      if (result.outcome != RunOutcome.done || !result.ok) return;
+    }
+  });
 
   Future<void> _buildFpga(Quartus quartus) => _run('Compilando a FPGA', (
     operation,
@@ -1019,8 +1026,11 @@ class _EditorPageState extends State<EditorPage> {
 
   Widget _programsTab() {
     final config = File(_project.configFile).existsSync();
-    VoidCallback? run(String label, List<String> args) =>
-        !config || _busy ? null : () => _program(label, args);
+    VoidCallback? run(
+      String label,
+      List<String> args, {
+      List<String>? before,
+    }) => !config || _busy ? null : () => _program(label, args, before: before);
     return _page([
       const Text(
         'Compila os programas do projeto (tests/c e tests/asm) na imagem dev_tools. '
@@ -1047,7 +1057,15 @@ class _EditorPageState extends State<EditorPage> {
           ),
           FilledButton.tonal(
             onPressed: const {'simulation', 'asic'}.contains(_view?.target)
-                ? run('Simular', ['sim'])
+                ? run(
+                    'Simular',
+                    ['sim'],
+                    // A simulação lê o que o `--emit hex` grava, e o botão
+                    // Compilar só gera o `mif`.
+                    before: _view?.target == 'simulation'
+                        ? ['compile', '--emit', 'hex']
+                        : null,
+                  )
                 : null,
             child: const Text('Simular (GHDL/cocotb)'),
           ),
