@@ -496,7 +496,7 @@ class MemoryForm extends StatelessWidget {
   bool get _banked => valueAt(pending.current, ['flash', 'banks']) != null;
 
   /// Onde a primeira memória de instruções começa: colada na BOOT.
-  int _glued(int boot) => _banked && boot < 4096 ? 4096 : boot;
+  int _glued(int boot) => gluedInstructionBase(boot, banked: _banked);
 
   /// Põe a primeira memória em [address]; o que já era do arquivo não vira
   /// alteração.

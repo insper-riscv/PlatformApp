@@ -158,6 +158,14 @@ class _HomePageState extends State<HomePage> {
       if (draft.pending.current['core'] is Map) {
         draft.pending.set(['core', 'extensions'], <String>[]);
       }
+      // A memória começa no Core, em blocos de RAM, com as caches desligadas.
+      final board = d.board(_board);
+      if (target.needsBoard && board != null) {
+        applyNewProjectDefaults(
+          draft.pending,
+          boardWithChipSizes(board, draft.project.chipsFolder),
+        );
+      }
       _draft = draft;
       _draftKey = key;
       _pins = const [];

@@ -949,3 +949,80 @@ void setChipShare(
   _clock(pending, board);
   pushData(pending);
 }
+
+// ---- os padrões de um projeto novo ----------------------------------------
+
+/// O tamanho da BOOT_MEMORY com que um projeto novo começa.
+const defaultBootSize = '2K';
+
+/// Onde a primeira memória de instruções começa colada na BOOT de [boot]
+/// bytes: com os bancos A/B ela começa no próximo setor de 4K.
+int gluedInstructionBase(int boot, {required bool banked}) =>
+    banked && boot < 4096 ? 4096 : boot;
+
+/// O tamanho, igual nos dois lados, das memórias dentro do Core com que um
+/// projeto novo começa: pequeno o bastante para qualquer placa, um quarto dos
+/// blocos de RAM dela no máximo, sem passar de 32K.
+int _smallBytes(BoardInfo board) {
+  final resources = board.json['resources'];
+  final ram = resources is Map ? resources['block_ram'] : null;
+  final total = ram is Map
+      ? (ram['blocks'] as int? ?? 0) * (ram['bits_per_block'] as int? ?? 0) ~/ 8
+      : 0;
+  if (total == 0) return 16 * 1024;
+  var bytes = 32 * 1024;
+  while (bytes > 4096 && bytes * 4 > total) {
+    bytes >>= 1;
+  }
+  return bytes;
+}
+
+/// Põe nas alterações de um projeto recém-criado os padrões da página de
+/// memória: BOOT_MEMORY de 2K, instruções e dados em RAM interna do Core (em
+/// blocos de RAM), caches desligadas e bancos A/B como o Tools os criou
+/// (ligados). Só um projeto novo passa por aqui: um aberto de arquivo nunca
+/// muda por conta própria.
+void applyNewProjectDefaults(PendingDocument pending, BoardInfo board) {
+  final support = board.memorySupport;
+  if (support == null) return;
+  const bootSize = <Object>['memory', 'boot', 'size'];
+  if (valueAt(pending.current, bootSize) != null) {
+    pending.set(bootSize, defaultBootSize);
+  }
+  final boot = parseBytes(valueAt(pending.current, bootSize));
+  final banked = valueAt(pending.current, ['flash', 'banks']) != null;
+  final bytes = _smallBytes(board);
+  for (final side in memorySides) {
+    // A cache começa desligada, e o valor do Tools fica para quando ligar.
+    final memories = memoriesOf(pending.current, side);
+    final cached = memories.indexWhere((m) => m['cache'] is Map);
+    if (cached >= 0) {
+      rememberCache(pending, side);
+      pending.delete(['memory', side, cached, 'cache']);
+    }
+    _rememberCache(pending, side, wanted: false);
+    final onchip = support.side(side).type('onchip');
+    final lists = _copy(pending.current);
+    final list = lists[side]!;
+    if (list.isEmpty || onchip == null || !onchip.alone) {
+      _commit(pending, board, side, lists);
+      continue;
+    }
+    final first = list.first;
+    final base = side == 'instructions' && boot != null
+        ? addressText(gluedInstructionBase(boot, banked: banked))
+        : first['base'];
+    list
+      ..clear()
+      ..add({
+        'type': 'onchip',
+        'size': sizeText(bytes),
+        'base': ?base,
+        'on_bus': false,
+      });
+    _commit(pending, board, side, lists);
+  }
+  for (final side in memorySides) {
+    _rememberCache(pending, side, wanted: false);
+  }
+}
