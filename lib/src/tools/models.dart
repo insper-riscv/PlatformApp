@@ -382,6 +382,15 @@ class BaseDescription {
   bool get onchipFirstWithBus =>
       _map(json['limits'])['onchip_first_with_bus'] == true;
 
+  /// Se cada memória de dados pode ter a `base` própria, em qualquer ordem
+  /// (`limits.data_free_base`). Ausente: os dados são contíguos e só a
+  /// primeira tem `base`.
+  bool get dataFreeBase => _map(json['limits'])['data_free_base'] == true;
+
+  /// Se o Tools aceita buracos entre as memórias de dados
+  /// (`limits.data_holes`).
+  bool get dataHoles => _map(json['limits'])['data_holes'] == true;
+
   /// Se o Tools leva um projeto para outra placa (`project migrate`).
   bool get canMigrate => _strings(json['features']).contains('project.migrate');
 
@@ -405,6 +414,62 @@ class Region {
   String? get kind => _text(json['kind']);
   String get base => '${json['base']}';
   int get sizeBytes => json['size_bytes'] as int? ?? 0;
+}
+
+/// Uma memória como o Tools a resolveu (`resolved.memories[]`).
+class ResolvedMemory {
+  ResolvedMemory(this.json);
+
+  final Map<String, dynamic> json;
+
+  /// `instructions` ou `data`.
+  String get side => '${json['side']}';
+
+  /// A posição na lista `memory.<side>`.
+  int get index => json['index'] as int? ?? 0;
+  String get type => '${json['type']}';
+  int? get base => parseAddress(json['base']);
+
+  /// O fim, exclusivo: o primeiro endereço depois da memória.
+  int? get end => parseAddress(json['end']);
+  int get sizeBytes => json['size_bytes'] as int? ?? 0;
+  bool? get onBus => json['on_bus'] as bool?;
+}
+
+/// Um buraco do mapa (`resolved.holes`): lê zero e descarta a escrita.
+class ResolvedHole {
+  ResolvedHole(this.base, this.sizeBytes);
+
+  final int base;
+  final int sizeBytes;
+  int get end => base + sizeBytes;
+}
+
+/// Quem guarda o quê entre as memórias de dados (`resolved.data_roles`); as
+/// posições são as de `memory.data`.
+class DataRoles {
+  DataRoles(this.json);
+
+  final Map<String, dynamic> json;
+
+  /// A que guarda `tohost`, `fromhost`, `stdout` e a pilha.
+  int? get hostWordsAndStack => json['host_words_and_stack'] as int?;
+
+  /// A que tem a cache de dados.
+  int? get cache => json['cache'] as int?;
+
+  /// A que a busca de instruções lê; null com o `fetch` desligado.
+  int? get fetch => json['fetch'] as int?;
+}
+
+/// Um endereço escrito como `0x80001000` (ou número); null quando não é.
+int? parseAddress(Object? value) {
+  if (value is int) return value;
+  if (value is! String) return null;
+  final text = value.trim().toLowerCase();
+  return text.startsWith('0x')
+      ? int.tryParse(text.substring(2), radix: 16)
+      : int.tryParse(text);
 }
 
 /// `platform show`.
@@ -436,6 +501,33 @@ class PlatformView {
   List<Region> get peripherals => [
     for (final r in _maps(_map(json['resolved'])['peripherals'])) Region(r),
   ];
+
+  /// Cada memória resolvida; vazio num Tools que não informa
+  /// `resolved.memories`.
+  List<ResolvedMemory> get memories => [
+    for (final m in _maps(_map(json['resolved'])['memories']))
+      ResolvedMemory(m),
+  ];
+
+  /// Os buracos de um lado (`instructions` ou `data`), em ordem de endereço.
+  List<ResolvedHole> holes(String side) {
+    final holes = _map(_map(json['resolved'])['holes'])[side];
+    return [
+      if (holes is List)
+        for (final h in holes)
+          if (h is Map && parseAddress(h['base']) != null)
+            ResolvedHole(
+              parseAddress(h['base'])!,
+              h['size_bytes'] as int? ?? 0,
+            ),
+    ];
+  }
+
+  /// Os papéis das memórias de dados; null num Tools que não os informa.
+  DataRoles? get dataRoles {
+    final roles = _map(json['resolved'])['data_roles'];
+    return roles is Map<String, dynamic> ? DataRoles(roles) : null;
+  }
 }
 
 /// `platform apply`.
