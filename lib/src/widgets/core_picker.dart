@@ -151,7 +151,13 @@ class CorePicker extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.narrowAddress = false,
+    this.required = const {},
   });
+
+  /// As extensões que o resto da plataforma obriga, com o motivo de cada uma
+  /// (a memória de instruções no barramento pede o Zifencei, por exemplo).
+  /// Ficam ligadas e travadas.
+  final Map<String, String> required;
 
   /// O addr_t é mais estreito que o XLEN, então o núcleo precisa de
   /// AccessFaults, que fica ligada e travada.
@@ -164,14 +170,18 @@ class CorePicker extends StatelessWidget {
 
   /// Quem já inclui [name], que então aparece marcada e travada.
   String? _lockedBy(String name) {
-    final all = {...selected, if (narrowAddress) 'AccessFaults'};
+    final forced = {
+      if (narrowAddress)
+        'AccessFaults': 'o barramento de endereços (addr_t) menor que o XLEN',
+      ...required,
+    };
+    final all = {...selected, ...forced.keys};
     final by = [
       for (final e in all)
         if (_implied(profiles, {e}).contains(name) ||
             (_needs[e]?.contains(name) ?? false))
           e,
-      if (narrowAddress && name == 'AccessFaults')
-        'o barramento de endereços (addr_t) menor que o XLEN',
+      ?forced[name],
     ];
     return by.isEmpty ? null : by.join(', ');
   }

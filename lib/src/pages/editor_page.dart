@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 
 import '../diagram.dart';
 import '../memory_types.dart';
+import '../required_extensions.dart';
 import '../project.dart';
 import '../quartus.dart';
 import '../software.dart';
@@ -376,7 +377,12 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   void _rawChanged() => setState(() => _rawEdits++);
-  void _formChanged() => setState(() => _formEdits++);
+  void _formChanged() {
+    // O que a memória pede do núcleo (Zifencei, AccessFaults) é ligado sozinho.
+    final pending = _pending;
+    if (pending != null) syncRequiredExtensions(pending);
+    setState(() => _formEdits++);
+  }
 
   // ---- telas ------------------------------------------------------------
 
@@ -688,7 +694,7 @@ class _EditorPageState extends State<EditorPage> {
         profiles: profiles,
         base: base,
         selected: selected,
-        narrowAddress: hasNarrowAddress(_pending!.current),
+        required: requiredExtensions(_pending!.current),
         onChanged: (to, chosen) {
           if (to != base) {
             _pending!

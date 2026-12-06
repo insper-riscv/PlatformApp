@@ -220,6 +220,65 @@ void main() {
       expect(valueAt(pending.current, ['flash', 'banks']), isNotNull);
     });
 
+    testWidgets('com os bancos A/B o tamanho sobe ao mínimo de dois setores', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1100, 2600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final pending = _document();
+      await _show(tester, pending);
+      expect(_on(tester, const ValueKey('flash-banks')), isTrue);
+      const path = ['memory', 'instructions', 0, 'size'];
+      // Um setor só deixaria o banco B sem lugar para um programa.
+      await tester.enterText(
+        find.byKey(const ValueKey('size-instructions-0')),
+        '4K',
+      );
+      await tester.pump();
+      expect(valueAt(pending.current, path), '8K');
+      // O que não é múltiplo do setor sobe ao próximo múltiplo.
+      await tester.enterText(
+        find.byKey(const ValueKey('size-instructions-0')),
+        '10K',
+      );
+      await tester.pump();
+      expect(valueAt(pending.current, path), '12K');
+      // Um tamanho que serve fica como está.
+      await tester.enterText(
+        find.byKey(const ValueKey('size-instructions-0')),
+        '64K',
+      );
+      await tester.pump();
+      expect(valueAt(pending.current, path), '64K');
+    });
+
+    testWidgets('ligar os bancos A/B sobe uma memória pequena demais', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1100, 2600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final pending = _document();
+      await _show(tester, pending);
+      await _tap(tester, const ValueKey('flash-banks'));
+      expect(_on(tester, const ValueKey('flash-banks')), isFalse);
+      await tester.enterText(
+        find.byKey(const ValueKey('size-instructions-0')),
+        '4K',
+      );
+      await tester.pump();
+      // Sem bancos, 4K é o que a pessoa escreveu.
+      expect(
+        valueAt(pending.current, ['memory', 'instructions', 0, 'size']),
+        '4K',
+      );
+      await _tap(tester, const ValueKey('flash-banks'));
+      expect(_on(tester, const ValueKey('flash-banks')), isTrue);
+      expect(
+        valueAt(pending.current, ['memory', 'instructions', 0, 'size']),
+        '8K',
+      );
+    });
+
     testWidgets('mexer nos bancos não apaga outra edição de flash', (
       tester,
     ) async {

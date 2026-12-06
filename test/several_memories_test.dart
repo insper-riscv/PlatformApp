@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:platform_app/src/memory_types.dart';
+import 'package:platform_app/src/required_extensions.dart';
 import 'package:platform_app/src/tools/changes.dart';
 import 'package:platform_app/src/tools/models.dart';
 import 'package:platform_app/src/widgets/core_picker.dart';
@@ -40,7 +41,11 @@ Future<void> _show(
         builder: (context, setState) => SingleChildScrollView(
           child: MemoryForm(
             pending: pending,
-            onChanged: () => setState(() {}),
+            // Como o dono da página: liga o que a memória pede do núcleo.
+            onChanged: () {
+              syncRequiredExtensions(pending);
+              setState(() {});
+            },
             hasBoard: hasBoard,
             board: hasBoard ? board ?? _board() : null,
             hasDecoder: hasDecoder,
