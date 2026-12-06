@@ -50,6 +50,14 @@ const _alsoImplies = {
   'M': ['Zmmul'],
 };
 
+/// Se o `address_bits` do documento é menor que o XLEN do núcleo.
+bool hasNarrowAddress(Map<dynamic, dynamic> document) {
+  final bits = document['address_bits'];
+  final core = document['core'];
+  final xlen = core is Map && core['type'] == 64 ? 64 : 32;
+  return bits is int && bits < xlen;
+}
+
 /// A base `rv32i` e as extensões do bloco `core` de um padrão da base.
 ({String base, Set<String> selected})? coreFromDefaults(Object? core) {
   if (core is! Map) return null;
@@ -142,7 +150,12 @@ class CorePicker extends StatelessWidget {
     required this.base,
     required this.selected,
     required this.onChanged,
+    this.narrowAddress = false,
   });
+
+  /// O addr_t é mais estreito que o XLEN, então o núcleo precisa de
+  /// AccessFaults, que fica ligada e travada.
+  final bool narrowAddress;
 
   final ProfilesInfo profiles;
   final String base;
@@ -151,11 +164,14 @@ class CorePicker extends StatelessWidget {
 
   /// Quem já inclui [name], que então aparece marcada e travada.
   String? _lockedBy(String name) {
+    final all = {...selected, if (narrowAddress) 'AccessFaults'};
     final by = [
-      for (final e in selected)
+      for (final e in all)
         if (_implied(profiles, {e}).contains(name) ||
             (_needs[e]?.contains(name) ?? false))
           e,
+      if (narrowAddress && name == 'AccessFaults')
+        'o barramento de endereços (addr_t) menor que o XLEN',
     ];
     return by.isEmpty ? null : by.join(', ');
   }

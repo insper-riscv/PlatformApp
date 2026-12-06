@@ -154,6 +154,10 @@ class _HomePageState extends State<HomePage> {
         return;
       }
       _s.runner.work.cleanups.add(draft.discard);
+      // Um projeto novo começa só com a base: nenhuma extensão ligada.
+      if (draft.pending.current['core'] is Map) {
+        draft.pending.set(['core', 'extensions'], <String>[]);
+      }
       _draft = draft;
       _draftKey = key;
       _pins = const [];
@@ -542,6 +546,7 @@ class _HomePageState extends State<HomePage> {
           profiles: d.profiles,
           base: current.base,
           selected: current.selected,
+          narrowAddress: hasNarrowAddress(draft.pending.current),
           onChanged: (base, selected) {
             draft.pending
               ..set(['core', 'type'], int.parse(base.substring(2, 4)))

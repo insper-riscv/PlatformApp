@@ -64,4 +64,73 @@ void main() {
     expect(zmmul.selected, isTrue);
     expect(zmmul.onSelected, isNull);
   });
+
+  test('o addr_t menor que o XLEN é visto pelo documento', () {
+    bool narrow(Map<String, dynamic> d) => hasNarrowAddress(d);
+    expect(narrow({}), isFalse);
+    expect(narrow({'address_bits': 32}), isFalse);
+    expect(narrow({'address_bits': 24}), isTrue);
+    // Em RV64 o XLEN é 64, então 32 já é mais estreito.
+    expect(
+      narrow({
+        'address_bits': 32,
+        'core': {'type': 64},
+      }),
+      isTrue,
+    );
+  });
+
+  testWidgets(
+    'endereço estreito liga e tranca AccessFaults, e solta ao voltar',
+    (tester) async {
+      var narrow = true;
+      late StateSetter update;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  update = setState;
+                  return CorePicker(
+                    profiles: profiles,
+                    base: 'rv32i',
+                    selected: const {},
+                    narrowAddress: narrow,
+                    onChanged: (_, _) {},
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      FilterChip chip(String name) =>
+          tester.widget<FilterChip>(find.byKey(ValueKey('core-$name')));
+      for (final name in ['AccessFaults', 'Zicsr']) {
+        expect(chip(name).selected, isTrue, reason: name);
+        expect(chip(name).onSelected, isNull, reason: name);
+      }
+      // O aviso vai na dica da etiqueta.
+      final tip = tester.widget<Tooltip>(
+        find.ancestor(
+          of: find.byKey(const ValueKey('core-AccessFaults')),
+          matching: find.byType(Tooltip),
+        ),
+      );
+      expect(
+        tip.message,
+        contains(
+          'Já incluída por o barramento de endereços (addr_t) menor que o XLEN',
+        ),
+      );
+
+      update(() => narrow = false);
+      await tester.pump();
+      for (final name in ['AccessFaults', 'Zicsr']) {
+        expect(chip(name).selected, isFalse, reason: name);
+        expect(chip(name).onSelected, isNotNull, reason: name);
+      }
+    },
+  );
 }

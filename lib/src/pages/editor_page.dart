@@ -688,6 +688,7 @@ class _EditorPageState extends State<EditorPage> {
         profiles: profiles,
         base: base,
         selected: selected,
+        narrowAddress: hasNarrowAddress(_pending!.current),
         onChanged: (to, chosen) {
           if (to != base) {
             _pending!

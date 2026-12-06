@@ -110,11 +110,22 @@ void main() {
       'generate': true,
     });
     expect(find.text('RV32I'), findsOneWidget);
+    // Um projeto novo começa só com a base: o resto fica desligado.
+    for (final name in ['M', 'Zmmul', 'Zicsr', 'Zifencei', 'AccessFaults']) {
+      final chip = tester.widget<FilterChip>(
+        find.byKey(ValueKey('core-$name')),
+      );
+      expect(chip.selected, isFalse, reason: name);
+    }
+    // Ligar o M tranca o Zmmul, que ele já inclui.
+    await tester.tap(find.byKey(const ValueKey('core-M')));
+    await tester.pumpAndSettle();
     final m = tester.widget<FilterChip>(find.byKey(const ValueKey('core-M')));
     expect(m.selected, isTrue);
     final zmmul = tester.widget<FilterChip>(
       find.byKey(const ValueKey('core-Zmmul')),
     );
+    expect(zmmul.selected, isTrue);
     expect(zmmul.onSelected, isNull);
 
     await advance(tester, 2);

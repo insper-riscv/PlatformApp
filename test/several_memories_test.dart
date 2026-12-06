@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:platform_app/src/memory_types.dart';
 import 'package:platform_app/src/tools/changes.dart';
 import 'package:platform_app/src/tools/models.dart';
+import 'package:platform_app/src/widgets/core_picker.dart';
 import 'package:platform_app/src/widgets/memory_form.dart';
 
 import 'support.dart';
@@ -31,6 +32,7 @@ Future<void> _show(
   bool hasDecoder = true,
   bool hasBoard = true,
   BoardInfo? board,
+  bool lutStorage = false,
 }) => tester.pumpWidget(
   MaterialApp(
     home: Scaffold(
@@ -42,6 +44,7 @@ Future<void> _show(
             hasBoard: hasBoard,
             board: hasBoard ? board ?? _board() : null,
             hasDecoder: hasDecoder,
+            lutStorage: lutStorage,
             onchipWithBus: true,
           ),
         ),
@@ -230,7 +233,7 @@ void main() {
     await show(lut: false);
     for (final group in [
       'RAM interna do Core',
-      'Memória simulada',
+      'Memória simulada na FPGA',
       'Chips da placa',
     ]) {
       expect(find.text(group), findsNWidgets(2), reason: group);
@@ -247,6 +250,44 @@ void main() {
     await _tap(tester, key);
     await _tap(tester, const ValueKey('type-data-sdram'));
     expect(pending.dirty, isFalse);
+  });
+
+  testWidgets('os rótulos dizem onde a memória fica', (tester) async {
+    await _show(tester, _document());
+    expect(find.text('Em blocos de RAM, dentro do Core'), findsWidgets);
+    expect(find.text('Em blocos de RAM, no barramento'), findsWidgets);
+    expect(find.text('Memória simulada na FPGA'), findsWidgets);
+    expect(find.text('Em LUTs, no barramento'), findsNothing);
+    await _show(tester, _document(), lutStorage: true);
+    expect(find.text('Em LUTs, no barramento'), findsWidgets);
+  });
+
+  testWidgets('addr_t menor que o XLEN liga AccessFaults e Zicsr', (
+    tester,
+  ) async {
+    final pending = _document();
+    List<Object?> extensions() => [
+      for (final e in valueAt(pending.current, ['core', 'extensions']) as List)
+        e,
+    ];
+    pending.set(['core', 'extensions'], <String>[]);
+    await _show(tester, pending);
+    const field = ValueKey('address-bits');
+    await tester.ensureVisible(find.byKey(field));
+    await tester.enterText(find.byKey(field), '24');
+    await tester.pump();
+    expect(valueAt(pending.current, ['address_bits']), 24);
+    expect(extensions(), containsAll(['Zicsr', 'AccessFaults']));
+    expect(hasNarrowAddress(pending.current), isTrue);
+
+    // Voltar ao XLEN solta o travamento: o documento deixa de ser estreito.
+    await tester.enterText(find.byKey(field), '32');
+    await tester.pump();
+    expect(hasNarrowAddress(pending.current), isFalse);
+    // Nada é repetido ao ligar de novo.
+    await tester.enterText(find.byKey(field), '24');
+    await tester.pump();
+    expect(extensions().where((e) => e == 'AccessFaults'), hasLength(1));
   });
 
   testWidgets('adiciona, troca o tipo e remove, nunca a primeira', (

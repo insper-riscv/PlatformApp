@@ -27,22 +27,25 @@ final _bootSizes = [
 const _choices = {
   'onchip': (
     type: 'onchip',
-    label: 'Blocos da FPGA, dentro do Core',
-    text: 'Blocos de RAM da FPGA, sem atraso e sem cache própria.',
+    label: 'Em blocos de RAM, dentro do Core',
+    text:
+        'Usa os blocos de RAM da FPGA (não as LUTs), ligados direto ao Core, '
+        'sem atraso e sem cache própria.',
   ),
   'emulated': (
     type: 'emulated',
-    label: 'Em blocos de RAM',
+    label: 'Em blocos de RAM, no barramento',
     text:
-        'Usa os blocos de RAM da FPGA, no barramento, e imita o atraso de um '
-        'chip.',
+        'Usa os blocos de RAM da FPGA, fora do Core (no barramento), e imita '
+        'o atraso de um chip.',
   ),
   'lut': (
     type: 'emulated',
-    label: 'Em LUTs',
+    label: 'Em LUTs, no barramento',
     text:
-        'Usa as LUTs da FPGA em vez dos blocos de RAM, no barramento, e imita o '
-        'atraso de um chip. Cabem poucos KB: o Tools recusa o que não couber.',
+        'Usa as LUTs da FPGA em vez dos blocos de RAM, fora do Core (no '
+        'barramento), e imita o atraso de um chip. Cabem poucos KB: o Tools '
+        'recusa o que não couber.',
   ),
   'flash': (
     type: 'flash',
@@ -56,7 +59,7 @@ const _choices = {
 /// Os grupos do seletor, na ordem.
 const _groups = {
   'RAM interna do Core': ['onchip'],
-  'Memória simulada': ['emulated', 'lut'],
+  'Memória simulada na FPGA': ['emulated', 'lut'],
   'Chips da placa': ['flash', 'sdram', 'sram'],
 };
 
@@ -668,6 +671,23 @@ class MemoryForm extends StatelessWidget {
         onChanged: (text) {
           final bits = int.tryParse(text.trim());
           if (bits == null) return;
+          // Endereço mais estreito que o XLEN liga AccessFaults (e Zicsr, que
+          // ele exige); na página do núcleo elas ficam travadas.
+          if (bits >= 16 && bits < xlen) {
+            final listed = [
+              for (final e
+                  in pending.current['core']?['extensions'] ?? const [])
+                '$e',
+            ];
+            final lower = {for (final e in listed) e.toLowerCase()};
+            final missing = [
+              for (final e in const ['Zicsr', 'AccessFaults'])
+                if (!lower.contains(e.toLowerCase())) e,
+            ];
+            if (missing.isNotEmpty) {
+              pending.set(['core', 'extensions'], [...listed, ...missing]);
+            }
+          }
           // 32 é o padrão: não precisa ser escrito.
           if (bits == 32 && pending.savedAt(['address_bits']) == null) {
             pending.delete(['address_bits']);
