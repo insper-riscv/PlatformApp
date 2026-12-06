@@ -348,7 +348,15 @@ String shortBytes(int b) {
 
 /// O diagrama do sistema, em duas faixas (instruções e dados), com o que o
 /// documento declara em `memory` e as janelas que o `platform show` resolveu.
-Diagram buildTopDiagram(Map<String, dynamic> document, List<Region> peripherals) {
+///
+/// [memories] é o `resolved.memories` do `platform show`, quando o Tools o
+/// informa: com ele cada memória mostra o endereço real e o fim, e os buracos
+/// entre elas aparecem como uma caixa.
+Diagram buildTopDiagram(
+  Map<String, dynamic> document,
+  List<Region> peripherals, {
+  List<ResolvedMemory> memories = const [],
+}) {
   final boxes = <DBox>[];
   final lines = <DLine>[];
 
@@ -371,7 +379,8 @@ Diagram buildTopDiagram(Map<String, dynamic> document, List<Region> peripherals)
   ({String label, String sub, BoxTone tone}) item(String title, Map s) => (
     label: s['type'] == null ? title : '$title (${s['type']})',
     sub: [
-      '${s['base'] ?? '?'} · ${s['size'] ?? '?'}',
+      '${s['base'] ?? '?'}${s['_end'] == null ? '' : ' a ${s['_end']}'} · '
+          '${s['size'] ?? '?'}',
       if (s['on_bus'] == true) 'no barramento',
     ].join(' · '),
     tone: BoxTone.memory,
@@ -415,28 +424,65 @@ Diagram buildTopDiagram(Map<String, dynamic> document, List<Region> peripherals)
   const top = 36.0;
   // Depois da primeira memória a `base` não é escrita: ela segue a anterior.
   List<Map> based(String side) {
-    final bases = memoryBases(document, side);
+    final slots = memorySlots(
+      document,
+      side,
+      resolved: memories,
+      freeData: true,
+    );
     return [
       for (final (i, s) in segments(side).indexed)
         {
           ...s,
-          if (s['base'] == null && i < bases.length && bases[i] != null)
-            'base': addressText(bases[i]!),
+          if (i < slots.length && slots[i].base != null)
+            'base': s['base'] ?? addressText(slots[i].base!),
+          if (i < slots.length && slots[i].end != null)
+            '_end': addressText(slots[i].end!),
           if (s['storage'] == 'lut') 'type': '${s['type']}, LUTs',
         },
     ];
   }
 
+  // As caixas de um lado: as memórias em ordem de endereço, e uma caixa para
+  // cada buraco entre elas.
+  List<({String label, String sub, BoxTone tone})> sideItems(
+    String side,
+    List<Map> placed,
+  ) {
+    final title = side == 'data' ? 'Dados' : 'Instruções';
+    final slots = memorySlots(
+      document,
+      side,
+      resolved: memories,
+      freeData: true,
+    );
+    final entries = <(int, ({String label, String sub, BoxTone tone}))>[
+      for (final (i, s) in placed.indexed)
+        (
+          parseAddress(s['base']) ?? i,
+          item(placed.length > 1 ? '$title ${i + 1}' : title, s),
+        ),
+      for (final hole in holesBetween(slots))
+        (
+          hole.base,
+          (
+            label: 'Buraco',
+            sub: '${addressText(hole.base)} a ${addressText(hole.end)} · lê zero',
+            tone: BoxTone.block,
+          ),
+        ),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final e in entries) e.$2];
+  }
+
   final placed = based('instructions');
   final hI = band(top, 'Barramento de instruções', [
     if (memory['boot'] case final Map boot) item('BOOT_MEMORY', boot),
-    for (final (i, s) in placed.indexed)
-      item(placed.length > 1 ? 'Instruções ${i + 1}' : 'Instruções', s),
+    ...sideItems('instructions', placed),
   ], instructions);
   final yD = top + hI + 16;
   final hD = band(yD, 'Barramento de dados', [
-    for (final (i, s) in based('data').indexed)
-      item(data.length > 1 ? 'Dados ${i + 1}' : 'Dados', s),
+    ...sideItems('data', based('data')),
     for (final p in peripherals)
       (
         label: p.name,

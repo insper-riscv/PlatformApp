@@ -130,14 +130,25 @@ int _powerOfTwo(int bytes) {
 /// Nas instruções a primeira sem `base` começa onde a BOOT_MEMORY termina e as
 /// outras onde a anterior termina. Depois de uma primeira dentro do Core, a
 /// seguinte começa no fim da janela direta: a potência de dois que cobre a
-/// BOOT_MEMORY e essa memória. Os dados são contíguos.
-List<int?> memoryBases(Object? document, String side) {
+/// BOOT_MEMORY e essa memória. Os dados são contíguos, salvo com
+/// `data_free_base`: cada uma tem a `base` escrita, ou segue a anterior da
+/// lista.
+///
+/// Com [dataDefault], a primeira de dados sem `base` começa onde o Tools a põe
+/// ([defaultDataBase]); sem ele ela fica sem endereço conhecido.
+List<int?> memoryBases(
+  Object? document,
+  String side, {
+  bool dataDefault = false,
+}) {
   final memories = memoriesOf(document, side);
   int? next;
   if (side == 'instructions') {
     final start = parseBytes(valueAt(document, ['memory', 'boot', 'base']));
     final boot = parseBytes(valueAt(document, ['memory', 'boot', 'size']));
     next = start == null || boot == null ? null : start + boot;
+  } else if (dataDefault) {
+    next = defaultDataBase(document);
   }
   final bases = <int?>[];
   for (final (i, memory) in memories.indexed) {
@@ -154,6 +165,108 @@ List<int?> memoryBases(Object? document, String side) {
     }
   }
   return bases;
+}
+
+const _mib = 1 << 20;
+
+/// Onde a primeira memória de dados começa sem `base`: 0x40000000, ou o
+/// próximo MiB depois das instruções quando elas passam disso. Null quando o
+/// fim das instruções não se sabe.
+int? defaultDataBase(Object? document) {
+  const start = 0x40000000;
+  final bases = instructionBases(document);
+  var end = 0;
+  for (final (i, memory) in instructionMemories(document).indexed) {
+    final size = parseBytes(memory['size']);
+    if (bases[i] == null || size == null) return null;
+    if (bases[i]! + size > end) end = bases[i]! + size;
+  }
+  return end <= start ? start : (end + _mib - 1) ~/ _mib * _mib;
+}
+
+/// Uma memória no mapa de endereços, com o que o Tools disse ou o que o app
+/// calculou do documento.
+class MemorySlot {
+  const MemorySlot(this.index, this.type, this.base, this.size);
+
+  /// A posição na lista `memory.<side>`.
+  final int index;
+  final String type;
+  final int? base;
+  final int? size;
+
+  /// O primeiro endereço depois da memória.
+  int? get end => base == null || size == null ? null : base! + size!;
+}
+
+/// As memórias de [side], na ordem da lista. Com [resolved] (o `platform show`
+/// do que está no arquivo) vale o que o Tools resolveu; sem ele, o que o
+/// documento permite calcular. [freeData] dá aos dados o endereço padrão da
+/// primeira.
+List<MemorySlot> memorySlots(
+  Object? document,
+  String side, {
+  List<ResolvedMemory> resolved = const [],
+  bool freeData = false,
+}) {
+  final from = {
+    for (final m in resolved)
+      if (m.side == side) m.index: m,
+  };
+  final bases = memoryBases(document, side, dataDefault: freeData);
+  return [
+    for (final (i, memory) in memoriesOf(document, side).indexed)
+      if (from[i] case final known?)
+        MemorySlot(i, known.type, known.base, known.sizeBytes)
+      else
+        MemorySlot(
+          i,
+          '${memory['type']}',
+          bases[i],
+          parseBytes(memory['size']),
+        ),
+  ];
+}
+
+/// Os buracos entre as memórias, em ordem de endereço: o que fica entre o fim
+/// de uma e o começo da seguinte no mapa. Uma sem endereço conhecido não conta.
+List<ResolvedHole> holesBetween(List<MemorySlot> slots) {
+  final known = [
+    for (final s in slots)
+      if (s.base != null && s.end != null) s,
+  ]..sort((a, b) => a.base!.compareTo(b.base!));
+  final holes = <ResolvedHole>[];
+  var end = known.isEmpty ? 0 : known.first.base!;
+  for (final slot in known) {
+    if (slot.base! > end) holes.add(ResolvedHole(end, slot.base! - end));
+    if (slot.end! > end) end = slot.end!;
+  }
+  return holes;
+}
+
+/// Os papéis das memórias de dados quando o Tools não os disse: `tohost`,
+/// `fromhost`, `stdout` e a pilha na de maior endereço, a cache na que a
+/// declara e o `fetch` na que o liga.
+DataRoles computedDataRoles(Object? document, List<MemorySlot> slots) {
+  int? host;
+  for (final slot in slots) {
+    if (slot.base == null) continue;
+    if (host == null || slot.base! >= slots[host].base!) host = slot.index;
+  }
+  final memories = memoriesOf(document, 'data');
+  int? declared(String key) {
+    for (final (i, memory) in memories.indexed) {
+      final value = memory[key];
+      if (value != null && value != false) return i;
+    }
+    return null;
+  }
+
+  return DataRoles({
+    'host_words_and_stack': host,
+    'cache': declared('cache'),
+    'fetch': declared('fetch'),
+  });
 }
 
 List<int?> instructionBases(Object? document) =>
@@ -645,8 +758,9 @@ void _normalize(
         memory.remove('sector_bytes');
         if (i > 0) {
           memory.remove('fetch');
-          // Os dados são contíguos: só a primeira diz onde começa.
-          if (!sameShape) memory.remove('base');
+          // Sem `data_free_base` os dados são contíguos: só a primeira diz
+          // onde começa. Com ele o endereço escrito é escolha de quem o deu.
+          if (!sameShape && !pending.freeDataBase) memory.remove('base');
         } else if (type == 'onchip' && lists[side]!.length == 1) {
           // A RAM lida direto pelo núcleo não é alcançada pela busca.
           memory.remove('fetch');
