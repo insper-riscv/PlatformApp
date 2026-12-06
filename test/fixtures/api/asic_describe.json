@@ -1,14 +1,17 @@
 {
   "schema_version": 1,
   "command": "describe",
-  "tools_version": "1.51.0",
+  "tools_version": "1.62.0",
   "ok": true,
   "data": {
     "source": {
       "kind": "base",
       "path": "/work/base",
-      "platform_commit": "3a6ed68d5f804abd6412fa033dbb29b867f85a53"
+      "platform_commit": "5c201e9ccf7dfa226c52170468dc6d8c88aeb3f2"
     },
+    "features": [
+      "project.migrate"
+    ],
     "targets": [
       {
         "name": "fpga",
@@ -185,9 +188,15 @@
       }
     ],
     "limits": {
+      "emulated_storage": [
+        "block",
+        "lut"
+      ],
       "rom_multiple_bytes": 8192,
       "ram_multiple_bytes": 4096,
-      "name_pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+      "name_pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "peripheral_pins": true,
+      "onchip_first_with_bus": true
     },
     "boards": [],
     "profiles": {
@@ -825,14 +834,57 @@
               "mouse"
             ]
           }
-        ]
+        ],
+        "pins": {
+          "keyboard": [
+            {
+              "name": "clk",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "mouse": [
+            {
+              "name": "clk",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "video",
         "roles": [
           "video"
         ],
-        "fields": []
+        "fields": [],
+        "pins": {}
       },
       {
         "kind": "sd_spi",
@@ -858,7 +910,39 @@
             "minimum": 1,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cmd",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            }
+          ]
+        }
       },
       {
         "kind": "sd_native",
@@ -884,7 +968,39 @@
             "minimum": 1,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cmd",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            }
+          ]
+        }
       },
       {
         "kind": "ir",
@@ -924,7 +1040,21 @@
             "name": "active_low",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "rxd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "lcd",
@@ -988,7 +1118,70 @@
             "minimum": 0,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "data",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 8
+            },
+            {
+              "name": "rs",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rw",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "en",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "power",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "blon",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "usb",
@@ -1018,7 +1211,100 @@
             "name": "int_active_high",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "addr",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 2
+            },
+            {
+              "name": "data",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 16
+            },
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rd_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "wr_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rst_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dreq",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "dack",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "i2c",
@@ -1032,7 +1318,29 @@
             "minimum": 1,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "scl",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sda",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "audio",
@@ -1096,7 +1404,71 @@
             "name": "autostart",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "xck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "bclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "adclrck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "adcdat",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "daclrck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dacdat",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "eth",
@@ -1168,7 +1540,231 @@
             "minimum": 0,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "mii": [
+            {
+              "name": "rx_clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rxd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "rx_dv",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rx_er",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "tx_clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "txd",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "tx_en",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "tx_er",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdc",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdio",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int_n",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rst_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "rgmii": [
+            {
+              "name": "gtx_clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rx_clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rxd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "rx_dv",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "txd",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "tx_en",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdc",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdio",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int_n",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rst_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "hdmi",
@@ -1300,7 +1896,89 @@
             "name": "int_active_low",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "d",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 24
+            },
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "de",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "hs",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "vs",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "scl",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sda",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "hdmi_audio",
@@ -1352,7 +2030,51 @@
             "name": "autostart",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "mclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "lrclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "i2s0",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "uart",
@@ -1388,7 +2110,53 @@
             "minimum": 0,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "rx",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "tx",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cts",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            },
+            {
+              "name": "rts",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            }
+          ]
+        }
       },
       {
         "kind": "tv",
@@ -1430,7 +2198,41 @@
             "name": "check_protection",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "data",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 8
+            },
+            {
+              "name": "clk27",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "reset_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "adc",
@@ -1504,7 +2306,105 @@
               "max10"
             ]
           }
-        ]
+        ],
+        "pins": {
+          "adc128s022": [
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "saddr",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sdat",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "ltc2308": [
+            {
+              "name": "convst",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sdi",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sdo",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "max10": [
+            {
+              "name": "clk10",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "spi",
@@ -1542,7 +2442,51 @@
             "minimum": 1,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mosi",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "miso",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 0
+            }
+          ]
+        }
       },
       {
         "kind": "hdmi_tmds",
@@ -1644,7 +2588,41 @@
             "minimum": 0,
             "maximum": null
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "tmds",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 3
+            },
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "hpd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "adxl345",
@@ -1674,7 +2652,60 @@
             "name": "three_wire",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mosi",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "miso",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "int1",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
       },
       {
         "kind": "wifi",
@@ -1738,7 +2769,122 @@
             "name": "has_flow_control",
             "type": "bool"
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "reset_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "gpio0",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "ack",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "copi",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "cipo",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "tx",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rx",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rts",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            },
+            {
+              "name": "cts",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            }
+          ]
+        }
       },
       {
         "kind": "mipi",
@@ -1770,7 +2916,31 @@
             "minimum": 0,
             "maximum": 63
           }
-        ]
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "d",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 0
+            }
+          ]
+        }
       }
     ]
   },

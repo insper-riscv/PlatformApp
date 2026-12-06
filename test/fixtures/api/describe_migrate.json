@@ -1,0 +1,4505 @@
+{
+  "schema_version": 1,
+  "command": "describe",
+  "tools_version": "1.62.0",
+  "ok": true,
+  "data": {
+    "source": {
+      "kind": "base",
+      "path": "/work/base",
+      "platform_commit": "5c201e9ccf7dfa226c52170468dc6d8c88aeb3f2"
+    },
+    "features": [
+      "project.migrate"
+    ],
+    "targets": [
+      {
+        "name": "fpga",
+        "needs_board": true,
+        "available": true
+      },
+      {
+        "name": "simulation",
+        "needs_board": false,
+        "defaults": {
+          "rom_bytes": 65536,
+          "ram_bytes": 65536,
+          "icache_bits": 0,
+          "dcache_bits": 0
+        },
+        "peripherals": [
+          {
+            "offer": "uart",
+            "key": "UART",
+            "kind": null,
+            "block": {
+              "base": "0xC0000000",
+              "size": "1K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "clint",
+            "key": "CLINT",
+            "kind": null,
+            "block": {
+              "base": "0xE0000000",
+              "size": "64K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "plic",
+            "key": "PLIC",
+            "kind": null,
+            "block": {
+              "base": "0xF0000000",
+              "size": "4M"
+            },
+            "signals": []
+          },
+          {
+            "offer": "timer",
+            "key": "TIMER0",
+            "kind": "timer",
+            "block": {
+              "kind": "timer",
+              "base": "0x80000000",
+              "size": 32
+            },
+            "signals": []
+          },
+          {
+            "offer": "sw",
+            "key": "SWITCHES",
+            "kind": null,
+            "block": {
+              "base": "0x90000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "key",
+            "key": "KEYS",
+            "kind": null,
+            "block": {
+              "base": "0xA0000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "display",
+            "key": "DISPLAY",
+            "kind": null,
+            "block": {
+              "base": "0xD0000000",
+              "size": "1K"
+            },
+            "signals": []
+          }
+        ],
+        "available": true
+      },
+      {
+        "name": "asic",
+        "needs_board": false,
+        "defaults": {
+          "rom_bytes": 61440,
+          "ram_bytes": 65536,
+          "icache_bits": 0,
+          "dcache_bits": 0
+        },
+        "peripherals": [
+          {
+            "offer": "uart",
+            "key": "UART",
+            "kind": null,
+            "block": {
+              "base": "0xC0000000",
+              "size": "1K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "clint",
+            "key": "CLINT",
+            "kind": null,
+            "block": {
+              "base": "0xE0000000",
+              "size": "64K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "plic",
+            "key": "PLIC",
+            "kind": null,
+            "block": {
+              "base": "0xF0000000",
+              "size": "4M"
+            },
+            "signals": []
+          },
+          {
+            "offer": "timer",
+            "key": "TIMER0",
+            "kind": "timer",
+            "block": {
+              "kind": "timer",
+              "base": "0x80000000",
+              "size": 32
+            },
+            "signals": []
+          },
+          {
+            "offer": "sw",
+            "key": "SWITCHES",
+            "kind": null,
+            "block": {
+              "base": "0x90000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "key",
+            "key": "KEYS",
+            "kind": null,
+            "block": {
+              "base": "0xA0000000",
+              "size": 64
+            },
+            "signals": []
+          },
+          {
+            "offer": "display",
+            "key": "DISPLAY",
+            "kind": null,
+            "block": {
+              "base": "0xD0000000",
+              "size": "1K"
+            },
+            "signals": []
+          }
+        ],
+        "available": true
+      }
+    ],
+    "limits": {
+      "emulated_storage": [
+        "block",
+        "lut"
+      ],
+      "rom_multiple_bytes": 8192,
+      "ram_multiple_bytes": 4096,
+      "name_pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+      "peripheral_pins": true,
+      "onchip_first_with_bus": true
+    },
+    "boards": [
+      {
+        "name": "de0-cv",
+        "title": "Terasic DE0-CV",
+        "family": "cyclone-v",
+        "device": "5CEBA4F23C7",
+        "speed_grade": "C7",
+        "target_level": "N4",
+        "resources": {
+          "logic": {
+            "unit": "alm",
+            "total": 18480
+          },
+          "block_ram": {
+            "kind": "m10k",
+            "blocks": 308,
+            "bits_per_block": 10240
+          }
+        },
+        "io": {
+          "leds": {
+            "signals": [
+              "LEDR[9:0]"
+            ],
+            "count": 10,
+            "active": "high"
+          },
+          "switches": {
+            "signals": [
+              "SW[9:0]"
+            ],
+            "count": 10,
+            "active": "high"
+          },
+          "keys": {
+            "signals": [
+              "KEY[3:0]"
+            ],
+            "count": 4,
+            "active": "low"
+          },
+          "display": {
+            "signals": [
+              "HEX[5:0][6:0]"
+            ],
+            "count": 6,
+            "active": "low"
+          },
+          "gpio": {
+            "signals": [
+              "GPIO_0[35:0]",
+              "GPIO_1[35:0]"
+            ],
+            "count": 72,
+            "active": "high"
+          },
+          "clock_extra": {
+            "signals": [
+              "CLOCK2_50",
+              "CLOCK3_50",
+              "CLOCK4_50"
+            ],
+            "count": 3,
+            "active": "high"
+          }
+        },
+        "memories": {
+          "sdram": {
+            "chip": "IS42S16320D-7",
+            "chips": 1,
+            "bytes": 67108864
+          }
+        },
+        "memory_support": {
+          "instructions": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "onchip",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": "first",
+                "cache": false,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "any",
+                "host_access": null
+              }
+            ]
+          },
+          "data": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "onchip",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": false,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              }
+            ]
+          },
+          "shared_chips": [
+            "sdram"
+          ]
+        },
+        "video": {
+          "kind": "vga",
+          "default_mode": "640x480@60",
+          "modes": [
+            "640x480@60"
+          ]
+        },
+        "console": {
+          "default": "jtag",
+          "uart_pins": false,
+          "uart": []
+        },
+        "buses": {
+          "ps2": [
+            {
+              "chip": "",
+              "pins": {
+                "clk": "PS2_CLK",
+                "dat": "PS2_DAT"
+              }
+            },
+            {
+              "chip": "",
+              "pins": {
+                "clk": "PS2_CLK2",
+                "dat": "PS2_DAT2"
+              }
+            }
+          ],
+          "sd": [
+            {
+              "chip": "",
+              "pins": {
+                "clk": "SD_CLK",
+                "cmd": "SD_CMD",
+                "dat": "SD_DATA[3:0]"
+              }
+            }
+          ]
+        },
+        "peripherals": [
+          {
+            "offer": "uart",
+            "key": "UART",
+            "kind": null,
+            "block": {
+              "base": "0xC0000000",
+              "size": "1K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "clint",
+            "key": "CLINT",
+            "kind": null,
+            "block": {
+              "base": "0xE0000000",
+              "size": "64K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "plic",
+            "key": "PLIC",
+            "kind": null,
+            "block": {
+              "base": "0xF0000000",
+              "size": "4M"
+            },
+            "signals": []
+          },
+          {
+            "offer": "ledr",
+            "key": "LEDR",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "leds",
+              "base": "0x80002000",
+              "groups": "solo"
+            },
+            "signals": [
+              "LEDR[9:0]"
+            ]
+          },
+          {
+            "offer": "sw",
+            "key": "SW",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "switches",
+              "base": "0x80003000",
+              "groups": "all"
+            },
+            "signals": [
+              "SW[9:0]"
+            ]
+          },
+          {
+            "offer": "key",
+            "key": "KEY",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "keys",
+              "base": "0x80004000",
+              "groups": "all"
+            },
+            "signals": [
+              "KEY[3:0]"
+            ]
+          },
+          {
+            "offer": "hex",
+            "key": "HEX",
+            "kind": "seg_display",
+            "block": {
+              "kind": "seg_display",
+              "base": "0x80005000",
+              "groups": "all"
+            },
+            "signals": [
+              "HEX[5:0][6:0]"
+            ]
+          },
+          {
+            "offer": "gpio",
+            "key": "GPIO",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "gpio",
+              "base": "0x80001000",
+              "groups": [
+                [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              ]
+            },
+            "signals": [
+              "GPIO_0[35:0]",
+              "GPIO_1[35:0]"
+            ]
+          },
+          {
+            "offer": "kbd",
+            "key": "KBD",
+            "kind": "ps2",
+            "block": {
+              "kind": "ps2",
+              "base": "0x80007000",
+              "device": "keyboard"
+            },
+            "signals": [
+              "PS2_CLK",
+              "PS2_DAT"
+            ]
+          },
+          {
+            "offer": "mouse",
+            "key": "MOUSE",
+            "kind": "ps2",
+            "block": {
+              "kind": "ps2",
+              "base": "0x80007100",
+              "device": "mouse"
+            },
+            "signals": [
+              "PS2_CLK2",
+              "PS2_DAT2"
+            ]
+          },
+          {
+            "offer": "sd",
+            "key": "SD",
+            "kind": "sd_native",
+            "block": {
+              "kind": "sd_native",
+              "base": "0x80008000"
+            },
+            "signals": [
+              "SD_CLK",
+              "SD_CMD",
+              "SD_DATA[3:0]"
+            ]
+          },
+          {
+            "offer": "video",
+            "key": "VIDEO",
+            "kind": "video",
+            "block": {
+              "kind": "video",
+              "base": "0x80100000"
+            },
+            "signals": [
+              "VGA"
+            ]
+          }
+        ],
+        "defaults": {
+          "core": {
+            "type": 32,
+            "base": "I",
+            "extensions": [
+              "Zifencei",
+              "M",
+              "Zicclsm",
+              "Zicntr",
+              "Zihpm",
+              "Zimop",
+              "Zicond",
+              "Zihintntl",
+              "Zihintpause"
+            ]
+          },
+          "memory": {
+            "instructions": {
+              "type": "emulated",
+              "size_bytes": 126976
+            },
+            "data": {
+              "type": "sdram",
+              "size_bytes": 67108864
+            }
+          },
+          "cache": {
+            "icache_bits": 32768,
+            "dcache_bits": 32768
+          },
+          "clocks": {
+            "core": {
+              "mhz": 50,
+              "phase_ps": 8250
+            },
+            "fetch": {
+              "mhz": 50,
+              "phase_ps": 0
+            },
+            "mem": {
+              "mhz": 100
+            }
+          },
+          "console": "jtag"
+        }
+      },
+      {
+        "name": "de0-nano",
+        "title": "Terasic DE0-Nano",
+        "family": "cyclone-iv-e",
+        "device": "EP4CE22F17C6",
+        "speed_grade": "C6",
+        "target_level": "N3",
+        "resources": {
+          "logic": {
+            "unit": "le",
+            "total": 22320
+          },
+          "block_ram": {
+            "kind": "m9k",
+            "blocks": 66,
+            "bits_per_block": 9216
+          }
+        },
+        "io": {
+          "leds": {
+            "signals": [
+              "LED[7:0]"
+            ],
+            "count": 8,
+            "active": "high"
+          },
+          "switches": {
+            "signals": [
+              "DIP[3:0]"
+            ],
+            "count": 4,
+            "active": "high"
+          },
+          "keys": {
+            "signals": [
+              "KEY[1:0]"
+            ],
+            "count": 2,
+            "active": "low"
+          },
+          "gpio": {
+            "signals": [
+              "GPIO_0[33:0]",
+              "GPIO_1[33:0]",
+              "GPIO_2[12:0]"
+            ],
+            "count": 81,
+            "active": "high"
+          }
+        },
+        "memories": {
+          "sdram": {
+            "chip": "IS42S16160B-7",
+            "chips": 1,
+            "bytes": 33554432
+          },
+          "serial_flash": {
+            "chip": "EPCS64",
+            "chips": 1,
+            "bytes": 8388608
+          }
+        },
+        "memory_support": {
+          "instructions": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "onchip",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": "first",
+                "cache": false,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "any",
+                "host_access": null
+              }
+            ]
+          },
+          "data": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "onchip",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": false,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              }
+            ]
+          },
+          "shared_chips": [
+            "sdram"
+          ]
+        },
+        "video": null,
+        "console": {
+          "default": "jtag",
+          "uart_pins": false,
+          "uart": []
+        },
+        "buses": {
+          "adc": [
+            {
+              "chip": "adc128s022",
+              "pins": {
+                "cs_n": "ADC_CS_N",
+                "sclk": "ADC_SCLK",
+                "saddr": "ADC_SADDR",
+                "sdat": "ADC_SDAT"
+              }
+            }
+          ],
+          "adxl345": [
+            {
+              "chip": "",
+              "pins": {
+                "cs_n": "G_SENSOR_CS_N",
+                "sclk": "I2C_SCLK",
+                "mosi": "I2C_SDAT",
+                "int1": "G_SENSOR_INT"
+              }
+            }
+          ],
+          "i2c": [
+            {
+              "chip": "",
+              "pins": {
+                "scl": "I2C_SCLK",
+                "sda": "I2C_SDAT"
+              }
+            }
+          ]
+        },
+        "peripherals": [
+          {
+            "offer": "uart",
+            "key": "UART",
+            "kind": null,
+            "block": {
+              "base": "0xC0000000",
+              "size": "1K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "clint",
+            "key": "CLINT",
+            "kind": null,
+            "block": {
+              "base": "0xE0000000",
+              "size": "64K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "plic",
+            "key": "PLIC",
+            "kind": null,
+            "block": {
+              "base": "0xF0000000",
+              "size": "4M"
+            },
+            "signals": []
+          },
+          {
+            "offer": "ledr",
+            "key": "LEDR",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "leds",
+              "base": "0x80002000",
+              "groups": "solo"
+            },
+            "signals": [
+              "LED[7:0]"
+            ]
+          },
+          {
+            "offer": "sw",
+            "key": "SW",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "switches",
+              "base": "0x80003000",
+              "groups": "all"
+            },
+            "signals": [
+              "DIP[3:0]"
+            ]
+          },
+          {
+            "offer": "key",
+            "key": "KEY",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "keys",
+              "base": "0x80004000",
+              "groups": "all"
+            },
+            "signals": [
+              "KEY[1:0]"
+            ]
+          },
+          {
+            "offer": "gpio",
+            "key": "GPIO",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "gpio",
+              "base": "0x80001000",
+              "groups": [
+                [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              ]
+            },
+            "signals": [
+              "GPIO_0[33:0]",
+              "GPIO_1[33:0]",
+              "GPIO_2[12:0]"
+            ]
+          },
+          {
+            "offer": "i2c",
+            "key": "I2C0",
+            "kind": "i2c",
+            "block": {
+              "kind": "i2c",
+              "base": "0x8000C000"
+            },
+            "signals": [
+              "I2C_SCLK",
+              "I2C_SDAT"
+            ]
+          },
+          {
+            "offer": "adc",
+            "key": "ADC0",
+            "kind": "adc",
+            "block": {
+              "kind": "adc",
+              "base": "0x80010000",
+              "chip": "adc128s022"
+            },
+            "signals": [
+              "ADC_CS_N",
+              "ADC_SCLK",
+              "ADC_SADDR",
+              "ADC_SDAT"
+            ]
+          },
+          {
+            "offer": "accel",
+            "key": "ACCEL",
+            "kind": "adxl345",
+            "block": {
+              "kind": "adxl345",
+              "base": "0x80012000",
+              "three_wire": true
+            },
+            "signals": [
+              "G_SENSOR_CS_N",
+              "I2C_SCLK",
+              "I2C_SDAT",
+              "G_SENSOR_INT"
+            ]
+          }
+        ],
+        "defaults": {
+          "core": {
+            "type": 32,
+            "base": "I",
+            "extensions": [
+              "Zifencei",
+              "M",
+              "Zicclsm",
+              "Zicntr",
+              "Zihpm",
+              "Zimop",
+              "Zicond",
+              "Zihintntl",
+              "Zihintpause"
+            ]
+          },
+          "memory": {
+            "instructions": {
+              "type": "emulated",
+              "size_bytes": 28672
+            },
+            "data": {
+              "type": "sdram",
+              "size_bytes": 33554432
+            }
+          },
+          "cache": {
+            "icache_bits": 32768,
+            "dcache_bits": 32768
+          },
+          "clocks": {
+            "core": {
+              "mhz": 50,
+              "phase_ps": 8250
+            },
+            "fetch": {
+              "mhz": 50,
+              "phase_ps": 0
+            },
+            "mem": {
+              "mhz": 100
+            }
+          },
+          "console": "jtag"
+        }
+      },
+      {
+        "name": "de2-115",
+        "title": "Terasic DE2-115",
+        "family": "cyclone-iv-e",
+        "device": "EP4CE115F29C7",
+        "speed_grade": "C7",
+        "target_level": "N4",
+        "resources": {
+          "logic": {
+            "unit": "le",
+            "total": 114480
+          },
+          "block_ram": {
+            "kind": "m9k",
+            "blocks": 432,
+            "bits_per_block": 9216
+          }
+        },
+        "io": {
+          "leds": {
+            "signals": [
+              "LEDR[17:0]"
+            ],
+            "count": 18,
+            "active": "high"
+          },
+          "switches": {
+            "signals": [
+              "SW[17:0]"
+            ],
+            "count": 18,
+            "active": "high"
+          },
+          "keys": {
+            "signals": [
+              "KEY[3:0]"
+            ],
+            "count": 4,
+            "active": "low"
+          },
+          "display": {
+            "signals": [
+              "HEX[7:0][6:0]"
+            ],
+            "count": 8,
+            "active": "low"
+          },
+          "leds_green": {
+            "signals": [
+              "LEDG[8:0]"
+            ],
+            "count": 9,
+            "active": "high"
+          },
+          "gpio": {
+            "signals": [
+              "GPIO[35:0]"
+            ],
+            "count": 36,
+            "active": "high"
+          },
+          "ex_io": {
+            "signals": [
+              "EX_IO[6:0]"
+            ],
+            "count": 7,
+            "active": "high"
+          },
+          "hsmc": {
+            "signals": [
+              "HSMC_CLKIN0",
+              "HSMC_CLKIN_N[2:1]",
+              "HSMC_CLKIN_P[2:1]",
+              "HSMC_CLKOUT0",
+              "HSMC_CLKOUT_N[2:1]",
+              "HSMC_CLKOUT_P[2:1]",
+              "HSMC_D[3:0]",
+              "HSMC_RX_D_N[16:0]",
+              "HSMC_RX_D_P[16:0]",
+              "HSMC_TX_D_N[16:0]",
+              "HSMC_TX_D_P[16:0]"
+            ],
+            "count": 82,
+            "active": "high"
+          },
+          "clock_extra": {
+            "signals": [
+              "CLOCK2_50",
+              "CLOCK3_50",
+              "SMA_CLKIN",
+              "SMA_CLKOUT",
+              "ENETCLK_25",
+              "TD_CLK27"
+            ],
+            "count": 6,
+            "active": "high"
+          }
+        },
+        "memories": {
+          "sdram": {
+            "chip": "IS42S16320B-7",
+            "chips": 2,
+            "bytes": 134217728
+          },
+          "sram": {
+            "chip": "IS61WV102416BLL-10",
+            "chips": 1,
+            "bytes": null
+          },
+          "nor": {
+            "chip": "S29GL064N90",
+            "chips": 1,
+            "bytes": null
+          }
+        },
+        "memory_support": {
+          "instructions": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "onchip",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": "first",
+                "cache": false,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "flash",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "first",
+                "host_access": null
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "any",
+                "host_access": null
+              },
+              {
+                "type": "sram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": "any",
+                "host_access": null
+              }
+            ]
+          },
+          "data": {
+            "max_memories": null,
+            "types": [
+              {
+                "type": "emulated",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "onchip",
+                "max": null,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": false,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "sdram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              },
+              {
+                "type": "sram",
+                "max": 1,
+                "alone": true,
+                "combined": true,
+                "position": null,
+                "cache": true,
+                "needs_cache": null,
+                "loader": null,
+                "host_access": "always"
+              }
+            ]
+          },
+          "shared_chips": [
+            "sdram",
+            "sram"
+          ]
+        },
+        "video": {
+          "kind": "vga",
+          "default_mode": "640x480@60",
+          "modes": [
+            "640x480@60",
+            "640x480@85",
+            "800x600@60",
+            "1024x768@60",
+            "1280x1024@60"
+          ]
+        },
+        "console": {
+          "default": "jtag",
+          "uart_pins": true,
+          "uart": [
+            "UART_RXD",
+            "UART_TXD"
+          ]
+        },
+        "buses": {
+          "ps2": [
+            {
+              "chip": "",
+              "pins": {
+                "clk": "PS2_CLK",
+                "dat": "PS2_DAT"
+              }
+            },
+            {
+              "chip": "",
+              "pins": {
+                "clk": "PS2_CLK2",
+                "dat": "PS2_DAT2"
+              }
+            }
+          ],
+          "sd": [
+            {
+              "chip": "",
+              "pins": {
+                "clk": "SD_CLK",
+                "cmd": "SD_CMD",
+                "dat": "SD_DAT[3:0]"
+              }
+            }
+          ],
+          "lcd": [
+            {
+              "chip": "",
+              "pins": {
+                "data": "LCD_DATA[7:0]",
+                "rs": "LCD_RS",
+                "rw": "LCD_RW",
+                "en": "LCD_EN",
+                "power": "LCD_ON",
+                "blon": "LCD_BLON"
+              }
+            }
+          ],
+          "i2c": [
+            {
+              "chip": "",
+              "pins": {
+                "scl": "EEP_I2C_SCLK",
+                "sda": "EEP_I2C_SDAT"
+              }
+            },
+            {
+              "chip": "",
+              "pins": {
+                "scl": "I2C_SCLK",
+                "sda": "I2C_SDAT"
+              }
+            }
+          ],
+          "audio": [
+            {
+              "chip": "",
+              "pins": {
+                "xck": "AUD_XCK",
+                "bclk": "AUD_BCLK",
+                "adclrck": "AUD_ADCLRCK",
+                "adcdat": "AUD_ADCDAT",
+                "daclrck": "AUD_DACLRCK",
+                "dacdat": "AUD_DACDAT"
+              }
+            }
+          ],
+          "eth": [
+            {
+              "chip": "",
+              "pins": {
+                "rx_clk": "ENET0_RX_CLK",
+                "rxd": "ENET0_RX_DATA[3:0]",
+                "rx_dv": "ENET0_RX_DV",
+                "rx_er": "ENET0_RX_ER",
+                "tx_clk": "ENET0_TX_CLK",
+                "txd": "ENET0_TX_DATA[3:0]",
+                "tx_en": "ENET0_TX_EN",
+                "tx_er": "ENET0_TX_ER",
+                "mdc": "ENET0_MDC",
+                "mdio": "ENET0_MDIO",
+                "int_n": "ENET0_INT_N",
+                "rst_n": "ENET0_RST_N"
+              }
+            },
+            {
+              "chip": "",
+              "pins": {
+                "rx_clk": "ENET1_RX_CLK",
+                "rxd": "ENET1_RX_DATA[3:0]",
+                "rx_dv": "ENET1_RX_DV",
+                "rx_er": "ENET1_RX_ER",
+                "tx_clk": "ENET1_TX_CLK",
+                "txd": "ENET1_TX_DATA[3:0]",
+                "tx_en": "ENET1_TX_EN",
+                "tx_er": "ENET1_TX_ER",
+                "mdc": "ENET1_MDC",
+                "mdio": "ENET1_MDIO",
+                "int_n": "ENET1_INT_N",
+                "rst_n": "ENET1_RST_N"
+              }
+            }
+          ],
+          "tv": [
+            {
+              "chip": "",
+              "pins": {
+                "data": "TD_DATA[7:0]",
+                "clk27": "TD_CLK27",
+                "reset_n": "TD_RESET_N"
+              }
+            }
+          ],
+          "usb": [
+            {
+              "chip": "",
+              "pins": {
+                "addr": "OTG_ADDR[1:0]",
+                "data": "OTG_DATA[15:0]",
+                "cs_n": "OTG_CS_N",
+                "rd_n": "OTG_RD_N",
+                "wr_n": "OTG_WR_N",
+                "rst_n": "OTG_RST_N",
+                "int": "OTG_INT"
+              }
+            }
+          ],
+          "ir": [
+            {
+              "chip": "",
+              "pins": {
+                "rxd": "IRDA_RXD"
+              }
+            }
+          ],
+          "serial": [
+            {
+              "chip": "",
+              "pins": {
+                "rx": "UART_RXD",
+                "tx": "UART_TXD",
+                "cts": "UART_CTS",
+                "rts": "UART_RTS"
+              }
+            }
+          ]
+        },
+        "peripherals": [
+          {
+            "offer": "uart",
+            "key": "UART",
+            "kind": null,
+            "block": {
+              "base": "0xC0000000",
+              "size": "1K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "clint",
+            "key": "CLINT",
+            "kind": null,
+            "block": {
+              "base": "0xE0000000",
+              "size": "64K"
+            },
+            "signals": []
+          },
+          {
+            "offer": "plic",
+            "key": "PLIC",
+            "kind": null,
+            "block": {
+              "base": "0xF0000000",
+              "size": "4M"
+            },
+            "signals": []
+          },
+          {
+            "offer": "ledr",
+            "key": "LEDR",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "leds",
+              "base": "0x80002000",
+              "groups": "solo"
+            },
+            "signals": [
+              "LEDR[17:0]"
+            ]
+          },
+          {
+            "offer": "sw",
+            "key": "SW",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "switches",
+              "base": "0x80003000",
+              "groups": "all"
+            },
+            "signals": [
+              "SW[17:0]"
+            ]
+          },
+          {
+            "offer": "key",
+            "key": "KEY",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "keys",
+              "base": "0x80004000",
+              "groups": "all"
+            },
+            "signals": [
+              "KEY[3:0]"
+            ]
+          },
+          {
+            "offer": "hex",
+            "key": "HEX",
+            "kind": "seg_display",
+            "block": {
+              "kind": "seg_display",
+              "base": "0x80005000",
+              "groups": "all"
+            },
+            "signals": [
+              "HEX[7:0][6:0]"
+            ]
+          },
+          {
+            "offer": "gpio",
+            "key": "GPIO",
+            "kind": "gpio",
+            "block": {
+              "kind": "gpio",
+              "role": "gpio",
+              "base": "0x80001000",
+              "groups": [
+                [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7
+                ]
+              ]
+            },
+            "signals": [
+              "GPIO[35:0]"
+            ]
+          },
+          {
+            "offer": "kbd",
+            "key": "KBD",
+            "kind": "ps2",
+            "block": {
+              "kind": "ps2",
+              "base": "0x80007000",
+              "device": "keyboard"
+            },
+            "signals": [
+              "PS2_CLK",
+              "PS2_DAT"
+            ]
+          },
+          {
+            "offer": "mouse",
+            "key": "MOUSE",
+            "kind": "ps2",
+            "block": {
+              "kind": "ps2",
+              "base": "0x80007100",
+              "device": "mouse"
+            },
+            "signals": [
+              "PS2_CLK2",
+              "PS2_DAT2"
+            ]
+          },
+          {
+            "offer": "sd",
+            "key": "SD",
+            "kind": "sd_native",
+            "block": {
+              "kind": "sd_native",
+              "base": "0x80008000"
+            },
+            "signals": [
+              "SD_CLK",
+              "SD_CMD",
+              "SD_DAT[3:0]"
+            ]
+          },
+          {
+            "offer": "ir",
+            "key": "IR",
+            "kind": "ir",
+            "block": {
+              "kind": "ir",
+              "base": "0x80009000"
+            },
+            "signals": [
+              "IRDA_RXD"
+            ]
+          },
+          {
+            "offer": "lcd",
+            "key": "LCD",
+            "kind": "lcd",
+            "block": {
+              "kind": "lcd",
+              "base": "0x8000A000"
+            },
+            "signals": [
+              "LCD_DATA[7:0]",
+              "LCD_RS",
+              "LCD_RW",
+              "LCD_EN",
+              "LCD_ON",
+              "LCD_BLON"
+            ]
+          },
+          {
+            "offer": "usb",
+            "key": "USB",
+            "kind": "usb",
+            "block": {
+              "kind": "usb",
+              "base": "0x8000B000"
+            },
+            "signals": [
+              "OTG_ADDR[1:0]",
+              "OTG_DATA[15:0]",
+              "OTG_CS_N",
+              "OTG_RD_N",
+              "OTG_WR_N",
+              "OTG_RST_N",
+              "OTG_INT"
+            ]
+          },
+          {
+            "offer": "i2c",
+            "key": "I2C0",
+            "kind": "i2c",
+            "block": {
+              "kind": "i2c",
+              "base": "0x8000C000"
+            },
+            "signals": [
+              "EEP_I2C_SCLK",
+              "EEP_I2C_SDAT"
+            ]
+          },
+          {
+            "offer": "i2c1",
+            "key": "I2C1",
+            "kind": "i2c",
+            "block": {
+              "kind": "i2c",
+              "base": "0x8000C100"
+            },
+            "signals": [
+              "I2C_SCLK",
+              "I2C_SDAT"
+            ]
+          },
+          {
+            "offer": "audio",
+            "key": "AUDIO",
+            "kind": "audio",
+            "block": {
+              "kind": "audio",
+              "base": "0x8000D000"
+            },
+            "signals": [
+              "AUD_XCK",
+              "AUD_BCLK",
+              "AUD_ADCLRCK",
+              "AUD_ADCDAT",
+              "AUD_DACLRCK",
+              "AUD_DACDAT"
+            ]
+          },
+          {
+            "offer": "eth",
+            "key": "ETH0",
+            "kind": "eth",
+            "block": {
+              "kind": "eth",
+              "base": "0x8000E000"
+            },
+            "signals": [
+              "ENET0_RX_CLK",
+              "ENET0_RX_DATA[3:0]",
+              "ENET0_RX_DV",
+              "ENET0_RX_ER",
+              "ENET0_TX_CLK",
+              "ENET0_TX_DATA[3:0]",
+              "ENET0_TX_EN",
+              "ENET0_TX_ER",
+              "ENET0_MDC",
+              "ENET0_MDIO",
+              "ENET0_INT_N",
+              "ENET0_RST_N"
+            ]
+          },
+          {
+            "offer": "eth1",
+            "key": "ETH1",
+            "kind": "eth",
+            "block": {
+              "kind": "eth",
+              "base": "0x8000E100"
+            },
+            "signals": [
+              "ENET1_RX_CLK",
+              "ENET1_RX_DATA[3:0]",
+              "ENET1_RX_DV",
+              "ENET1_RX_ER",
+              "ENET1_TX_CLK",
+              "ENET1_TX_DATA[3:0]",
+              "ENET1_TX_EN",
+              "ENET1_TX_ER",
+              "ENET1_MDC",
+              "ENET1_MDIO",
+              "ENET1_INT_N",
+              "ENET1_RST_N"
+            ]
+          },
+          {
+            "offer": "tv",
+            "key": "TV",
+            "kind": "tv",
+            "block": {
+              "kind": "tv",
+              "base": "0x8000F000"
+            },
+            "signals": [
+              "TD_DATA[7:0]",
+              "TD_CLK27",
+              "TD_RESET_N"
+            ]
+          },
+          {
+            "offer": "serial",
+            "key": "SERIAL",
+            "kind": "uart",
+            "block": {
+              "kind": "uart",
+              "base": "0x80220000",
+              "has_flow_control": true
+            },
+            "signals": [
+              "UART_RXD",
+              "UART_TXD",
+              "UART_CTS",
+              "UART_RTS"
+            ]
+          },
+          {
+            "offer": "video",
+            "key": "VIDEO",
+            "kind": "video",
+            "block": {
+              "kind": "video",
+              "base": "0x80100000"
+            },
+            "signals": [
+              "VGA"
+            ]
+          }
+        ],
+        "defaults": {
+          "core": {
+            "type": 32,
+            "base": "I",
+            "extensions": [
+              "Zifencei",
+              "M",
+              "Zicclsm",
+              "Zicntr",
+              "Zihpm",
+              "Zimop",
+              "Zicond",
+              "Zihintntl",
+              "Zihintpause"
+            ]
+          },
+          "memory": {
+            "instructions": {
+              "type": "emulated",
+              "size_bytes": 126976
+            },
+            "data": {
+              "type": "sdram",
+              "size_bytes": 134217728
+            }
+          },
+          "cache": {
+            "icache_bits": 32768,
+            "dcache_bits": 32768
+          },
+          "clocks": {
+            "core": {
+              "mhz": 50,
+              "phase_ps": 8250
+            },
+            "fetch": {
+              "mhz": 50,
+              "phase_ps": 0
+            },
+            "mem": {
+              "mhz": 100
+            }
+          },
+          "console": "jtag"
+        }
+      }
+    ],
+    "profiles": {
+      "bases": [
+        "rv32i",
+        "rv32e"
+      ],
+      "extensions": [
+        {
+          "name": "Zicclsm",
+          "implies": []
+        },
+        {
+          "name": "Zicsr",
+          "implies": []
+        },
+        {
+          "name": "Zicntr",
+          "implies": [
+            "Zicsr"
+          ]
+        },
+        {
+          "name": "Zihpm",
+          "implies": [
+            "Zicsr"
+          ]
+        },
+        {
+          "name": "Zifencei",
+          "implies": []
+        },
+        {
+          "name": "Zimop",
+          "implies": []
+        },
+        {
+          "name": "Zicond",
+          "implies": []
+        },
+        {
+          "name": "Zmmul",
+          "implies": []
+        },
+        {
+          "name": "M",
+          "implies": []
+        }
+      ],
+      "extras": [
+        "Zihintntl",
+        "Zihintpause",
+        "Interrupts",
+        "Sscofpmf",
+        "AccessFaults"
+      ],
+      "mutually_exclusive": [
+        [
+          "M",
+          "Zmmul"
+        ],
+        [
+          "Zicsr",
+          "Zicntr"
+        ],
+        [
+          "Zicsr",
+          "Zihpm"
+        ]
+      ],
+      "valid": [
+        "rv32i",
+        "rv32i_zicclsm",
+        "rv32i_zicsr",
+        "rv32i_zicntr",
+        "rv32i_zihpm",
+        "rv32i_zifencei",
+        "rv32i_zimop",
+        "rv32i_zicond",
+        "rv32i_zmmul",
+        "rv32im",
+        "rv32i_zicclsm_zicsr",
+        "rv32i_zicclsm_zicntr",
+        "rv32i_zicclsm_zihpm",
+        "rv32i_zicclsm_zifencei",
+        "rv32i_zicclsm_zimop",
+        "rv32i_zicclsm_zicond",
+        "rv32i_zicclsm_zmmul",
+        "rv32im_zicclsm",
+        "rv32i_zicsr_zifencei",
+        "rv32i_zicsr_zimop",
+        "rv32i_zicsr_zicond",
+        "rv32i_zicsr_zmmul",
+        "rv32im_zicsr",
+        "rv32i_zicntr_zihpm",
+        "rv32i_zicntr_zifencei",
+        "rv32i_zicntr_zimop",
+        "rv32i_zicntr_zicond",
+        "rv32i_zicntr_zmmul",
+        "rv32im_zicntr",
+        "rv32i_zihpm_zifencei",
+        "rv32i_zihpm_zimop",
+        "rv32i_zihpm_zicond",
+        "rv32i_zihpm_zmmul",
+        "rv32im_zihpm",
+        "rv32i_zifencei_zimop",
+        "rv32i_zifencei_zicond",
+        "rv32i_zifencei_zmmul",
+        "rv32im_zifencei",
+        "rv32i_zimop_zicond",
+        "rv32i_zimop_zmmul",
+        "rv32im_zimop",
+        "rv32i_zicond_zmmul",
+        "rv32im_zicond",
+        "rv32i_zicclsm_zicsr_zifencei",
+        "rv32i_zicclsm_zicsr_zimop",
+        "rv32i_zicclsm_zicsr_zicond",
+        "rv32i_zicclsm_zicsr_zmmul",
+        "rv32im_zicclsm_zicsr",
+        "rv32i_zicclsm_zicntr_zihpm",
+        "rv32i_zicclsm_zicntr_zifencei",
+        "rv32i_zicclsm_zicntr_zimop",
+        "rv32i_zicclsm_zicntr_zicond",
+        "rv32i_zicclsm_zicntr_zmmul",
+        "rv32im_zicclsm_zicntr",
+        "rv32i_zicclsm_zihpm_zifencei",
+        "rv32i_zicclsm_zihpm_zimop",
+        "rv32i_zicclsm_zihpm_zicond",
+        "rv32i_zicclsm_zihpm_zmmul",
+        "rv32im_zicclsm_zihpm",
+        "rv32i_zicclsm_zifencei_zimop",
+        "rv32i_zicclsm_zifencei_zicond",
+        "rv32i_zicclsm_zifencei_zmmul",
+        "rv32im_zicclsm_zifencei",
+        "rv32i_zicclsm_zimop_zicond",
+        "rv32i_zicclsm_zimop_zmmul",
+        "rv32im_zicclsm_zimop",
+        "rv32i_zicclsm_zicond_zmmul",
+        "rv32im_zicclsm_zicond",
+        "rv32i_zicsr_zifencei_zimop",
+        "rv32i_zicsr_zifencei_zicond",
+        "rv32i_zicsr_zifencei_zmmul",
+        "rv32im_zicsr_zifencei",
+        "rv32i_zicsr_zimop_zicond",
+        "rv32i_zicsr_zimop_zmmul",
+        "rv32im_zicsr_zimop",
+        "rv32i_zicsr_zicond_zmmul",
+        "rv32im_zicsr_zicond",
+        "rv32i_zicntr_zihpm_zifencei",
+        "rv32i_zicntr_zihpm_zimop",
+        "rv32i_zicntr_zihpm_zicond",
+        "rv32i_zicntr_zihpm_zmmul",
+        "rv32im_zicntr_zihpm",
+        "rv32i_zicntr_zifencei_zimop",
+        "rv32i_zicntr_zifencei_zicond",
+        "rv32i_zicntr_zifencei_zmmul",
+        "rv32im_zicntr_zifencei",
+        "rv32i_zicntr_zimop_zicond",
+        "rv32i_zicntr_zimop_zmmul",
+        "rv32im_zicntr_zimop",
+        "rv32i_zicntr_zicond_zmmul",
+        "rv32im_zicntr_zicond",
+        "rv32i_zihpm_zifencei_zimop",
+        "rv32i_zihpm_zifencei_zicond",
+        "rv32i_zihpm_zifencei_zmmul",
+        "rv32im_zihpm_zifencei",
+        "rv32i_zihpm_zimop_zicond",
+        "rv32i_zihpm_zimop_zmmul",
+        "rv32im_zihpm_zimop",
+        "rv32i_zihpm_zicond_zmmul",
+        "rv32im_zihpm_zicond",
+        "rv32i_zifencei_zimop_zicond",
+        "rv32i_zifencei_zimop_zmmul",
+        "rv32im_zifencei_zimop",
+        "rv32i_zifencei_zicond_zmmul",
+        "rv32im_zifencei_zicond",
+        "rv32i_zimop_zicond_zmmul",
+        "rv32im_zimop_zicond",
+        "rv32i_zicclsm_zicsr_zifencei_zimop",
+        "rv32i_zicclsm_zicsr_zifencei_zicond",
+        "rv32i_zicclsm_zicsr_zifencei_zmmul",
+        "rv32im_zicclsm_zicsr_zifencei",
+        "rv32i_zicclsm_zicsr_zimop_zicond",
+        "rv32i_zicclsm_zicsr_zimop_zmmul",
+        "rv32im_zicclsm_zicsr_zimop",
+        "rv32i_zicclsm_zicsr_zicond_zmmul",
+        "rv32im_zicclsm_zicsr_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei",
+        "rv32i_zicclsm_zicntr_zihpm_zimop",
+        "rv32i_zicclsm_zicntr_zihpm_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm",
+        "rv32i_zicclsm_zicntr_zifencei_zimop",
+        "rv32i_zicclsm_zicntr_zifencei_zicond",
+        "rv32i_zicclsm_zicntr_zifencei_zmmul",
+        "rv32im_zicclsm_zicntr_zifencei",
+        "rv32i_zicclsm_zicntr_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zimop_zmmul",
+        "rv32im_zicclsm_zicntr_zimop",
+        "rv32i_zicclsm_zicntr_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zicond",
+        "rv32i_zicclsm_zihpm_zifencei_zimop",
+        "rv32i_zicclsm_zihpm_zifencei_zicond",
+        "rv32i_zicclsm_zihpm_zifencei_zmmul",
+        "rv32im_zicclsm_zihpm_zifencei",
+        "rv32i_zicclsm_zihpm_zimop_zicond",
+        "rv32i_zicclsm_zihpm_zimop_zmmul",
+        "rv32im_zicclsm_zihpm_zimop",
+        "rv32i_zicclsm_zihpm_zicond_zmmul",
+        "rv32im_zicclsm_zihpm_zicond",
+        "rv32i_zicclsm_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zifencei_zimop_zmmul",
+        "rv32im_zicclsm_zifencei_zimop",
+        "rv32i_zicclsm_zifencei_zicond_zmmul",
+        "rv32im_zicclsm_zifencei_zicond",
+        "rv32i_zicclsm_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zimop_zicond",
+        "rv32i_zicsr_zifencei_zimop_zicond",
+        "rv32i_zicsr_zifencei_zimop_zmmul",
+        "rv32im_zicsr_zifencei_zimop",
+        "rv32i_zicsr_zifencei_zicond_zmmul",
+        "rv32im_zicsr_zifencei_zicond",
+        "rv32i_zicsr_zimop_zicond_zmmul",
+        "rv32im_zicsr_zimop_zicond",
+        "rv32i_zicntr_zihpm_zifencei_zimop",
+        "rv32i_zicntr_zihpm_zifencei_zicond",
+        "rv32i_zicntr_zihpm_zifencei_zmmul",
+        "rv32im_zicntr_zihpm_zifencei",
+        "rv32i_zicntr_zihpm_zimop_zicond",
+        "rv32i_zicntr_zihpm_zimop_zmmul",
+        "rv32im_zicntr_zihpm_zimop",
+        "rv32i_zicntr_zihpm_zicond_zmmul",
+        "rv32im_zicntr_zihpm_zicond",
+        "rv32i_zicntr_zifencei_zimop_zicond",
+        "rv32i_zicntr_zifencei_zimop_zmmul",
+        "rv32im_zicntr_zifencei_zimop",
+        "rv32i_zicntr_zifencei_zicond_zmmul",
+        "rv32im_zicntr_zifencei_zicond",
+        "rv32i_zicntr_zimop_zicond_zmmul",
+        "rv32im_zicntr_zimop_zicond",
+        "rv32i_zihpm_zifencei_zimop_zicond",
+        "rv32i_zihpm_zifencei_zimop_zmmul",
+        "rv32im_zihpm_zifencei_zimop",
+        "rv32i_zihpm_zifencei_zicond_zmmul",
+        "rv32im_zihpm_zifencei_zicond",
+        "rv32i_zihpm_zimop_zicond_zmmul",
+        "rv32im_zihpm_zimop_zicond",
+        "rv32i_zifencei_zimop_zicond_zmmul",
+        "rv32im_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicsr_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicsr_zifencei_zimop_zmmul",
+        "rv32im_zicclsm_zicsr_zifencei_zimop",
+        "rv32i_zicclsm_zicsr_zifencei_zicond_zmmul",
+        "rv32im_zicclsm_zicsr_zifencei_zicond",
+        "rv32i_zicclsm_zicsr_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicsr_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zimop",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zifencei",
+        "rv32i_zicclsm_zicntr_zihpm_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zimop_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zimop",
+        "rv32i_zicclsm_zicntr_zihpm_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zicond",
+        "rv32i_zicclsm_zicntr_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zifencei_zimop_zmmul",
+        "rv32im_zicclsm_zicntr_zifencei_zimop",
+        "rv32i_zicclsm_zicntr_zifencei_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zifencei_zicond",
+        "rv32i_zicclsm_zicntr_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zimop_zicond",
+        "rv32i_zicclsm_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zihpm_zifencei_zimop_zmmul",
+        "rv32im_zicclsm_zihpm_zifencei_zimop",
+        "rv32i_zicclsm_zihpm_zifencei_zicond_zmmul",
+        "rv32im_zicclsm_zihpm_zifencei_zicond",
+        "rv32i_zicclsm_zihpm_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zihpm_zimop_zicond",
+        "rv32i_zicclsm_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zifencei_zimop_zicond",
+        "rv32i_zicsr_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicsr_zifencei_zimop_zicond",
+        "rv32i_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicntr_zihpm_zifencei_zimop_zmmul",
+        "rv32im_zicntr_zihpm_zifencei_zimop",
+        "rv32i_zicntr_zihpm_zifencei_zicond_zmmul",
+        "rv32im_zicntr_zihpm_zifencei_zicond",
+        "rv32i_zicntr_zihpm_zimop_zicond_zmmul",
+        "rv32im_zicntr_zihpm_zimop_zicond",
+        "rv32i_zicntr_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicntr_zifencei_zimop_zicond",
+        "rv32i_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32im_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicsr_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicsr_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zimop_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zifencei_zimop",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zifencei_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicntr_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32i_zicclsm_zicntr_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32im_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32e",
+        "rv32e_zicclsm",
+        "rv32e_zicsr",
+        "rv32e_zicntr",
+        "rv32e_zihpm",
+        "rv32e_zifencei",
+        "rv32e_zimop",
+        "rv32e_zicond",
+        "rv32e_zmmul",
+        "rv32em",
+        "rv32e_zicclsm_zicsr",
+        "rv32e_zicclsm_zicntr",
+        "rv32e_zicclsm_zihpm",
+        "rv32e_zicclsm_zifencei",
+        "rv32e_zicclsm_zimop",
+        "rv32e_zicclsm_zicond",
+        "rv32e_zicclsm_zmmul",
+        "rv32em_zicclsm",
+        "rv32e_zicsr_zifencei",
+        "rv32e_zicsr_zimop",
+        "rv32e_zicsr_zicond",
+        "rv32e_zicsr_zmmul",
+        "rv32em_zicsr",
+        "rv32e_zicntr_zihpm",
+        "rv32e_zicntr_zifencei",
+        "rv32e_zicntr_zimop",
+        "rv32e_zicntr_zicond",
+        "rv32e_zicntr_zmmul",
+        "rv32em_zicntr",
+        "rv32e_zihpm_zifencei",
+        "rv32e_zihpm_zimop",
+        "rv32e_zihpm_zicond",
+        "rv32e_zihpm_zmmul",
+        "rv32em_zihpm",
+        "rv32e_zifencei_zimop",
+        "rv32e_zifencei_zicond",
+        "rv32e_zifencei_zmmul",
+        "rv32em_zifencei",
+        "rv32e_zimop_zicond",
+        "rv32e_zimop_zmmul",
+        "rv32em_zimop",
+        "rv32e_zicond_zmmul",
+        "rv32em_zicond",
+        "rv32e_zicclsm_zicsr_zifencei",
+        "rv32e_zicclsm_zicsr_zimop",
+        "rv32e_zicclsm_zicsr_zicond",
+        "rv32e_zicclsm_zicsr_zmmul",
+        "rv32em_zicclsm_zicsr",
+        "rv32e_zicclsm_zicntr_zihpm",
+        "rv32e_zicclsm_zicntr_zifencei",
+        "rv32e_zicclsm_zicntr_zimop",
+        "rv32e_zicclsm_zicntr_zicond",
+        "rv32e_zicclsm_zicntr_zmmul",
+        "rv32em_zicclsm_zicntr",
+        "rv32e_zicclsm_zihpm_zifencei",
+        "rv32e_zicclsm_zihpm_zimop",
+        "rv32e_zicclsm_zihpm_zicond",
+        "rv32e_zicclsm_zihpm_zmmul",
+        "rv32em_zicclsm_zihpm",
+        "rv32e_zicclsm_zifencei_zimop",
+        "rv32e_zicclsm_zifencei_zicond",
+        "rv32e_zicclsm_zifencei_zmmul",
+        "rv32em_zicclsm_zifencei",
+        "rv32e_zicclsm_zimop_zicond",
+        "rv32e_zicclsm_zimop_zmmul",
+        "rv32em_zicclsm_zimop",
+        "rv32e_zicclsm_zicond_zmmul",
+        "rv32em_zicclsm_zicond",
+        "rv32e_zicsr_zifencei_zimop",
+        "rv32e_zicsr_zifencei_zicond",
+        "rv32e_zicsr_zifencei_zmmul",
+        "rv32em_zicsr_zifencei",
+        "rv32e_zicsr_zimop_zicond",
+        "rv32e_zicsr_zimop_zmmul",
+        "rv32em_zicsr_zimop",
+        "rv32e_zicsr_zicond_zmmul",
+        "rv32em_zicsr_zicond",
+        "rv32e_zicntr_zihpm_zifencei",
+        "rv32e_zicntr_zihpm_zimop",
+        "rv32e_zicntr_zihpm_zicond",
+        "rv32e_zicntr_zihpm_zmmul",
+        "rv32em_zicntr_zihpm",
+        "rv32e_zicntr_zifencei_zimop",
+        "rv32e_zicntr_zifencei_zicond",
+        "rv32e_zicntr_zifencei_zmmul",
+        "rv32em_zicntr_zifencei",
+        "rv32e_zicntr_zimop_zicond",
+        "rv32e_zicntr_zimop_zmmul",
+        "rv32em_zicntr_zimop",
+        "rv32e_zicntr_zicond_zmmul",
+        "rv32em_zicntr_zicond",
+        "rv32e_zihpm_zifencei_zimop",
+        "rv32e_zihpm_zifencei_zicond",
+        "rv32e_zihpm_zifencei_zmmul",
+        "rv32em_zihpm_zifencei",
+        "rv32e_zihpm_zimop_zicond",
+        "rv32e_zihpm_zimop_zmmul",
+        "rv32em_zihpm_zimop",
+        "rv32e_zihpm_zicond_zmmul",
+        "rv32em_zihpm_zicond",
+        "rv32e_zifencei_zimop_zicond",
+        "rv32e_zifencei_zimop_zmmul",
+        "rv32em_zifencei_zimop",
+        "rv32e_zifencei_zicond_zmmul",
+        "rv32em_zifencei_zicond",
+        "rv32e_zimop_zicond_zmmul",
+        "rv32em_zimop_zicond",
+        "rv32e_zicclsm_zicsr_zifencei_zimop",
+        "rv32e_zicclsm_zicsr_zifencei_zicond",
+        "rv32e_zicclsm_zicsr_zifencei_zmmul",
+        "rv32em_zicclsm_zicsr_zifencei",
+        "rv32e_zicclsm_zicsr_zimop_zicond",
+        "rv32e_zicclsm_zicsr_zimop_zmmul",
+        "rv32em_zicclsm_zicsr_zimop",
+        "rv32e_zicclsm_zicsr_zicond_zmmul",
+        "rv32em_zicclsm_zicsr_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei",
+        "rv32e_zicclsm_zicntr_zihpm_zimop",
+        "rv32e_zicclsm_zicntr_zihpm_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm",
+        "rv32e_zicclsm_zicntr_zifencei_zimop",
+        "rv32e_zicclsm_zicntr_zifencei_zicond",
+        "rv32e_zicclsm_zicntr_zifencei_zmmul",
+        "rv32em_zicclsm_zicntr_zifencei",
+        "rv32e_zicclsm_zicntr_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zimop_zmmul",
+        "rv32em_zicclsm_zicntr_zimop",
+        "rv32e_zicclsm_zicntr_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zicond",
+        "rv32e_zicclsm_zihpm_zifencei_zimop",
+        "rv32e_zicclsm_zihpm_zifencei_zicond",
+        "rv32e_zicclsm_zihpm_zifencei_zmmul",
+        "rv32em_zicclsm_zihpm_zifencei",
+        "rv32e_zicclsm_zihpm_zimop_zicond",
+        "rv32e_zicclsm_zihpm_zimop_zmmul",
+        "rv32em_zicclsm_zihpm_zimop",
+        "rv32e_zicclsm_zihpm_zicond_zmmul",
+        "rv32em_zicclsm_zihpm_zicond",
+        "rv32e_zicclsm_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zifencei_zimop_zmmul",
+        "rv32em_zicclsm_zifencei_zimop",
+        "rv32e_zicclsm_zifencei_zicond_zmmul",
+        "rv32em_zicclsm_zifencei_zicond",
+        "rv32e_zicclsm_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zimop_zicond",
+        "rv32e_zicsr_zifencei_zimop_zicond",
+        "rv32e_zicsr_zifencei_zimop_zmmul",
+        "rv32em_zicsr_zifencei_zimop",
+        "rv32e_zicsr_zifencei_zicond_zmmul",
+        "rv32em_zicsr_zifencei_zicond",
+        "rv32e_zicsr_zimop_zicond_zmmul",
+        "rv32em_zicsr_zimop_zicond",
+        "rv32e_zicntr_zihpm_zifencei_zimop",
+        "rv32e_zicntr_zihpm_zifencei_zicond",
+        "rv32e_zicntr_zihpm_zifencei_zmmul",
+        "rv32em_zicntr_zihpm_zifencei",
+        "rv32e_zicntr_zihpm_zimop_zicond",
+        "rv32e_zicntr_zihpm_zimop_zmmul",
+        "rv32em_zicntr_zihpm_zimop",
+        "rv32e_zicntr_zihpm_zicond_zmmul",
+        "rv32em_zicntr_zihpm_zicond",
+        "rv32e_zicntr_zifencei_zimop_zicond",
+        "rv32e_zicntr_zifencei_zimop_zmmul",
+        "rv32em_zicntr_zifencei_zimop",
+        "rv32e_zicntr_zifencei_zicond_zmmul",
+        "rv32em_zicntr_zifencei_zicond",
+        "rv32e_zicntr_zimop_zicond_zmmul",
+        "rv32em_zicntr_zimop_zicond",
+        "rv32e_zihpm_zifencei_zimop_zicond",
+        "rv32e_zihpm_zifencei_zimop_zmmul",
+        "rv32em_zihpm_zifencei_zimop",
+        "rv32e_zihpm_zifencei_zicond_zmmul",
+        "rv32em_zihpm_zifencei_zicond",
+        "rv32e_zihpm_zimop_zicond_zmmul",
+        "rv32em_zihpm_zimop_zicond",
+        "rv32e_zifencei_zimop_zicond_zmmul",
+        "rv32em_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicsr_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicsr_zifencei_zimop_zmmul",
+        "rv32em_zicclsm_zicsr_zifencei_zimop",
+        "rv32e_zicclsm_zicsr_zifencei_zicond_zmmul",
+        "rv32em_zicclsm_zicsr_zifencei_zicond",
+        "rv32e_zicclsm_zicsr_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicsr_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zimop",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zifencei",
+        "rv32e_zicclsm_zicntr_zihpm_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zimop_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zimop",
+        "rv32e_zicclsm_zicntr_zihpm_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zicond",
+        "rv32e_zicclsm_zicntr_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zifencei_zimop_zmmul",
+        "rv32em_zicclsm_zicntr_zifencei_zimop",
+        "rv32e_zicclsm_zicntr_zifencei_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zifencei_zicond",
+        "rv32e_zicclsm_zicntr_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zimop_zicond",
+        "rv32e_zicclsm_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zihpm_zifencei_zimop_zmmul",
+        "rv32em_zicclsm_zihpm_zifencei_zimop",
+        "rv32e_zicclsm_zihpm_zifencei_zicond_zmmul",
+        "rv32em_zicclsm_zihpm_zifencei_zicond",
+        "rv32e_zicclsm_zihpm_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zihpm_zimop_zicond",
+        "rv32e_zicclsm_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zifencei_zimop_zicond",
+        "rv32e_zicsr_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicsr_zifencei_zimop_zicond",
+        "rv32e_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicntr_zihpm_zifencei_zimop_zmmul",
+        "rv32em_zicntr_zihpm_zifencei_zimop",
+        "rv32e_zicntr_zihpm_zifencei_zicond_zmmul",
+        "rv32em_zicntr_zihpm_zifencei_zicond",
+        "rv32e_zicntr_zihpm_zimop_zicond_zmmul",
+        "rv32em_zicntr_zihpm_zimop_zicond",
+        "rv32e_zicntr_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicntr_zifencei_zimop_zicond",
+        "rv32e_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32em_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicsr_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicsr_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zimop_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zifencei_zimop",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zifencei_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicntr_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicntr_zihpm_zifencei_zimop_zicond",
+        "rv32e_zicclsm_zicntr_zihpm_zifencei_zimop_zicond_zmmul",
+        "rv32em_zicclsm_zicntr_zihpm_zifencei_zimop_zicond"
+      ]
+    },
+    "peripheral_kinds": [
+      {
+        "kind": "gpio",
+        "roles": [
+          "leds",
+          "switches",
+          "keys",
+          "display",
+          "gpio"
+        ],
+        "fields": []
+      },
+      {
+        "kind": "seg_display",
+        "roles": [
+          "display"
+        ],
+        "fields": []
+      },
+      {
+        "kind": "timer",
+        "roles": [],
+        "fields": []
+      },
+      {
+        "kind": "ps2",
+        "roles": [
+          "ps2"
+        ],
+        "fields": [
+          {
+            "name": "device",
+            "type": "choice",
+            "choices": [
+              "keyboard",
+              "mouse"
+            ],
+            "default": "keyboard"
+          },
+          {
+            "name": "rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "keyboard"
+            ]
+          },
+          {
+            "name": "filter_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "inhibit_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "timeout_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "init_timeout_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "mouse"
+            ]
+          },
+          {
+            "name": "packet_timeout_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "mouse"
+            ]
+          }
+        ],
+        "pins": {
+          "keyboard": [
+            {
+              "name": "clk",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "mouse": [
+            {
+              "name": "clk",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "video",
+        "roles": [
+          "video"
+        ],
+        "fields": [],
+        "pins": {}
+      },
+      {
+        "kind": "sd_spi",
+        "roles": [
+          "sd"
+        ],
+        "fields": [
+          {
+            "name": "init_sclk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "tx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cmd",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            }
+          ]
+        }
+      },
+      {
+        "kind": "sd_native",
+        "roles": [
+          "sd"
+        ],
+        "fields": [
+          {
+            "name": "init_clk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "default_timeout",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "input_sync_stages",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cmd",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dat",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            }
+          ]
+        }
+      },
+      {
+        "kind": "ir",
+        "roles": [
+          "ir"
+        ],
+        "fields": [
+          {
+            "name": "tolerance_percent",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "glitch_us",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "timeout_us",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "raw_enable",
+            "type": "bool"
+          },
+          {
+            "name": "active_low",
+            "type": "bool"
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "rxd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "lcd",
+        "roles": [
+          "lcd"
+        ],
+        "fields": [
+          {
+            "name": "fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "has_rw",
+            "type": "bool"
+          },
+          {
+            "name": "auto_init",
+            "type": "bool"
+          },
+          {
+            "name": "setup_ns",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "pulse_ns",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "hold_ns",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "power_up_us",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "exec_us",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "exec_long_us",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "busy_timeout_us",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "data",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 8
+            },
+            {
+              "name": "rs",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rw",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "en",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "power",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "blon",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "usb",
+        "roles": [
+          "usb"
+        ],
+        "fields": [
+          {
+            "name": "setup_cycles",
+            "type": "int",
+            "minimum": 0,
+            "maximum": 255
+          },
+          {
+            "name": "pulse_cycles",
+            "type": "int",
+            "minimum": 0,
+            "maximum": 255
+          },
+          {
+            "name": "recovery_cycles",
+            "type": "int",
+            "minimum": 0,
+            "maximum": 255
+          },
+          {
+            "name": "int_active_high",
+            "type": "bool"
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "addr",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 2
+            },
+            {
+              "name": "data",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 16
+            },
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rd_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "wr_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rst_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dreq",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "dack",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "i2c",
+        "roles": [
+          "i2c"
+        ],
+        "fields": [
+          {
+            "name": "scl_freq",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "scl",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sda",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "audio",
+        "roles": [
+          "audio"
+        ],
+        "fields": [
+          {
+            "name": "xck_freq",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "sample_rate",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "slot_bits",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "word_bits",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "tx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "tone_freq",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "tone_amp",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "has_tone",
+            "type": "bool"
+          },
+          {
+            "name": "autostart",
+            "type": "bool"
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "xck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "bclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "adclrck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "adcdat",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "daclrck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "dacdat",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "eth",
+        "roles": [
+          "eth"
+        ],
+        "fields": [
+          {
+            "name": "mode",
+            "type": "choice",
+            "choices": [
+              "mii",
+              "rgmii"
+            ],
+            "default": "mii"
+          },
+          {
+            "name": "shifted_txc",
+            "type": "bool",
+            "only": [
+              "rgmii"
+            ]
+          },
+          {
+            "name": "phy_addr",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "mdc_freq_hz",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "poll_cycles",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "tx_buffer_addr_bits",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "rx_buffer_addr_bits",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "rx_fifo_addr_bits",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "sync_stages",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "reset_cycles",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          }
+        ],
+        "pins": {
+          "mii": [
+            {
+              "name": "rx_clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rxd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "rx_dv",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rx_er",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "tx_clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "txd",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "tx_en",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "tx_er",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdc",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdio",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int_n",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rst_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "rgmii": [
+            {
+              "name": "gtx_clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rx_clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "rxd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "rx_dv",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "txd",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 4
+            },
+            {
+              "name": "tx_en",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdc",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mdio",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int_n",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rst_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "hdmi",
+        "roles": [
+          "hdmi"
+        ],
+        "fields": [
+          {
+            "name": "fb_width",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "fb_height",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "scale",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "pixel_format",
+            "type": "choice",
+            "choices": [
+              "indexed",
+              "direct"
+            ]
+          },
+          {
+            "name": "h_visible",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "h_sync",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "v_visible",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "v_sync",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "h_front_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "h_back_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "v_front_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "v_back_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "h_sync_positive",
+            "type": "bool"
+          },
+          {
+            "name": "v_sync_positive",
+            "type": "bool"
+          },
+          {
+            "name": "mode_id",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "pixel_clock_khz",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "init_enable",
+            "type": "bool"
+          },
+          {
+            "name": "init_auto_start",
+            "type": "bool"
+          },
+          {
+            "name": "init_table",
+            "type": "hex"
+          },
+          {
+            "name": "audio_init_table",
+            "type": "hex"
+          },
+          {
+            "name": "i2c_dev_addr",
+            "type": "addr7"
+          },
+          {
+            "name": "i2c_freq",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "int_active_low",
+            "type": "bool"
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "d",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 24
+            },
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "de",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "hs",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "vs",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "int",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "scl",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sda",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "hdmi_audio",
+        "roles": [
+          "hdmi_audio"
+        ],
+        "fields": [
+          {
+            "name": "sample_rate",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "mclk_ratio",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "word_bits",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "tx_fifo_depth",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "has_tone",
+            "type": "bool"
+          },
+          {
+            "name": "tone_freq",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "tone_amp",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "autostart",
+            "type": "bool"
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "mclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "lrclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "i2s0",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "uart",
+        "roles": [
+          "serial"
+        ],
+        "fields": [
+          {
+            "name": "has_flow_control",
+            "type": "bool"
+          },
+          {
+            "name": "baud_freq",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "baud_limit",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "rx_fifo_depth",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "tx_fifo_depth",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "rx",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "tx",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cts",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            },
+            {
+              "name": "rts",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "tv",
+        "roles": [
+          "tv"
+        ],
+        "fields": [
+          {
+            "name": "fb_width",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "fb_height",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "src_width",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "src_height",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "present_cycles",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "check_protection",
+            "type": "bool"
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "data",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 8
+            },
+            {
+              "name": "clk27",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "reset_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "adc",
+        "roles": [
+          "adc"
+        ],
+        "fields": [
+          {
+            "name": "chip",
+            "type": "choice",
+            "choices": [
+              "adc128s022",
+              "ltc2308",
+              "max10"
+            ],
+            "default": null
+          },
+          {
+            "name": "sclk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "adc128s022",
+              "ltc2308"
+            ]
+          },
+          {
+            "name": "channel_latency",
+            "type": "int",
+            "minimum": 0,
+            "maximum": 1,
+            "only": [
+              "adc128s022",
+              "ltc2308"
+            ]
+          },
+          {
+            "name": "convst_ns",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "ltc2308"
+            ]
+          },
+          {
+            "name": "conversion_ns",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "ltc2308"
+            ]
+          },
+          {
+            "name": "acquisition_ns",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "ltc2308"
+            ]
+          },
+          {
+            "name": "scan_freq",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null,
+            "only": [
+              "max10"
+            ]
+          }
+        ],
+        "pins": {
+          "adc128s022": [
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "saddr",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sdat",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "ltc2308": [
+            {
+              "name": "convst",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sdi",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sdo",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ],
+          "max10": [
+            {
+              "name": "clk10",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "spi",
+        "roles": [
+          "spi"
+        ],
+        "fields": [
+          {
+            "name": "cs_count",
+            "type": "int",
+            "minimum": 1,
+            "maximum": 64
+          },
+          {
+            "name": "word_width",
+            "type": "int",
+            "minimum": 1,
+            "maximum": 32
+          },
+          {
+            "name": "reset_sclk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "tx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mosi",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "miso",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 0
+            }
+          ]
+        }
+      },
+      {
+        "kind": "hdmi_tmds",
+        "roles": [
+          "hdmi_tmds"
+        ],
+        "fields": [
+          {
+            "name": "fb_width",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "fb_height",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "scale",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "pixel_format",
+            "type": "choice",
+            "choices": [
+              "indexed",
+              "direct"
+            ]
+          },
+          {
+            "name": "h_visible",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "h_sync",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "v_visible",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "v_sync",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "h_front_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "h_back_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "v_front_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "v_back_porch",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "h_sync_positive",
+            "type": "bool"
+          },
+          {
+            "name": "v_sync_positive",
+            "type": "bool"
+          },
+          {
+            "name": "mode_id",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "pixel_clock_khz",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "tmds",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 3
+            },
+            {
+              "name": "clk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "hpd",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "adxl345",
+        "roles": [
+          "adxl345"
+        ],
+        "fields": [
+          {
+            "name": "sclk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "sample_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "cs_high_ns",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "three_wire",
+            "type": "bool"
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sclk",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "mosi",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "miso",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "int1",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            }
+          ]
+        }
+      },
+      {
+        "kind": "wifi",
+        "roles": [
+          "wifi"
+        ],
+        "fields": [
+          {
+            "name": "reset_pulse_ms",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "spi_reset_sclk_hz",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "spi_rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "spi_tx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "uart_baud_freq",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "uart_baud_limit",
+            "type": "int",
+            "minimum": 0,
+            "maximum": null
+          },
+          {
+            "name": "uart_rx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "uart_tx_fifo_depth",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "run_at_reset",
+            "type": "bool"
+          },
+          {
+            "name": "has_flow_control",
+            "type": "bool"
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "reset_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "gpio0",
+              "direction": "inout",
+              "accepts": [
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "ack",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "sck",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "copi",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "cipo",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "cs_n",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "tx",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rx",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1
+            },
+            {
+              "name": "rts",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            },
+            {
+              "name": "cts",
+              "direction": "out",
+              "accepts": [
+                "out",
+                "inout"
+              ],
+              "required": false,
+              "width": 1,
+              "when": "has_flow_control"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "mipi",
+        "roles": [
+          "mipi"
+        ],
+        "fields": [
+          {
+            "name": "lanes",
+            "type": "int",
+            "minimum": 1,
+            "maximum": 4
+          },
+          {
+            "name": "fb_line_bytes",
+            "type": "int",
+            "minimum": 4,
+            "maximum": null
+          },
+          {
+            "name": "fb_lines",
+            "type": "int",
+            "minimum": 1,
+            "maximum": null
+          },
+          {
+            "name": "default_dt",
+            "type": "int",
+            "minimum": 0,
+            "maximum": 63
+          }
+        ],
+        "pins": {
+          "": [
+            {
+              "name": "clk",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 1
+            },
+            {
+              "name": "d",
+              "direction": "in",
+              "accepts": [
+                "in",
+                "inout"
+              ],
+              "required": true,
+              "width": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "problems": []
+}

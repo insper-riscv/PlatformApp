@@ -72,12 +72,14 @@ class ToolsApi {
     List<String> mounts = const [],
     String? cwd,
     String? input,
+    List<String> readOnlyMounts = const [],
     Operation? operation,
   }) async => parseReply(
     await runner.run(
       args,
       cwd: cwd,
       mounts: mounts,
+      readOnlyMounts: readOnlyMounts,
       input: input,
       timeout: timeout,
       cancel: operation?.cancel,
@@ -182,6 +184,37 @@ class ToolsApi {
     return Answer(NewProjectResult(reply.data), reply.problems);
   }
 
+  /// Cria em [to] o projeto de [project] para a placa [board], sem escrever
+  /// o original, que vai montado só para leitura. Com [dryRun], só relata.
+  Future<Answer<MigrationResult>> migrate(
+    Project project, {
+    required String board,
+    required String to,
+    bool dryRun = false,
+    Operation? operation,
+  }) async {
+    final reply = await _call(
+      [
+        'project',
+        'migrate',
+        '--dir',
+        project.folder,
+        '--board',
+        board,
+        '--to',
+        to,
+        '--base',
+        baseFolder,
+        if (dryRun) '--dry-run',
+      ],
+      mounts: [p.dirname(to), ...await _baseMounts()],
+      readOnlyMounts: [project.folder],
+      timeout: Timeouts.newProject,
+      operation: operation,
+    );
+    return Answer(MigrationResult(reply.data), reply.problems);
+  }
+
   Future<Reply> _platform(
     Project project,
     String action, {
@@ -216,7 +249,7 @@ class ToolsApi {
       timeout: Timeouts.show,
       operation: operation,
     );
-    return Answer(PlatformView(reply.data), reply.problems);
+    return Answer(PlatformView(reply.data, reply.toolsVersion), reply.problems);
   }
 
   /// `platform check`; o valor diz se passou.
@@ -237,6 +270,7 @@ class ToolsApi {
     bool derive = true,
     bool dryRun = false,
     bool generate = false,
+    List<String> resolve = const [],
     Operation? operation,
   }) async {
     final reply = await _platform(
@@ -253,6 +287,7 @@ class ToolsApi {
         'revision': revision,
         'derive': derive,
         'changes': [for (final c in changes) c.toJson()],
+        if (resolve.isNotEmpty) 'resolve': resolve,
       }),
       timeout: generate ? Timeouts.generate : Timeouts.apply,
       operation: operation,

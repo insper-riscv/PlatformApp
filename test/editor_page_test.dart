@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -68,14 +69,50 @@ void main() {
   Iterable<Call> applies() =>
       runner.calls.where((c) => c.command.contains('apply'));
 
-  const size = ValueKey('field:memory.data.0.size@1');
+  const size = ValueKey('size-data-0');
+
+  /// Leva até um item que a lista da aba talvez ainda não tenha construído.
+  Future<void> reach(WidgetTester tester, Finder finder) async {
+    if (finder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+    }
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> press(WidgetTester tester, Finder finder) async {
+    await reach(tester, finder);
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
 
   Future<void> editRam(WidgetTester tester, [String value = '32M']) async {
     await tab(tester, 'Memória');
-    await tester.ensureVisible(find.byKey(size));
+    await reach(tester, find.byKey(size));
     await tester.enterText(find.byKey(size), value);
     await tester.pump();
   }
+
+  String text(WidgetTester tester, Key key) => tester
+      .widget<EditableText>(
+        find.descendant(
+          of: find.byKey(key),
+          matching: find.byType(EditableText),
+        ),
+      )
+      .controller
+      .text;
+
+  List<Object?> sent() => applies().single.json['changes'] as List<Object?>;
 
   testWidgets('abre pelo show e pelo describe da placa, sem ler o YAML', (
     tester,
@@ -205,17 +242,13 @@ void main() {
   ) async {
     await open(tester);
     await tab(tester, 'Periféricos');
-    await tester.tap(find.byKey(const ValueKey('add-peripheral')));
-    await tester.pumpAndSettle();
     // O que o projeto já tem não é oferecido de novo.
     expect(find.byKey(const ValueKey('add-offer-ledr')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('add-offer-kbd')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('add-peripheral')));
-    await tester.pumpAndSettle();
+    await press(tester, find.byKey(const ValueKey('add-offer-kbd')));
+    await press(tester, find.byKey(const ValueKey('add-by-type')));
     await tester.tap(find.byKey(const ValueKey('peripheral-kind')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('timer').last);
+    await tester.tap(find.text('Timer').last);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('peripheral-name')),
@@ -223,13 +256,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('add-by-kind')));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byTooltip('Remover LEDR'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.byTooltip('Remover LEDR'));
-    await tester.pumpAndSettle();
+    await press(tester, find.byTooltip('Remover LEDR'));
     await act(tester, 'check');
     final offer =
         (fixtureData('describe')['boards'] as List)
@@ -245,7 +272,7 @@ void main() {
       {
         'op': 'set',
         'path': ['peripherals', 'TIMER0'],
-        'value': {'kind': 'timer', 'base': 'auto'},
+        'value': {'kind': 'timer', 'base': 'auto', 'size': 32},
       },
       {
         'op': 'delete',
@@ -259,13 +286,120 @@ void main() {
   ) async {
     await open(tester);
     await tab(tester, 'Núcleo');
-    await tester.tap(find.byKey(const ValueKey('extension-M')));
-    await tester.pumpAndSettle();
+    await press(tester, find.byKey(const ValueKey('core-M')));
     await act(tester, 'check');
-    final change = (applies().single.json['changes'] as List).single as Map;
+    final change = sent().single as Map;
     expect(change['path'], ['core', 'extensions']);
     expect(change['value'], isNot(contains('M')));
     expect(change['value'], contains('Zicond'));
+  });
+
+  testWidgets('núcleo: o que a matriz não conhece continua na lista', (
+    tester,
+  ) async {
+    final doc = fixtureJson('show');
+    final core = ((doc['data'] as Map)['document'] as Map)['core'] as Map;
+    (core['extensions'] as List).add('Xnova');
+    answers['show'] = RunResult(0, jsonEncode(doc), '');
+    await open(tester);
+    await tab(tester, 'Núcleo');
+    await press(tester, find.byKey(const ValueKey('core-M')));
+    expect(find.byKey(const ValueKey('unknown-Xnova')), findsOneWidget);
+    await act(tester, 'check');
+    expect((sent().single as Map)['value'], contains('Xnova'));
+  });
+
+  testWidgets('os campos genéricos e o formulário andam juntos', (
+    tester,
+  ) async {
+    await open(tester);
+    await tab(tester, 'Memória');
+    await press(tester, find.text('Todos os campos de memória'));
+    const raw = ValueKey('field:memory.data.0.size@1');
+    await reach(tester, find.byKey(raw));
+    await tester.enterText(find.byKey(raw), '16M');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(size),
+      -200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(text(tester, size), '16M');
+    await tester.enterText(find.byKey(size), '8M');
+    await tester.pumpAndSettle();
+    await reach(
+      tester,
+      find.byKey(const ValueKey('field:memory.data.0.size@2')),
+    );
+    expect(text(tester, const ValueKey('field:memory.data.0.size@2')), '8M');
+  });
+
+  testWidgets('memória: o tipo é escolhido entre os da placa', (tester) async {
+    await open(tester);
+    await tab(tester, 'Memória');
+    await reach(tester, find.byKey(const ValueKey('type-data-onchip')));
+    expect(find.byKey(const ValueKey('type-data-sram')), findsNothing);
+    await press(tester, find.byKey(const ValueKey('type-data-onchip')));
+    expect(find.byKey(const ValueKey('cache-data-0')), findsNothing);
+    await act(tester, 'check');
+    expect(
+      sent(),
+      containsAll([
+        {
+          'op': 'set',
+          'path': ['memory', 'data', 0, 'type'],
+          'value': 'onchip',
+        },
+        {
+          'op': 'delete',
+          'path': ['memory', 'data', 0, 'cache'],
+        },
+      ]),
+    );
+    // Voltar ao tipo salvo não deixa alteração.
+    await press(tester, find.byKey(const ValueKey('type-data-sdram')));
+    expect(enabled(tester, 'save'), isFalse);
+  });
+
+  testWidgets('periféricos: renomear e ver os campos de um cartão', (
+    tester,
+  ) async {
+    await open(tester);
+    await tab(tester, 'Periféricos');
+    final name = find.byKey(const ValueKey('name-UART'));
+    await reach(tester, name);
+    await tester.enterText(name, 'CLINT');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Não dá para renomear UART'), findsOneWidget);
+    await tester.enterText(name, 'SERIAL0');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('peripheral-SERIAL0'));
+    await press(
+      tester,
+      find.descendant(of: card, matching: find.text('Todos os campos')),
+    );
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.byKey(const ValueKey('add-field:peripherals.SERIAL0')),
+      ),
+      findsOneWidget,
+    );
+    await act(tester, 'check');
+    expect(sent(), [
+      {
+        'op': 'rename',
+        'path': ['peripherals', 'UART'],
+        'to': 'SERIAL0',
+      },
+    ]);
   });
 
   testWidgets('uma base sem o SDK: a criação fica desligada com o motivo', (

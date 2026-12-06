@@ -1,0 +1,405 @@
+{
+  "schema_version": 1,
+  "command": "platform.show",
+  "tools_version": "1.62.0",
+  "ok": true,
+  "data": {
+    "platform": "src/cyclone-iv-e/migrar/platform.yaml",
+    "revision": "sha256:cd173b040046a2cec6ed887a733eda765ad072ce753de972b085e059e7ec65ea",
+    "target": "fpga",
+    "board": "de0-nano",
+    "profile": "rv32im_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
+    "document": {
+      "platform": "migrar",
+      "board": "auto",
+      "boards": [
+        "de0-nano"
+      ],
+      "top": "Project/migrar_board",
+      "core": {
+        "type": 32,
+        "base": "I",
+        "extensions": [
+          "Zifencei",
+          "M",
+          "Zicclsm",
+          "Zicntr",
+          "Zihpm",
+          "Zimop",
+          "Zicond",
+          "Zihintntl",
+          "Zihintpause",
+          "Interrupts",
+          "AccessFaults",
+          "Sscofpmf"
+        ]
+      },
+      "profiles": "../../../Core/profiles/matrix.yaml",
+      "memory": {
+        "boot": {
+          "base": "0x00000000",
+          "size": "4K"
+        },
+        "instructions": [
+          {
+            "type": "emulated",
+            "base": "0x00001000",
+            "size": "28K",
+            "on_bus": true,
+            "latency": {
+              "first": 24,
+              "next": 4
+            },
+            "sector_bytes": 4096,
+            "cache": {
+              "size_bits": 32768
+            }
+          }
+        ],
+        "data": [
+          {
+            "type": "sdram",
+            "base": "0x40000000",
+            "size": "32M",
+            "on_bus": true,
+            "cache": {
+              "size_bits": 32768
+            }
+          }
+        ]
+      },
+      "reserved": {
+        "stdout": {
+          "base": "0x41FFFBE0",
+          "size": "1K+8"
+        },
+        "tohost": {
+          "base": "0x41FFFFE8",
+          "size": 8
+        },
+        "fromhost": {
+          "base": "0x41FFFFF0",
+          "size": 8
+        }
+      },
+      "boot": {
+        "entry": "0x00001000",
+        "wait_restart": "0x00000100"
+      },
+      "flash": {
+        "region": "FLASH",
+        "banks": [
+          {
+            "name": "A",
+            "base": "0x00001000",
+            "size": "16K"
+          },
+          {
+            "name": "B",
+            "base": "0x00005000",
+            "size": "12K"
+          }
+        ]
+      },
+      "strict_periph": true,
+      "clocks": {
+        "core": {
+          "mhz": 50,
+          "phase_ps": 8250
+        },
+        "fetch": {
+          "mhz": 50,
+          "phase_ps": 0
+        },
+        "mem": {
+          "mhz": 100
+        }
+      },
+      "console": "jtag",
+      "io": {},
+      "peripherals": {
+        "UART": {
+          "base": "0xC0000000",
+          "size": "1K"
+        },
+        "CLINT": {
+          "base": "0xE0000000",
+          "size": "64K"
+        },
+        "PLIC": {
+          "base": "0xF0000000",
+          "size": "4M"
+        },
+        "LEDR": {
+          "kind": "gpio",
+          "role": "leds",
+          "base": "0x80002000",
+          "groups": "solo"
+        }
+      },
+      "interrupts": {
+        "mtime_hz": 1000000,
+        "plic": {
+          "priority_bits": 3
+        },
+        "sources": [
+          {
+            "name": "UART_JTAG",
+            "id": 2
+          }
+        ]
+      },
+      "generate": {
+        "specs": {
+          "path": "src/cyclone-iv-e/migrar/runtime/rv32im-fpga.specs",
+          "rom": "FLASH",
+          "ram": "RAM",
+          "ram_limit": "stdout"
+        },
+        "bank_specs": [
+          {
+            "path": "src/cyclone-iv-e/migrar/runtime/rv32im-fpga-bank-a.specs",
+            "rom": "BANK_A_PAYLOAD",
+            "ram": "RAM",
+            "ram_limit": "stdout"
+          },
+          {
+            "path": "src/cyclone-iv-e/migrar/runtime/rv32im-fpga-bank-b.specs",
+            "rom": "BANK_B_PAYLOAD",
+            "ram": "RAM",
+            "ram_limit": "stdout"
+          }
+        ],
+        "banks_h": {
+          "path": "src/cyclone-iv-e/migrar/runtime/flash_banks.h"
+        },
+        "boot_ld": {
+          "path": "src/cyclone-iv-e/migrar/runtime/boot_memory.ld"
+        },
+        "boot_config_h": {
+          "path": "src/cyclone-iv-e/migrar/runtime/boot_config.h"
+        },
+        "runtime": {
+          "path": "src/cyclone-iv-e/migrar/runtime/memory_map.h",
+          "ram": "RAM"
+        },
+        "vhdl": {
+          "path": "src/cyclone-iv-e/migrar/migrar_map_pkg.vhd",
+          "package": "migrar_map_pkg",
+          "rom": "FLASH",
+          "ram": "RAM"
+        },
+        "config_pkg": {
+          "path": "src/cyclone-iv-e/migrar/config_pkg.vhd"
+        }
+      },
+      "config": {
+        "rom": "FLASH",
+        "ram": "RAM",
+        "addr_widths": [
+          "boot_memory"
+        ]
+      }
+    },
+    "resolved": {
+      "regions": [
+        {
+          "name": "BOOT_MEMORY",
+          "base": "0x00000000",
+          "size_bytes": 4096
+        },
+        {
+          "name": "FLASH",
+          "base": "0x00001000",
+          "size_bytes": 28672
+        },
+        {
+          "name": "RAM",
+          "base": "0x40000000",
+          "size_bytes": 33554432
+        }
+      ],
+      "peripherals": [
+        {
+          "name": "UART",
+          "kind": null,
+          "index": 0,
+          "base": "0xC0000000",
+          "size_bytes": 1024
+        },
+        {
+          "name": "CLINT",
+          "kind": null,
+          "index": 1,
+          "base": "0xE0000000",
+          "size_bytes": 65536
+        },
+        {
+          "name": "PLIC",
+          "kind": null,
+          "index": 2,
+          "base": "0xF0000000",
+          "size_bytes": 4194304
+        },
+        {
+          "name": "LEDR",
+          "kind": "gpio",
+          "index": 3,
+          "base": "0x80002000",
+          "size_bytes": 512
+        }
+      ]
+    },
+    "migration": {
+      "from": {
+        "project": "/work/projects/migrar",
+        "board": "de0-cv"
+      },
+      "pending": [
+        {
+          "id": "memory_size:memory.data.0.size",
+          "code": "memory_size",
+          "severity": "error",
+          "blocking": true,
+          "path": [
+            "memory",
+            "data",
+            0,
+            "size"
+          ],
+          "message": "the data memory had 64M, which does not fit on board de0-nano (IS42S16160B-7 holds 32M); the new project has 32M. Confirm or choose another size",
+          "options": [
+            {
+              "id": "keep",
+              "label": "keep 32M",
+              "changes": [],
+              "value": null
+            },
+            {
+              "id": "half",
+              "label": "use 16M",
+              "changes": [
+                {
+                  "op": "set",
+                  "path": [
+                    "memory",
+                    "data",
+                    0,
+                    "size"
+                  ],
+                  "value": "16M"
+                }
+              ],
+              "value": null
+            }
+          ]
+        },
+        {
+          "id": "peripheral_width:peripherals.LEDR.width",
+          "code": "peripheral_width",
+          "severity": "warning",
+          "blocking": false,
+          "path": [
+            "peripherals",
+            "LEDR"
+          ],
+          "message": "peripheral LEDR had 10 pins and has 8 on board de0-nano",
+          "options": [
+            {
+              "id": "keep",
+              "label": "keep the pins of the board",
+              "changes": [],
+              "value": null
+            }
+          ]
+        },
+        {
+          "id": "peripheral_missing:peripherals.HEX",
+          "code": "peripheral_missing",
+          "severity": "error",
+          "blocking": true,
+          "path": [
+            "peripherals",
+            "HEX"
+          ],
+          "message": "peripheral HEX (seg_display) uses the display of the board, which de0-nano does not have; it was removed. Code that uses it must change",
+          "options": [
+            {
+              "id": "remove",
+              "label": "leave it removed",
+              "changes": [],
+              "value": null
+            }
+          ]
+        },
+        {
+          "id": "peripheral_missing:peripherals.KBD",
+          "code": "peripheral_missing",
+          "severity": "error",
+          "blocking": true,
+          "path": [
+            "peripherals",
+            "KBD"
+          ],
+          "message": "peripheral KBD (ps2): board de0-nano has no ps2; it was removed from the new project. Code that uses it must change",
+          "options": [
+            {
+              "id": "remove",
+              "label": "leave it removed",
+              "changes": [],
+              "value": null
+            },
+            {
+              "id": "wire",
+              "label": "wire it to free pins",
+              "changes": null,
+              "value": {
+                "kind": "ps2",
+                "base": "0x80007000",
+                "device": "keyboard"
+              }
+            }
+          ]
+        },
+        {
+          "id": "memory_size:memory.instructions.0.size",
+          "code": "memory_size",
+          "severity": "error",
+          "blocking": true,
+          "path": [
+            "memory",
+            "instructions",
+            0,
+            "size"
+          ],
+          "message": "the instructions memory had 124K, which does not fit on board de0-nano (emulated memory needs 126 blocks above the 66 available on 'de0-nano' (utilization 1.91)); the new project has 28K. Confirm or choose another size",
+          "options": [
+            {
+              "id": "keep",
+              "label": "keep 28K",
+              "changes": [],
+              "value": null
+            }
+          ]
+        },
+        {
+          "id": "workspace_files",
+          "code": "workspace_files",
+          "severity": "warning",
+          "blocking": false,
+          "path": null,
+          "message": "not carried from hardware/: tests",
+          "options": [
+            {
+              "id": "keep",
+              "label": "seen",
+              "changes": [],
+              "value": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "problems": []
+}

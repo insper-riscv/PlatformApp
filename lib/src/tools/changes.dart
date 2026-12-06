@@ -10,6 +10,16 @@ class Change {
   const Change.delete(this.path) : op = 'delete', value = null, to = null;
   const Change.rename(this.path, String this.to) : op = 'rename', value = null;
 
+  /// Uma operação que o Tools devolveu pronta, como a opção de uma pendência.
+  factory Change.fromJson(Map<String, dynamic> json) {
+    final path = [for (final key in json['path'] as List) key as Object];
+    return switch (json['op']) {
+      'delete' => Change.delete(path),
+      'rename' => Change.rename(path, '${json['to']}'),
+      _ => Change.set(path, json['value']),
+    };
+  }
+
   final String op;
 
   /// Chaves de mapa (texto) e índices de lista (número).
@@ -145,8 +155,31 @@ class PendingDocument {
     _add(Change.set(path, value));
   }
 
+  /// Como o [set], mas vai ao Tools mesmo sem mudar o valor: o que o pedido
+  /// escreve o Tools não deriva por cima.
+  void force(List<Object> path, Object? value) => _add(Change.set(path, value));
+
   void delete(List<Object> path) {
     if (_exists(_current, path)) _add(Change.delete(path));
+  }
+
+  /// Põe [items] na lista de [path] a partir da posição [from], no lugar do que
+  /// havia dali em diante. Só vai ao Tools o que difere do arquivo.
+  void setTail(List<Object> path, int from, List<Object?> items) {
+    _changes.removeWhere(
+      (change) =>
+          change.path.length > path.length &&
+          sameValue(change.path.sublist(0, path.length), path) &&
+          (change.path[path.length] as int) >= from,
+    );
+    _rebuild();
+    for (var i = 0; i < items.length; i++) {
+      set([...path, from + i], items[i]);
+    }
+    var length = (valueAt(_current, path) as List).length;
+    while (length > from + items.length) {
+      delete([...path, --length]);
+    }
   }
 
   /// Esquece as operações pendentes em [prefix] e abaixo dele.

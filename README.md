@@ -9,7 +9,7 @@ Aplicativo Flutter para Linux que cria e edita projetos Insper-RISC-V. As escolh
 1. Linux x86_64 com glibc 2.34 ou mais nova e GTK 3.
 2. Docker, e o seu usuário com permissão para rodar contêineres (`docker run hello-world` funciona sem `sudo`).
 3. Acesso à internet na primeira abertura, para baixar a imagem `dev_tools` e a base.
-4. A imagem `dev_tools` com o Tools 1.49.0 ou mais novo. Com uma imagem mais antiga o app avisa e não segue.
+4. A imagem `dev_tools` com o Tools 1.49.0 ou mais novo. Com uma imagem mais antiga o app avisa e não segue. Os recursos que o `describe` da imagem não informa ficam escondidos.
 
 ### 1.2 Gerar o pacote
 
@@ -55,8 +55,8 @@ A criação tem quatro páginas. Use **Próximo** e **Voltar**, ou clique no nom
 
 1. **Início:** dê um nome, escolha a pasta, o alvo e a placa. As etiquetas mostram o que a placa tem. Marque as linguagens (C, C++ e Rust) que quer preparar; cada uma ganha a sua pasta em `software/`.
 2. **Core:** escolha a base e as extensões. Vêm marcadas as do padrão da placa.
-3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, a ROM, a RAM e as caches. Numa placa, a chave **Bancos A/B na FLASH** vem ligada; desligada, o programa usa a FLASH inteira e o boot salta direto para ele. A chave precisa do Tools 1.55.0 ou mais novo.
-4. **Periféricos:** acrescente, ajuste ou remova periféricos, confira com **Conferir** e clique em **Criar projeto**. **Cancelar** interrompe a operação em andamento.
+3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, o tipo, o endereço e o tamanho da ROM e da RAM e as caches. A memória de inicialização vai de 512 B a 128 MB, limitada pela memória interna da FPGA, e começa sempre em zero, a ROM vem depois dela e a RAM depois da ROM. Numa placa, a chave **Bancos A/B na FLASH** vem ligada; desligada, o programa usa a FLASH inteira e o boot salta direto para ele. A chave precisa do Tools 1.55.0 ou mais novo.
+4. **Periféricos:** acrescente, ajuste ou remova periféricos (em **Pinos da placa por sinal**, escolha o pino de cada sinal ou deixe o padrão da placa), confira com **Conferir** e clique em **Criar projeto**. **Cancelar** interrompe a operação em andamento.
 
 Ao sair da primeira página o Tools monta um rascunho do projeto numa pasta provisória `.criando-*`, e as outras páginas editam esse rascunho. **Criar projeto** grava as escolhas, gera o hardware e leva o projeto para a pasta escolhida.
 
@@ -87,9 +87,46 @@ meu-projeto/
 
 Se o Tools encontra um erro, nada é gravado e os achados aparecem na parte de baixo da tela.
 
-A aba **Programas** compila os programas em C do projeto e os roda no Spike. Nos alvos de simulação e ASIC, **Simular** os roda no hardware.
+As abas **Núcleo**, **Memória** e **Periféricos** têm os mesmos formulários da criação. O que eles não cobrem continua editável no bloco **Todos os campos** de cada uma. Projetos no formato antigo mostram a Memória só pelos campos.
 
-### 3.1 Projetos ASIC
+Os tipos de cada lado, o lugar em que cada um vale e quantos cabem vêm do `describe` da placa (`memory_support`). Com uma imagem do Tools que não o informa, o tipo das memórias só é mostrado.
+
+| Grupo no seletor | Tipo | Observação |
+| :--- | :--- | :--- |
+| RAM interna do Core | Em blocos de RAM, dentro do Core, sem cache | Nas instruções vale sozinha ou como a primeira de várias; nos dados, só sozinha |
+| RAM interna do Core | Em LUTs, dentro do Core, sem cache | Aparece quando `limits.onchip_storage` e o `storage` da placa trazem `lut`; grava `storage: lut` |
+| Memória simulada na FPGA | Em blocos de RAM ou em LUTs, no barramento, com o atraso de um chip | LUTs comportam poucos KB e aparecem quando o Tools as oferece |
+| Chips da placa | FLASH NOR, SDRAM e SRAM | Só os chips que a placa tem |
+
+Os avisos de memória em LUTs vêm do `memory_support.logic` e são só ajuda: o que cabe em LUTs, que sem MLAB a primeira memória de instruções é uma ROM e só muda gerando o bitstream de novo, e que a JTAG não alcança a RAM de dados em LUTs. Nada é recusado pelo app; o `fit` do Tools é quem confere o cabimento.
+
+Quando `limits.boot_storage` traz `lut`, o cartão da BOOT_MEMORY ganha a chave **Guardar a BOOT_MEMORY em LUTs**, que grava `memory.boot.storage: lut`. Em blocos de RAM, o padrão, nada é escrito. Uma base sem esses campos só oferece blocos de RAM.
+
+Ao trocar o tipo, o app ajusta o barramento, o tamanho e o relógio da memória externa. Todo tamanho numa memória externa mostra a capacidade do chip. Confira o tamanho e use **Conferir**.
+
+### 3.1 Várias memórias
+
+Os botões **memória de instruções** e **memória de dados** acrescentam memórias depois da primeira, e cada uma pode ser removida. Eles exigem uma Platform com o `mem_range_decoder`.
+
+1. A primeira de instruções vem colada na BOOT_MEMORY. As seguintes começam onde a anterior termina, ou no endereço escrito. O app avisa quando sobra um intervalo.
+2. Os dados ficam em endereços seguidos. A última guarda `stdout`, `tohost`, `fromhost` e a pilha.
+3. Todas as instruções ficam antes dos dados. Quando preciso, o app empurra a RAM.
+4. Cada lado tem uma cache, na primeira memória que a aceita. Com a primeira de instruções dentro do Core, a cache fica na memória seguinte.
+5. Uma memória que não é gravada com a placa já ligada traz esse aviso, assim como a de LUTs nos dados, que a JTAG não alcança.
+
+Um programa grande, como o do DOOM, usa a primeira memória de instruções dentro do Core, a segunda na SDRAM e os dados na mesma SDRAM.
+
+### 3.2 Chip dividido
+
+Com instruções e dados no mesmo chip (SDRAM ou SRAM), aparece o bloco **Divisão**. Os dados ficam no começo do chip e as instruções no topo. Mude o tamanho de um lado e o outro recebe o resto. Da parte das instruções, o começo que corresponde ao que vem antes delas no mapa, como a BOOT_MEMORY, fica sem uso. Num chip de 64 MB, 4M de instruções e 60M de dados dão um programa de 4M menos a BOOT.
+
+### 3.3 Vídeo e programas
+
+No cartão de vídeo VGA, **Modo de vídeo** lista os modos da placa. Nem todo modo tem um relógio de pixel que o PLL faça com os relógios do projeto, e o Tools recusa os que não têm.
+
+A aba **Programas** compila os programas do projeto e os roda no Spike. Nos alvos de simulação e ASIC, **Simular** os roda no hardware. Um projeto criado com alguma linguagem marcada já traz o programa `tests/c/ola`.
+
+### 3.4 Projetos ASIC
 
 O alvo ASIC aparece na criação quando a base o oferece e precisa do Tools 1.51.0 ou mais novo na imagem `dev_tools`. Um projeto ASIC não tem placa e ganha a aba **ASIC**, que trabalha sobre o arquivo salvo.
 
@@ -100,7 +137,7 @@ O alvo ASIC aparece na criação quando a base o oferece e precisa do Tools 1.51
 
 O relatório traz os erros, as macros, as caixas-pretas encontradas, os bits sem reset e as células. A conferência é estrutural; rode os programas em **Simular** antes de considerar a netlist verificada.
 
-### 3.2 Aplicação C, C++ ou Rust
+### 3.5 Aplicação C, C++ ou Rust
 
 Num projeto novo, a aba **Software** cria as aplicações em C, C++ e Rust, cada uma em `software/<c|cpp|rust>`, com o SDK da base (`hardware/Platform/sdk`) e os drivers dos periféricos da plataforma. Depois de **Gerar**, os drivers são atualizados.
 
@@ -108,7 +145,18 @@ Num projeto novo, a aba **Software** cria as aplicações em C, C++ e Rust, cada
 2. Clique em **Abrir no VS Code** e escolha **Reopen in Container**.
 3. Use as tarefas `RV32:`. O guia está em `hardware/Platform/sdk/README.md`.
 
-A aplicação exige um núcleo RV32I, uma região de instruções, uma de dados e as áreas reservadas `stdout`, `tohost` e `fromhost`.
+A aplicação exige um núcleo RV32I, memória de instruções, memória de dados e as áreas reservadas `stdout`, `tohost` e `fromhost`.
+
+### 3.6 Migrar para outra placa
+
+Num projeto de placa salvo, o botão **Migrar para outra placa**, na barra do editor, cria um projeto novo para outra placa. O original não é alterado. O botão aparece quando o `riscv-tools` da imagem tem o `project migrate`.
+
+1. Escolha a placa nova e a pasta do projeto novo, que não pode existir.
+2. Clique em **Analisar**. O app mostra o que vai e as pendências, sem gravar nada.
+3. Clique em **Criar o projeto**. Ele abre com a lista **Pendências da migração** na primeira aba.
+4. Resolva cada pendência por uma das opções, ou ajuste na aba indicada e salve.
+
+Enquanto houver uma pendência marcada como erro, o hardware não é gerado.
 
 ## 4. Projetos antigos
 
@@ -130,6 +178,8 @@ Compilar o hardware e programar a placa requer o Quartus no computador.
 A gravação exige a imagem `dev_tools` com o Tools 1.52.0 ou mais novo.
 
 ## 6. Desenvolvimento
+
+Para testar o app com outra imagem do Tools, montada no computador, abra-o com `PLATFORMAPP_TOOLS_IMAGE=nome:etiqueta`. O app usa essa imagem e não a baixa.
 
 Os comandos de verificação estão no [guia de contribuição](CONTRIBUTING.md).
 

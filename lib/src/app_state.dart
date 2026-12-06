@@ -120,7 +120,10 @@ class AppState extends ChangeNotifier {
   /// Ao abrir o app: baixa a imagem se falta, a base se falta, e a descreve.
   Future<void> start() async {
     imageLocal = await ToolsImageInfo.local();
-    if (imageLocal == null) await updateImage();
+    // Uma imagem escolhida por fora é do usuário: o app não a baixa.
+    if (imageLocal == null && toolsImage == officialToolsImage) {
+      await updateImage();
+    }
     await ensureBase();
     unawaited(checkUpdates());
   }

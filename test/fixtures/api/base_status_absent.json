@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "command": "base.status",
-  "tools_version": "1.49.0",
+  "tools_version": "1.62.0",
   "ok": true,
   "data": {
     "path": "/work/base",

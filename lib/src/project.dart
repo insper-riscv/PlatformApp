@@ -39,6 +39,15 @@ class Project {
   /// O `platform.yaml` a partir do espaço de trabalho.
   String get platformRelative => p.relative(platformFile, from: workspace);
 
+  /// Se a cópia do Memory que o projeto compila tem o decodificador de faixas,
+  /// que as várias memórias de instrução pedem. O `platform apply` não confere.
+  bool get hasRangeDecoder => File(
+    p.join(workspace, 'Memory', 'src', 'cache', 'SoC', 'mem_range_decoder.vhd'),
+  ).existsSync();
+
+  /// Os chips de memória que o Tools conhece, na cópia da base do projeto.
+  String get chipsFolder => p.join(workspace, 'Memory', 'chips');
+
   /// O `config.yaml` ao lado da plataforma, existindo ou não.
   String get configFile => p.join(p.dirname(platformFile), 'config.yaml');
 

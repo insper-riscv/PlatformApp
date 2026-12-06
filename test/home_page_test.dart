@@ -50,6 +50,11 @@ void main() {
       tester.widget<ChoiceChip>(find.byKey(ValueKey('target-$target')));
 
   testWidgets('os alvos ficam como o describe informa', (tester) async {
+    final json = fixtureData('describe');
+    for (final target in json['targets'] as List) {
+      if ((target as Map)['name'] != 'fpga') target['available'] = false;
+    }
+    state.description = BaseDescription(json);
     await open(tester);
     expect(chip(tester, 'fpga').onSelected, isNotNull);
     expect(chip(tester, 'simulation').onSelected, isNull);
@@ -105,21 +110,38 @@ void main() {
       'generate': true,
     });
     expect(find.text('RV32I'), findsOneWidget);
+    // Um projeto novo começa só com a base: o resto fica desligado.
+    for (final name in ['M', 'Zmmul', 'Zicsr', 'Zifencei', 'AccessFaults']) {
+      final chip = tester.widget<FilterChip>(
+        find.byKey(ValueKey('core-$name')),
+      );
+      expect(chip.selected, isFalse, reason: name);
+    }
+    // Ligar o M tranca o Zmmul, que ele já inclui.
+    await tester.tap(find.byKey(const ValueKey('core-M')));
+    await tester.pumpAndSettle();
     final m = tester.widget<FilterChip>(find.byKey(const ValueKey('core-M')));
     expect(m.selected, isTrue);
     final zmmul = tester.widget<FilterChip>(
       find.byKey(const ValueKey('core-Zmmul')),
     );
+    expect(zmmul.selected, isTrue);
     expect(zmmul.onSelected, isNull);
 
     await advance(tester, 2);
     expect(find.byKey(const ValueKey('address-bits')), findsOneWidget);
     expect(find.byKey(const ValueKey('boot-size')), findsOneWidget);
     expect(find.byKey(const ValueKey('cache-data-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('base-instructions-0')), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('size-data-0')), '32M');
+    await tester.enterText(
+      find.byKey(const ValueKey('base-data-0')),
+      '0x50000000',
+    );
     await advance(tester, 1);
     await advance(tester, 2);
     expect(find.text('32M'), findsOneWidget);
+    expect(find.text('0x50000000'), findsOneWidget);
 
     await advance(tester, 3);
     expect(find.byKey(const ValueKey('peripheral-LEDR')), findsOneWidget);

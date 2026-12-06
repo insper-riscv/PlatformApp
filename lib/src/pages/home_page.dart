@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../memory_types.dart';
 import '../project.dart';
 import '../project_create.dart';
 import '../software.dart';
@@ -10,6 +11,7 @@ import '../tools/envelope.dart';
 import '../tools/models.dart';
 import '../tools/runner.dart';
 import '../widgets/board_tags.dart';
+import '../widgets/columns.dart';
 import '../widgets/core_picker.dart';
 import '../widgets/memory_form.dart';
 import '../widgets/panels.dart';
@@ -152,6 +154,10 @@ class _HomePageState extends State<HomePage> {
         return;
       }
       _s.runner.work.cleanups.add(draft.discard);
+      // Um projeto novo começa só com a base: nenhuma extensão ligada.
+      if (draft.pending.current['core'] is Map) {
+        draft.pending.set(['core', 'extensions'], <String>[]);
+      }
       _draft = draft;
       _draftKey = key;
       _pins = const [];
@@ -331,7 +337,10 @@ class _HomePageState extends State<HomePage> {
           ),
           body: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 860),
+              // A criação usa colunas numa janela larga.
+              constraints: BoxConstraints(
+                maxWidth: _mode == _Mode.create ? 1800 : 860,
+              ),
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
@@ -457,8 +466,7 @@ class _HomePageState extends State<HomePage> {
       child: Text(text, style: theme.textTheme.titleMedium),
     );
 
-    List<Widget> start() => [
-      if (_s.baseOutdated || _s.busy) _outdatedBase(),
+    List<Widget> choices() => [
       TextField(
         key: const ValueKey('project-name'),
         controller: _name,
@@ -486,6 +494,23 @@ class _HomePageState extends State<HomePage> {
             ),
         ],
       ),
+      title('Preparar a compilação em'),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final language in SoftwareLanguage.values)
+            FilterChip(
+              key: ValueKey('language-${language.argument}'),
+              label: Text(language.label),
+              selected: _languages.contains(language),
+              onSelected: (on) => setState(
+                () =>
+                    on ? _languages.add(language) : _languages.remove(language),
+              ),
+            ),
+        ],
+      ),
+      // A placa fica por último: as etiquetas dela ocupam o resto da página.
       if (target?.needsBoard ?? false) ...[
         title('Placa'),
         DropdownButtonFormField<String>(
@@ -498,24 +523,15 @@ class _HomePageState extends State<HomePage> {
           ],
           onChanged: (v) => setState(() => _board = v),
         ),
-        if (board != null) BoardTags(board: board),
       ],
-      title('Preparar a compilação em'),
-      Wrap(
-        spacing: 8,
-        children: [
-          for (final language in SoftwareLanguage.values)
-            FilterChip(
-              key: ValueKey('language-${language.argument}'),
-              avatar: const Icon(Icons.code, size: 18),
-              label: Text(language.label),
-              selected: _languages.contains(language),
-              onSelected: (on) => setState(
-                () =>
-                    on ? _languages.add(language) : _languages.remove(language),
-              ),
-            ),
-        ],
+    ];
+
+    List<Widget> start() => [
+      if (_s.baseOutdated || _s.busy) _outdatedBase(),
+      // Numa janela larga o que a placa tem fica ao lado das escolhas.
+      SideBySide(
+        left: choices(),
+        right: [if (board != null) BoardTags(board: board)],
       ),
     ];
 
@@ -530,6 +546,7 @@ class _HomePageState extends State<HomePage> {
           profiles: d.profiles,
           base: current.base,
           selected: current.selected,
+          narrowAddress: hasNarrowAddress(draft.pending.current),
           onChanged: (base, selected) {
             draft.pending
               ..set(['core', 'type'], int.parse(base.substring(2, 4)))
@@ -550,6 +567,14 @@ class _HomePageState extends State<HomePage> {
         pending: draft!.pending,
         onChanged: changed,
         hasBoard: target?.needsBoard ?? false,
+        board: board == null
+            ? null
+            : boardWithChipSizes(board, draft.project.chipsFolder),
+        hasDecoder: draft.project.hasRangeDecoder,
+        lutStorage: d.lutStorage,
+        onchipLutStorage: d.onchipLutStorage,
+        bootLutStorage: d.bootLutStorage,
+        onchipWithBus: d.onchipFirstWithBus,
       ),
     ];
 
@@ -562,6 +587,8 @@ class _HomePageState extends State<HomePage> {
         kinds: d.kinds,
         board: board,
         pins: _pins,
+        pinChoice: d.peripheralPins,
+        resolved: {for (final r in draft.view.peripherals) r.name: r},
       ),
       if (board?.uartPins ?? false) ...[
         title('Console'),

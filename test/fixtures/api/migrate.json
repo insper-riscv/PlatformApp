@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "command": "project.migrate",
+  "tools_version": "1.62.0",
+  "ok": true,
+  "data": {
+    "project": "/work/projects/migrar-de0-nano",
+    "workspace": "/work/projects/migrar-de0-nano/hardware",
+    "slug": "migrar",
+    "platform": "src/cyclone-iv-e/migrar/platform.yaml",
+    "config": "src/cyclone-iv-e/migrar/config.yaml",
+    "board": "de0-nano",
+    "from": {
+      "project": "/work/projects/migrar",
+      "board": "de0-cv"
+    },
+    "created": true,
+    "generated": false,
+    "carried": {
+      "extensions": [
+        "Zifencei",
+        "M",
+        "Zicclsm",
+        "Zicntr",
+        "Zihpm",
+        "Zimop",
+        "Zicond",
+        "Zihintntl",
+        "Zihintpause",
+        "Interrupts",
+        "AccessFaults",
+        "Sscofpmf"
+      ],
+      "memories": [
+        {
+          "side": "instructions",
+          "type": "emulated",
+          "size": "28K"
+        },
+        {
+          "side": "data",
+          "type": "sdram",
+          "size": "32M"
+        }
+      ],
+      "peripherals": [
+        "UART",
+        "CLINT",
+        "PLIC",
+        "LEDR"
+      ],
+      "console": "jtag",
+      "software": []
+    },
+    "pending": [
+      {
+        "id": "memory_size:memory.data.0.size",
+        "code": "memory_size",
+        "severity": "error",
+        "blocking": true,
+        "path": [
+          "memory",
+          "data",
+          0,
+          "size"
+        ],
+        "message": "the data memory had 64M, which does not fit on board de0-nano (IS42S16160B-7 holds 32M); the new project has 32M. Confirm or choose another size",
+        "options": [
+          {
+            "id": "keep",
+            "label": "keep 32M",
+            "changes": [],
+            "value": null
+          },
+          {
+            "id": "half",
+            "label": "use 16M",
+            "changes": [
+              {
+                "op": "set",
+                "path": [
+                  "memory",
+                  "data",
+                  0,
+                  "size"
+                ],
+                "value": "16M"
+              }
+            ],
+            "value": null
+          }
+        ]
+      },
+      {
+        "id": "peripheral_width:peripherals.LEDR.width",
+        "code": "peripheral_width",
+        "severity": "warning",
+        "blocking": false,
+        "path": [
+          "peripherals",
+          "LEDR"
+        ],
+        "message": "peripheral LEDR had 10 pins and has 8 on board de0-nano",
+        "options": [
+          {
+            "id": "keep",
+            "label": "keep the pins of the board",
+            "changes": [],
+            "value": null
+          }
+        ]
+      },
+      {
+        "id": "peripheral_missing:peripherals.HEX",
+        "code": "peripheral_missing",
+        "severity": "error",
+        "blocking": true,
+        "path": [
+          "peripherals",
+          "HEX"
+        ],
+        "message": "peripheral HEX (seg_display) uses the display of the board, which de0-nano does not have; it was removed. Code that uses it must change",
+        "options": [
+          {
+            "id": "remove",
+            "label": "leave it removed",
+            "changes": [],
+            "value": null
+          }
+        ]
+      },
+      {
+        "id": "peripheral_missing:peripherals.KBD",
+        "code": "peripheral_missing",
+        "severity": "error",
+        "blocking": true,
+        "path": [
+          "peripherals",
+          "KBD"
+        ],
+        "message": "peripheral KBD (ps2): board de0-nano has no ps2; it was removed from the new project. Code that uses it must change",
+        "options": [
+          {
+            "id": "remove",
+            "label": "leave it removed",
+            "changes": [],
+            "value": null
+          },
+          {
+            "id": "wire",
+            "label": "wire it to free pins",
+            "changes": null,
+            "value": {
+              "kind": "ps2",
+              "base": "0x80007000",
+              "device": "keyboard"
+            }
+          }
+        ]
+      },
+      {
+        "id": "memory_size:memory.instructions.0.size",
+        "code": "memory_size",
+        "severity": "error",
+        "blocking": true,
+        "path": [
+          "memory",
+          "instructions",
+          0,
+          "size"
+        ],
+        "message": "the instructions memory had 124K, which does not fit on board de0-nano (emulated memory needs 126 blocks above the 66 available on 'de0-nano' (utilization 1.91)); the new project has 28K. Confirm or choose another size",
+        "options": [
+          {
+            "id": "keep",
+            "label": "keep 28K",
+            "changes": [],
+            "value": null
+          }
+        ]
+      },
+      {
+        "id": "workspace_files",
+        "code": "workspace_files",
+        "severity": "warning",
+        "blocking": false,
+        "path": null,
+        "message": "not carried from hardware/: tests",
+        "options": [
+          {
+            "id": "keep",
+            "label": "seen",
+            "changes": [],
+            "value": null
+          }
+        ]
+      }
+    ]
+  },
+  "problems": []
+}
