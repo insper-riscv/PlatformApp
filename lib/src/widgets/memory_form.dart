@@ -124,7 +124,7 @@ class MemoryForm extends StatelessWidget {
   final PendingDocument pending;
   final VoidCallback onChanged;
 
-  /// Os alvos sem placa não têm cache nem bancos na FLASH.
+  /// Os alvos sem placa não têm cache nem bancos A/B.
   final bool hasBoard;
 
   /// A placa do projeto; sem ela o tipo das memórias só é mostrado.
@@ -366,8 +366,9 @@ class MemoryForm extends StatelessWidget {
           instructions &&
           index == 0 &&
           logic?.firstInstructionsLoader == false)
-        'Nesta placa a primeira memória de instruções em LUTs é uma ROM: o '
-            'programa só muda gerando o bitstream de novo, recompile a FPGA.',
+        'Nesta placa a primeira memória de instruções em LUTs é só de '
+            'leitura: o programa só muda gerando o bitstream de novo, '
+            'recompile a FPGA.',
       if (!instructions && memories.length > 1 && index == memories.length - 1)
         'Última de dados: guarda stdout, tohost, fromhost e a pilha.',
     ];
@@ -422,12 +423,13 @@ class MemoryForm extends StatelessWidget {
     return SwitchListTile(
       key: const ValueKey('flash-banks'),
       contentPadding: EdgeInsets.zero,
-      title: const Text('Bancos A/B na FLASH'),
+      title: const Text('Bancos A/B'),
       subtitle: Text(
         on
             ? 'Uma atualização grava um banco e mantém o outro. O programa '
                   'precisa caber em um banco.'
-            : 'O programa usa a FLASH inteira e o boot salta direto para ele.',
+            : 'O programa usa toda a memória de instruções e o boot salta '
+                  'direto para ele.',
       ),
       value: on,
       onChanged: (enabled) {
@@ -486,7 +488,7 @@ class MemoryForm extends StatelessWidget {
   int? get _bootEnd =>
       parseBytes(valueAt(pending.current, ['memory', 'boot', 'size']));
 
-  /// Os bancos A/B alinham a FLASH em 4K.
+  /// Os bancos A/B alinham a memória de instruções em 4K.
   bool get _banked => valueAt(pending.current, ['flash', 'banks']) != null;
 
   /// Onde a primeira memória de instruções começa: colada na BOOT.
@@ -822,7 +824,7 @@ class MemoryForm extends StatelessWidget {
       ..._side(
         context,
         'instructions',
-        'Memória de instruções (ROM)',
+        'Memória de instruções',
         'instruções',
         splits,
         banks: hasBoard ? _banks() : null,
@@ -840,7 +842,7 @@ class MemoryForm extends StatelessWidget {
           right: _side(
             context,
             'data',
-            'Memória de dados (RAM)',
+            'Memória de dados',
             'dados',
             splits,
           ),
