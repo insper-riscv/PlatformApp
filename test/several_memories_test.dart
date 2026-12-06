@@ -470,4 +470,27 @@ void main() {
     expect(find.textContaining('não informa que memórias'), findsOneWidget);
     expect(find.byKey(const ValueKey('type-data-emulated')), findsNothing);
   });
+
+  testWidgets('o botão de mais uma memória fica no cabeçalho do lado', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1100, 2600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _show(tester, _document());
+    for (final (key, title) in [
+      ('add-instruction-memory', 'Memória de instruções'),
+      ('add-data-memory', 'Memória de dados'),
+    ]) {
+      final heading = tester.getCenter(find.text(title));
+      final button = tester.getCenter(find.byKey(ValueKey(key)));
+      expect((button.dy - heading.dy).abs(), lessThan(30), reason: key);
+      expect(button.dx, greaterThan(heading.dx), reason: key);
+    }
+    // Com várias memórias o botão continua um só por lado.
+    await _tap(tester, const ValueKey('add-instruction-memory'));
+    expect(
+      find.byKey(const ValueKey('add-instruction-memory')),
+      findsOneWidget,
+    );
+  });
 }

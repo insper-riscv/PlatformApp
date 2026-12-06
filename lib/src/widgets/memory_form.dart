@@ -585,7 +585,7 @@ class MemoryForm extends StatelessWidget {
     final small = Theme.of(context).textTheme.bodySmall;
     final one = instructions ? 'instruction' : 'data';
     return [
-      _title(context, title),
+      ..._header(context, side, title, list.length),
       // O que vale para o lado inteiro vem antes das memórias.
       ?banks,
       ?_cache(side, name),
@@ -662,24 +662,31 @@ class MemoryForm extends StatelessWidget {
           else
             _size(side, i, '${memory['type']}'),
         ],
-      ..._more(context, side, list.length),
     ];
   }
 
-  /// O botão de mais uma memória e os limites de ter várias. Só em projeto de
-  /// placa.
-  List<Widget> _more(BuildContext context, String side, int count) {
+  /// O título do lado, com o botão de mais uma memória à direita, e as notas
+  /// sobre ter várias logo abaixo. O botão fica aqui, e não depois da
+  /// configuração, para ficar claro que há como ter mais de uma. Só em projeto
+  /// de placa.
+  List<Widget> _header(
+    BuildContext context,
+    String side,
+    String title,
+    int count,
+  ) {
     final board = this.board;
-    if (!hasBoard || board == null) return const [];
+    if (!hasBoard || board == null) return [_title(context, title)];
     final instructions = side == 'instructions';
     final small = Theme.of(context).textTheme.bodySmall;
     Widget note(String text) => Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Text(text, style: small),
     );
     final support = _support?.side(side);
     if (support == null) {
       return [
+        _title(context, title),
         if (instructions)
           note(
             'Esta versão do Tools não informa que memórias a placa aceita: o '
@@ -700,24 +707,33 @@ class MemoryForm extends StatelessWidget {
         if (type.combined) _label(type.type),
     ];
     return [
-      const SizedBox(height: 12),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: OutlinedButton.icon(
-          key: ValueKey(
-            instructions ? 'add-instruction-memory' : 'add-data-memory',
+      Row(
+        children: [
+          Expanded(child: _title(context, title)),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: OutlinedButton.icon(
+              key: ValueKey(
+                instructions ? 'add-instruction-memory' : 'add-data-memory',
+              ),
+              onPressed: possible
+                  ? () {
+                      addMemory(
+                        pending,
+                        board,
+                        side,
+                        onchipWithBus: onchipWithBus,
+                      );
+                      onChanged();
+                    }
+                  : null,
+              icon: const Icon(Icons.add),
+              label: Text(
+                instructions ? 'memória de instruções' : 'memória de dados',
+              ),
+            ),
           ),
-          onPressed: possible
-              ? () {
-                  addMemory(pending, board, side, onchipWithBus: onchipWithBus);
-                  onChanged();
-                }
-              : null,
-          icon: const Icon(Icons.add),
-          label: Text(
-            instructions ? 'memória de instruções' : 'memória de dados',
-          ),
-        ),
+        ],
       ),
       if (!hasDecoder)
         note(
