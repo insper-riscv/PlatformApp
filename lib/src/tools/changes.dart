@@ -135,6 +135,11 @@ class PendingDocument {
   /// de aba, e some junto com as alterações quando elas são descartadas.
   final Map<String, Object?> remembered = {};
 
+  /// Se o Tools deixa cada memória de dados ter a `base` própria
+  /// (`limits.data_free_base`). Ligado, o app não apaga a `base` das memórias
+  /// de dados depois da primeira ao reorganizar a lista.
+  bool freeDataBase = false;
+
   /// O documento com as alterações pendentes.
   Map<String, dynamic> get current => _current;
   List<Change> get changes => List.unmodifiable(_changes);

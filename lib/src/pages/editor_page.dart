@@ -795,6 +795,8 @@ class _EditorPageState extends State<EditorPage> {
           onchipLutStorage: _description?.onchipLutStorage ?? false,
           bootLutStorage: _description?.bootLutStorage ?? false,
           onchipWithBus: _description?.onchipFirstWithBus ?? false,
+          freeDataBase: _description?.dataFreeBase ?? false,
+          resolved: view,
         ),
         const SizedBox(height: 16),
         _allFields('memory', 'Todos os campos de memória', sections),
@@ -886,7 +888,11 @@ class _EditorPageState extends State<EditorPage> {
     return _page([
       _title('Sistema (do arquivo salvo)'),
       DiagramView(
-        diagram: buildTopDiagram(view.document, view.peripherals),
+        diagram: buildTopDiagram(
+          view.document,
+          view.peripherals,
+          memories: view.memories,
+        ),
         height: 420,
       ),
       const SizedBox(height: 16),

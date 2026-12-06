@@ -583,6 +583,8 @@ class _HomePageState extends State<HomePage> {
         onchipLutStorage: d.onchipLutStorage,
         bootLutStorage: d.bootLutStorage,
         onchipWithBus: d.onchipFirstWithBus,
+        freeDataBase: d.dataFreeBase,
+        resolved: draft.view,
       ),
     ];
 
