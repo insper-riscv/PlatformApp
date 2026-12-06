@@ -153,6 +153,7 @@ class MemoryForm extends StatelessWidget {
     List<Object> path, {
     String? helper,
     bool number = false,
+    VoidCallback? after,
   }) => TextFormField(
     key: ValueKey(key),
     initialValue: '${valueAt(pending.current, path) ?? ''}',
@@ -164,7 +165,9 @@ class MemoryForm extends StatelessWidget {
     onChanged: (text) {
       final value = text.trim();
       if (value.isEmpty) return;
-      _set(path, number ? int.tryParse(value) ?? value : value);
+      pending.set(path, number ? int.tryParse(value) ?? value : value);
+      after?.call();
+      onChanged();
     },
   );
 
@@ -398,19 +401,19 @@ class MemoryForm extends StatelessWidget {
               : Text('Fica na memória ${index + 1}, a primeira no barramento.'),
           value: on,
           onChanged: (enabled) {
-            if (enabled) {
-              _set(path, pending.savedAt(path) ?? {'size_bits': 32768});
-            } else {
-              pending.delete(path);
-              onChanged();
-            }
+            // Desligar guarda o valor e ligar o devolve: nada volta sozinho.
+            setCache(pending, side, index, enabled);
+            onChanged();
           },
         ),
         if (on)
-          _field('cache-size-$side-$index', 'Tamanho da cache, em bits', [
-            ...path,
-            'size_bits',
-          ], number: true),
+          _field(
+            'cache-size-$side-$index',
+            'Tamanho da cache, em bits',
+            [...path, 'size_bits'],
+            number: true,
+            after: () => rememberCache(pending, side),
+          ),
       ],
     );
   }
@@ -433,8 +436,9 @@ class MemoryForm extends StatelessWidget {
       ),
       value: on,
       onChanged: (enabled) {
+        // Só esta chave muda: o resto de `flash` é do que a pessoa editou.
         // Voltar ao estado salvo não deixa alteração nenhuma.
-        pending.revert(['flash']);
+        pending.revert(path);
         if (enabled != (pending.savedAt(path) != null)) {
           enabled ? pending.set(path, 'auto') : pending.delete(path);
         }
@@ -492,7 +496,7 @@ class MemoryForm extends StatelessWidget {
   bool get _banked => valueAt(pending.current, ['flash', 'banks']) != null;
 
   /// Onde a primeira memória de instruções começa: colada na BOOT.
-  int _glued(int boot) => _banked && boot < 4096 ? 4096 : boot;
+  int _glued(int boot) => gluedInstructionBase(boot, banked: _banked);
 
   /// Põe a primeira memória em [address]; o que já era do arquivo não vira
   /// alteração.
@@ -581,7 +585,7 @@ class MemoryForm extends StatelessWidget {
     final small = Theme.of(context).textTheme.bodySmall;
     final one = instructions ? 'instruction' : 'data';
     return [
-      _title(context, title),
+      ..._header(context, side, title, list.length),
       // O que vale para o lado inteiro vem antes das memórias.
       ?banks,
       ?_cache(side, name),
@@ -658,24 +662,31 @@ class MemoryForm extends StatelessWidget {
           else
             _size(side, i, '${memory['type']}'),
         ],
-      ..._more(context, side, list.length),
     ];
   }
 
-  /// O botão de mais uma memória e os limites de ter várias. Só em projeto de
-  /// placa.
-  List<Widget> _more(BuildContext context, String side, int count) {
+  /// O título do lado, com o botão de mais uma memória à direita, e as notas
+  /// sobre ter várias logo abaixo. O botão fica aqui, e não depois da
+  /// configuração, para ficar claro que há como ter mais de uma. Só em projeto
+  /// de placa.
+  List<Widget> _header(
+    BuildContext context,
+    String side,
+    String title,
+    int count,
+  ) {
     final board = this.board;
-    if (!hasBoard || board == null) return const [];
+    if (!hasBoard || board == null) return [_title(context, title)];
     final instructions = side == 'instructions';
     final small = Theme.of(context).textTheme.bodySmall;
     Widget note(String text) => Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Text(text, style: small),
     );
     final support = _support?.side(side);
     if (support == null) {
       return [
+        _title(context, title),
         if (instructions)
           note(
             'Esta versão do Tools não informa que memórias a placa aceita: o '
@@ -696,24 +707,33 @@ class MemoryForm extends StatelessWidget {
         if (type.combined) _label(type.type),
     ];
     return [
-      const SizedBox(height: 12),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: OutlinedButton.icon(
-          key: ValueKey(
-            instructions ? 'add-instruction-memory' : 'add-data-memory',
+      Row(
+        children: [
+          Expanded(child: _title(context, title)),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: OutlinedButton.icon(
+              key: ValueKey(
+                instructions ? 'add-instruction-memory' : 'add-data-memory',
+              ),
+              onPressed: possible
+                  ? () {
+                      addMemory(
+                        pending,
+                        board,
+                        side,
+                        onchipWithBus: onchipWithBus,
+                      );
+                      onChanged();
+                    }
+                  : null,
+              icon: const Icon(Icons.add),
+              label: Text(
+                instructions ? 'memória de instruções' : 'memória de dados',
+              ),
+            ),
           ),
-          onPressed: possible
-              ? () {
-                  addMemory(pending, board, side, onchipWithBus: onchipWithBus);
-                  onChanged();
-                }
-              : null,
-          icon: const Icon(Icons.add),
-          label: Text(
-            instructions ? 'memória de instruções' : 'memória de dados',
-          ),
-        ),
+        ],
       ),
       if (!hasDecoder)
         note(
@@ -839,13 +859,7 @@ class MemoryForm extends StatelessWidget {
       children: [
         SideBySide(
           left: left,
-          right: _side(
-            context,
-            'data',
-            'Memória de dados',
-            'dados',
-            splits,
-          ),
+          right: _side(context, 'data', 'Memória de dados', 'dados', splits),
         ),
         for (final split in splits)
           ChipSplitCard(

@@ -309,10 +309,124 @@ Map<String, dynamic> _newMemory(BoardInfo board, String side, String type) {
   return {'type': type, 'size': sizeText(size), 'on_bus': true};
 }
 
+// ---- o que a pessoa deixou ------------------------------------------------
+
+/// O que a pessoa escolheu para a cache de [side]: `wanted` (ligada ou
+/// desligada, ausente quando ela nunca mexeu e o lado nunca teve um tipo com
+/// cache) e `value`, o último valor dela.
+Map<String, dynamic> _cacheChoice(PendingDocument pending, String side) =>
+    (pending.remembered['cache.$side'] ??= <String, dynamic>{})
+        as Map<String, dynamic>;
+
+/// Se a pessoa quer a cache de [side] ligada; null quando não se sabe.
+bool? cacheWanted(PendingDocument pending, String side) =>
+    _cacheChoice(pending, side)['wanted'] as bool?;
+
+/// O valor com que a cache de [side] volta quando é ligada: o último que a
+/// pessoa teve, senão o que o arquivo tinha, e só sem nenhum o padrão.
+Map<String, dynamic> cacheValue(PendingDocument pending, String side) {
+  final last = _cacheChoice(pending, side)['value'];
+  if (last is Map) return deepCopy(last) as Map<String, dynamic>;
+  final saved = pending.savedAt(['memory', side]);
+  if (saved is List) {
+    for (final memory in saved) {
+      if (memory is Map && memory['cache'] is Map) {
+        return deepCopy(memory['cache']) as Map<String, dynamic>;
+      }
+    }
+  }
+  return deepCopy(_defaultCache) as Map<String, dynamic>;
+}
+
+/// Se a cache de [side] deve estar ligada quando o lado tem um tipo que a
+/// aceita. Sem anotação vale o que o arquivo tinha, nunca o padrão ligado.
+bool _cacheIsWanted(PendingDocument pending, String side) {
+  final wanted = cacheWanted(pending, side);
+  if (wanted != null) return wanted;
+  final saved = pending.savedAt(['memory', side]);
+  return saved is List && saved.any((m) => m is Map && m['cache'] is Map);
+}
+
+void _rememberCache(
+  PendingDocument pending,
+  String side, {
+  required bool wanted,
+  Object? value,
+}) {
+  final choice = _cacheChoice(pending, side);
+  choice['wanted'] = wanted;
+  if (value is Map) choice['value'] = deepCopy(value);
+}
+
+/// Anota a escolha da cache de [side] a partir do que o documento mostra: uma
+/// cache presente é "ligada" com o valor dela. Para a cache de um lado que o
+/// tipo acabou de tirar, vale o que já estava anotado.
+void rememberCache(PendingDocument pending, String side) {
+  for (final memory in memoriesOf(pending.current, side)) {
+    final cache = memory['cache'];
+    if (cache is Map) {
+      _rememberCache(pending, side, wanted: true, value: cache);
+      return;
+    }
+  }
+}
+
+/// Liga ou desliga a cache de [side] na memória [index]. Desligar guarda o
+/// valor; ligar o devolve (o padrão só vale sem nenhum valor anterior).
+void setCache(PendingDocument pending, String side, int index, bool enabled) {
+  final path = <Object>['memory', side, index, 'cache'];
+  final current = valueAt(pending.current, path);
+  if (current is Map) rememberCache(pending, side);
+  final value = enabled ? cacheValue(pending, side) : null;
+  // Voltar ao que o arquivo tem não deixa alteração nenhuma.
+  pending.revert(path);
+  final now = valueAt(pending.current, path);
+  if (enabled) {
+    if (!sameValue(now, value)) pending.set(path, value);
+  } else if (now != null) {
+    pending.delete(path);
+  }
+  _rememberCache(pending, side, wanted: enabled, value: value);
+}
+
+/// A chave de uma memória, por posição e tipo, em `remembered`.
+String _slot(String side, int index, Object? type) =>
+    'memory.$side.$index.$type';
+
+/// Guarda a memória [memory] como a pessoa a deixou, para quando o tipo dela
+/// voltar. A cache tem a anotação própria. Uma memória que divide o chip com
+/// o outro lado tem o tamanho decidido pela divisão, que depende do outro
+/// lado: ela não é guardada.
+void _rememberMemory(
+  PendingDocument pending,
+  String side,
+  int index,
+  Map<String, dynamic> memory,
+) {
+  final key = _slot(side, index, memory['type']);
+  if (memory.containsKey('offset')) {
+    pending.remembered.remove(key);
+    return;
+  }
+  pending.remembered[key] = (deepCopy(memory) as Map<String, dynamic>)
+    ..remove('cache');
+}
+
+Map<String, dynamic>? _recalled(
+  PendingDocument pending,
+  String side,
+  int index,
+  String type,
+) {
+  final kept = pending.remembered[_slot(side, index, type)];
+  return kept is Map ? deepCopy(kept) as Map<String, dynamic> : null;
+}
+
 // ---- edições --------------------------------------------------------------
 
-/// Troca o tipo da memória [index] do lado [side]. Voltar ao tipo salvo
-/// devolve a memória como o arquivo a tem.
+/// Troca o tipo da memória [index] do lado [side]. Voltar a um tipo que a
+/// memória já teve devolve os campos como a pessoa os deixou (tamanho,
+/// armazenamento) e, no tipo do arquivo, como o arquivo a tem.
 void setMemoryType(
   PendingDocument pending,
   BoardInfo board,
@@ -324,9 +438,13 @@ void setMemoryType(
   final list = lists[side]!;
   if (index >= list.length || list[index]['type'] == type) return;
   final before = list[index];
+  _rememberMemory(pending, side, index, before);
   final saved = pending.savedAt(['memory', side, index]);
+  final recalled = _recalled(pending, side, index, type);
   final Map<String, dynamic> next;
-  if (saved is Map && saved['type'] == type) {
+  if (recalled != null) {
+    next = recalled;
+  } else if (saved is Map && saved['type'] == type) {
     next = deepCopy(saved) as Map<String, dynamic>;
   } else if (index > 0) {
     next = _newMemory(board, side, type);
@@ -374,10 +492,12 @@ void addMemory(
     count: list.length + 1,
   );
   final saved = pending.savedAt(['memory', side, list.length]);
+  final recalled = _recalled(pending, side, list.length, types.first);
   list.add(
-    saved is Map && types.contains(saved['type'])
-        ? deepCopy(saved) as Map<String, dynamic>
-        : _newMemory(board, side, types.first),
+    recalled ??
+        (saved is Map && types.contains(saved['type'])
+            ? deepCopy(saved) as Map<String, dynamic>
+            : _newMemory(board, side, types.first)),
   );
   _commit(pending, board, side, lists);
 }
@@ -392,6 +512,14 @@ void removeMemory(
 ) {
   final lists = _copy(pending.current);
   if (index < 1 || index >= lists[side]!.length) return;
+  // As memórias seguintes mudam de posição: o que foi lembrado delas não vale.
+  final prefix = 'memory.$side.';
+  pending.remembered.removeWhere((key, _) {
+    final at = key.startsWith(prefix)
+        ? int.tryParse(key.substring(prefix.length).split('.').first)
+        : null;
+    return at != null && at >= index;
+  });
   lists[side]!.removeAt(index);
   _commit(pending, board, side, lists);
 }
@@ -449,17 +577,22 @@ void _commit(
     final side = support.side(edited);
     final list = lists[edited]!;
     bool takes(Map<dynamic, dynamic> m) => side.type(m['type'])?.cache ?? false;
-    var cache = before.map((m) => m['cache']).nonNulls.firstOrNull;
-    // Um lado que não podia ter cache começa a tê-la ligada quando pode.
-    if (cache == null && before.isNotEmpty && !before.any(takes)) {
-      cache = pending.savedAt(['memory', edited, 0, 'cache']) ?? _defaultCache;
+    // Anota o que a pessoa tem antes da troca: com a cache ligada, o valor
+    // dela; num lado que a aceita e a deixou desligada, o desligado. Um lado
+    // sem tipo que a aceite não diz nada, vale o que já estava anotado.
+    final shown = before.map((m) => m['cache']).nonNulls.firstOrNull;
+    if (shown is Map) {
+      _rememberCache(pending, edited, wanted: true, value: shown);
+    } else if (before.any(takes)) {
+      _rememberCache(pending, edited, wanted: false);
     }
     final at = list.indexWhere(takes);
-    final kept = at < 0 ? null : list[at]['cache'] ?? cache;
     for (final memory in list) {
       memory.remove('cache');
     }
-    if (kept != null) list[at]['cache'] = deepCopy(kept);
+    if (at >= 0 && _cacheIsWanted(pending, edited)) {
+      list[at]['cache'] = cacheValue(pending, edited);
+    }
   }
   _normalize(pending, board, lists);
   _write(pending, lists);
@@ -815,4 +948,81 @@ void setChipShare(
   _write(pending, lists);
   _clock(pending, board);
   pushData(pending);
+}
+
+// ---- os padrões de um projeto novo ----------------------------------------
+
+/// O tamanho da BOOT_MEMORY com que um projeto novo começa.
+const defaultBootSize = '2K';
+
+/// Onde a primeira memória de instruções começa colada na BOOT de [boot]
+/// bytes: com os bancos A/B ela começa no próximo setor de 4K.
+int gluedInstructionBase(int boot, {required bool banked}) =>
+    banked && boot < 4096 ? 4096 : boot;
+
+/// O tamanho, igual nos dois lados, das memórias dentro do Core com que um
+/// projeto novo começa: pequeno o bastante para qualquer placa, um quarto dos
+/// blocos de RAM dela no máximo, sem passar de 32K.
+int _smallBytes(BoardInfo board) {
+  final resources = board.json['resources'];
+  final ram = resources is Map ? resources['block_ram'] : null;
+  final total = ram is Map
+      ? (ram['blocks'] as int? ?? 0) * (ram['bits_per_block'] as int? ?? 0) ~/ 8
+      : 0;
+  if (total == 0) return 16 * 1024;
+  var bytes = 32 * 1024;
+  while (bytes > 4096 && bytes * 4 > total) {
+    bytes >>= 1;
+  }
+  return bytes;
+}
+
+/// Põe nas alterações de um projeto recém-criado os padrões da página de
+/// memória: BOOT_MEMORY de 2K, instruções e dados em RAM interna do Core (em
+/// blocos de RAM), caches desligadas e bancos A/B como o Tools os criou
+/// (ligados). Só um projeto novo passa por aqui: um aberto de arquivo nunca
+/// muda por conta própria.
+void applyNewProjectDefaults(PendingDocument pending, BoardInfo board) {
+  final support = board.memorySupport;
+  if (support == null) return;
+  const bootSize = <Object>['memory', 'boot', 'size'];
+  if (valueAt(pending.current, bootSize) != null) {
+    pending.set(bootSize, defaultBootSize);
+  }
+  final boot = parseBytes(valueAt(pending.current, bootSize));
+  final banked = valueAt(pending.current, ['flash', 'banks']) != null;
+  final bytes = _smallBytes(board);
+  for (final side in memorySides) {
+    // A cache começa desligada, e o valor do Tools fica para quando ligar.
+    final memories = memoriesOf(pending.current, side);
+    final cached = memories.indexWhere((m) => m['cache'] is Map);
+    if (cached >= 0) {
+      rememberCache(pending, side);
+      pending.delete(['memory', side, cached, 'cache']);
+    }
+    _rememberCache(pending, side, wanted: false);
+    final onchip = support.side(side).type('onchip');
+    final lists = _copy(pending.current);
+    final list = lists[side]!;
+    if (list.isEmpty || onchip == null || !onchip.alone) {
+      _commit(pending, board, side, lists);
+      continue;
+    }
+    final first = list.first;
+    final base = side == 'instructions' && boot != null
+        ? addressText(gluedInstructionBase(boot, banked: banked))
+        : first['base'];
+    list
+      ..clear()
+      ..add({
+        'type': 'onchip',
+        'size': sizeText(bytes),
+        'base': ?base,
+        'on_bus': false,
+      });
+    _commit(pending, board, side, lists);
+  }
+  for (final side in memorySides) {
+    _rememberCache(pending, side, wanted: false);
+  }
 }

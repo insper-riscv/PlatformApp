@@ -129,6 +129,12 @@ class PendingDocument {
   late Map<String, dynamic> _current;
   final List<Change> _changes = [];
 
+  /// O que a pessoa escolheu e o documento deixou de mostrar (a cache de um
+  /// lado que trocou para um tipo que não a tem, os campos de um tipo que ela
+  /// largou). Vive tanto quanto este documento: sobrevive a trocar de página e
+  /// de aba, e some junto com as alterações quando elas são descartadas.
+  final Map<String, Object?> remembered = {};
+
   /// O documento com as alterações pendentes.
   Map<String, dynamic> get current => _current;
   List<Change> get changes => List.unmodifiable(_changes);

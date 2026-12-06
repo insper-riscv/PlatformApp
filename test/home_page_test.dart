@@ -131,7 +131,26 @@ void main() {
     await advance(tester, 2);
     expect(find.byKey(const ValueKey('address-bits')), findsOneWidget);
     expect(find.byKey(const ValueKey('boot-size')), findsOneWidget);
-    expect(find.byKey(const ValueKey('cache-data-0')), findsOneWidget);
+    // Padrões de um projeto novo: no Core, em blocos de RAM, sem cache.
+    for (final side in ['instructions', 'data']) {
+      final chip = tester.widget<ChoiceChip>(
+        find.byKey(ValueKey('type-$side-onchip')),
+      );
+      expect(chip.selected, isTrue, reason: side);
+      expect(find.byKey(ValueKey('cache-$side-0')), findsNothing);
+    }
+    expect(
+      tester
+          .widget<DropdownButtonFormField<String>>(
+            find.byKey(const ValueKey('boot-size')),
+          )
+          .initialValue,
+      '2K',
+    );
+    expect(
+      tester.widget<SwitchListTile>(find.byKey(const ValueKey('flash-banks'))),
+      isA<SwitchListTile>().having((s) => s.value, 'value', isTrue),
+    );
     expect(find.byKey(const ValueKey('base-instructions-0')), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('size-data-0')), '32M');
     await tester.enterText(
