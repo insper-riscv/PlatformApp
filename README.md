@@ -109,10 +109,17 @@ Ao trocar o tipo, o app ajusta o barramento, o tamanho e o relógio da memória 
 Os botões **memória de instruções** e **memória de dados** acrescentam memórias depois da primeira, e cada uma pode ser removida. Eles exigem uma Platform com o `mem_range_decoder`.
 
 1. A primeira de instruções vem colada na BOOT_MEMORY. As seguintes começam onde a anterior termina, ou no endereço escrito. O app avisa quando sobra um intervalo.
-2. Os dados ficam em endereços seguidos. A última guarda `stdout`, `tohost`, `fromhost` e a pilha.
+2. Os dados ficam em endereços seguidos (ou livres, veja abaixo). A última guarda `stdout`, `tohost`, `fromhost` e a pilha.
 3. Todas as instruções ficam antes dos dados. Quando preciso, o app empurra a RAM.
 4. Cada lado tem uma cache, na primeira memória que a aceita. Com a primeira de instruções dentro do Core, a cache fica na memória seguinte.
 5. Uma memória que não é gravada com a placa já ligada traz esse aviso, assim como a de LUTs nos dados, que a JTAG não alcança.
+
+Quando `limits.data_free_base` é verdadeiro, as memórias de dados são livres como as de instruções: cada uma ganha o campo **Endereço inicial**, em qualquer ordem da lista. Vazio, ela segue a anterior (a primeira começa em `0x40000000`, ou no próximo MiB depois das instruções). A única regra do app é a do endereço: BOOT em 0, a primeira de instruções colada nela, e as demais livres. O Tools recusa sobreposição e base que não é múltipla de 1 KiB, e o `fit` e o `check` dão os limites físicos.
+
+1. O que fica entre duas memórias de dados é um buraco, que lê zero e descarta escritas sem falha de acesso. O app o mostra entre as memórias e no mapa de endereços do lado, em ordem de endereço (início e fim de cada memória), lido de `resolved.holes` e `resolved.memories` do `platform show` quando o arquivo está salvo, e calculado do que está na tela quando há alteração pendente.
+2. Os papéis (`resolved.data_roles`) aparecem em cada memória: a de maior endereço guarda `stdout`, `tohost`, `fromhost` e a pilha; a cache fica na primeira que não é `onchip`; o `fetch` fica na que o liga.
+3. As memórias fora da corrente colada ao programa aparecem no `.specs` e em `rv32_platform.h` como `__data<n>` e `RV32_DATA<n>_BASE`, e o programa usa esses símbolos (por exemplo `extern char __data0[];`).
+4. Sem esse limite, o app mantém os dados contíguos, com a `base` só na primeira.
 
 Um programa grande, como o do DOOM, usa a primeira memória de instruções dentro do Core, a segunda na SDRAM e os dados na mesma SDRAM.
 

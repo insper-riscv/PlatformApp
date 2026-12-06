@@ -85,6 +85,14 @@ const _severalData =
     '• A cache é uma só, na primeira que não é de dentro do Core.\n'
     '• A última guarda stdout, tohost, fromhost e a pilha.';
 
+const _severalFreeData =
+    '• Cada memória tem o endereço que você escrever; vazio, ela segue a '
+    'anterior da lista. A ordem da lista não precisa ser a do mapa.\n'
+    '• Pode haver buracos entre elas: leem zero e descartam escritas, sem '
+    'recusa. Sobreposição e endereço que não é múltiplo de 1K o Tools recusa.\n'
+    '• A cache é uma só, na primeira da lista que não é de dentro do Core.\n'
+    '• stdout, tohost, fromhost e a pilha ficam na de maior endereço.';
+
 /// O nome de um tipo nas frases.
 String _label(String type) => _choices[type]?.label ?? type;
 
@@ -101,7 +109,18 @@ class MemoryForm extends StatelessWidget {
     this.onchipLutStorage = false,
     this.bootLutStorage = false,
     this.onchipWithBus = false,
+    this.freeDataBase = false,
+    this.resolved,
   });
+
+  /// Se o Tools deixa cada memória de dados ter a `base` própria
+  /// (`limits.data_free_base`). Sem isso os dados são contíguos e só a
+  /// primeira mostra o endereço.
+  final bool freeDataBase;
+
+  /// O `platform show` do arquivo salvo, com o mapa que o Tools resolveu. Só
+  /// vale enquanto não há alteração pendente.
+  final PlatformView? resolved;
 
   /// Se o `describe` diz que o Tools monta a memória simulada em LUTs.
   final bool lutStorage;
@@ -372,7 +391,10 @@ class MemoryForm extends StatelessWidget {
         'Nesta placa a primeira memória de instruções em LUTs é só de '
             'leitura: o programa só muda gerando o bitstream de novo, '
             'recompile a FPGA.',
-      if (!instructions && memories.length > 1 && index == memories.length - 1)
+      if (!instructions &&
+          !freeDataBase &&
+          memories.length > 1 &&
+          index == memories.length - 1)
         'Última de dados: guarda stdout, tohost, fromhost e a pilha.',
     ];
   }
@@ -533,17 +555,29 @@ class MemoryForm extends StatelessWidget {
     );
   }
 
-  /// O endereço de uma memória de instruções depois da primeira: vazio a deixa
-  /// colada na anterior. Quem diz se o endereço vale é o Tools.
-  Widget _freeBase(int index, int? at, Map<dynamic, dynamic> memory) {
-    final path = <Object>['memory', 'instructions', index, 'base'];
+  /// O endereço de uma memória que não é a primeira de instruções: vazio a
+  /// deixa colada na anterior da lista (nos dados, a primeira sem endereço
+  /// começa onde o Tools a põe). Quem diz se o endereço vale é o Tools.
+  Widget _freeBase(
+    String side,
+    int index,
+    int? at,
+    Map<dynamic, dynamic> memory,
+  ) {
+    final path = <Object>['memory', side, index, 'base'];
+    final first = side == 'data' && index == 0;
     return TextFormField(
-      key: ValueKey('base-instructions-$index'),
+      key: ValueKey('base-$side-$index'),
       initialValue: '${memory['base'] ?? ''}',
       decoration: InputDecoration(
-        labelText: 'Endereço inicial (vazio: logo depois da anterior)',
+        labelText: first
+            ? 'Endereço inicial (vazio: 0x40000000, ou depois das instruções)'
+            : 'Endereço inicial (vazio: logo depois da anterior)',
         helperText: memory['base'] == null && at != null
             ? 'Começa em ${addressText(at)}.'
+            : side == 'data'
+            ? 'Múltiplo de 1K, sem sobrepor outra memória. O Tools reajusta o '
+                  'que depende dele.'
             : 'Múltiplo de 1K, acima da primeira. O Tools confere.',
         helperMaxLines: 2,
       ),
@@ -553,6 +587,82 @@ class MemoryForm extends StatelessWidget {
         value.isEmpty ? pending.delete(path) : pending.set(path, value);
         _arranged();
       },
+    );
+  }
+
+  /// O que o Tools resolveu, enquanto o que está na tela é o arquivo salvo.
+  PlatformView? get _fresh {
+    final view = resolved;
+    return view == null || pending.dirty || view.memories.isEmpty ? null : view;
+  }
+
+  /// As memórias de [side] no mapa, na ordem da lista.
+  List<MemorySlot> _slots(String side) => memorySlots(
+    pending.current,
+    side,
+    resolved: _fresh?.memories ?? const [],
+    freeData: freeDataBase && side == 'data',
+  );
+
+  /// Os buracos de [side]: os do Tools quando o arquivo está salvo, senão os
+  /// calculados do que está na tela.
+  List<ResolvedHole> _holes(String side, List<MemorySlot> slots) =>
+      _fresh != null ? _fresh!.holes(side) : holesBetween(slots);
+
+  String _hole(ResolvedHole hole) =>
+      'Buraco de ${addressText(hole.base)} a ${addressText(hole.end)}: lê '
+      'zero e descarta escritas, sem recusa.';
+
+  /// O que a memória [index] de dados guarda, quando há mais de uma.
+  String? _roles(int index, DataRoles roles) {
+    final parts = [
+      if (roles.hostWordsAndStack == index)
+        'guarda stdout, tohost, fromhost e a pilha',
+      if (roles.cache == index) 'tem a cache de dados',
+      if (roles.fetch == index) 'é lida pela busca de instruções (fetch)',
+    ];
+    return parts.isEmpty ? null : 'Esta memória ${parts.join('; ')}.';
+  }
+
+  /// O mapa de endereços de [side], em ordem de endereço, com os buracos
+  /// entre as memórias. Só quando há mais de uma.
+  Widget? _addressMap(BuildContext context, String side, String title) {
+    final slots = _slots(side);
+    if (slots.length < 2) return null;
+    final holes = _holes(side, slots);
+    final lines = <(int, String)>[
+      for (final slot in slots)
+        if (slot.base != null)
+          (
+            slot.base!,
+            '${addressText(slot.base!)} a '
+                '${slot.end == null ? '?' : addressText(slot.end!)}  '
+                '${side == 'data' ? 'Dados' : 'Instruções'} '
+                '${slot.index + 1} (${slot.type}'
+                '${slot.size == null ? '' : ', ${sizeText(slot.size!)}'})',
+          ),
+      for (final hole in holes)
+        (
+          hole.base,
+          '${addressText(hole.base)} a ${addressText(hole.end)}  '
+              '(buraco: lê zero)',
+        ),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    final small = Theme.of(context).textTheme.bodySmall;
+    return Padding(
+      key: ValueKey('address-map-$side'),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Mapa de endereços: $title (o fim não entra)', style: small),
+          for (final line in lines)
+            Text(
+              line.$2,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
+        ],
+      ),
     );
   }
 
@@ -584,6 +694,12 @@ class MemoryForm extends StatelessWidget {
     final bases = memoryBases(pending.current, side);
     final small = Theme.of(context).textTheme.bodySmall;
     final one = instructions ? 'instruction' : 'data';
+    final free = freeDataBase && !instructions;
+    final slots = free ? _slots(side) : const <MemorySlot>[];
+    final holes = free ? _holes(side, slots) : const <ResolvedHole>[];
+    final roles = free && list.length > 1
+        ? (_fresh?.dataRoles ?? computedDataRoles(pending.current, slots))
+        : null;
     return [
       ..._header(context, side, title, list.length),
       // O que vale para o lado inteiro vem antes das memórias.
@@ -610,7 +726,10 @@ class MemoryForm extends StatelessWidget {
             ),
           if (memory['type'] != null)
             _type(context, side, i, '${memory['type']}'),
-          for (final warning in _warnings(side, i))
+          for (final warning in [
+            ..._warnings(side, i),
+            if (roles != null) ?_roles(i, roles),
+          ])
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
@@ -626,7 +745,38 @@ class MemoryForm extends StatelessWidget {
             _gluedBase(memory),
             const SizedBox(height: 12),
           ] else if (instructions && i > 0) ...[
-            _freeBase(i, i < bases.length ? bases[i] : null, memory),
+            _freeBase(
+              'instructions',
+              i,
+              i < bases.length ? bases[i] : null,
+              memory,
+            ),
+            const SizedBox(height: 12),
+          ] else if (free) ...[
+            // Empurrada pelas instruções, a base nasce de novo no campo.
+            KeyedSubtree(
+              key: ValueKey('pushed-$side-$i-${pushedBase(pending)}'),
+              child: _freeBase(
+                side,
+                i,
+                i < slots.length ? slots[i].base : null,
+                memory,
+              ),
+            ),
+            for (final hole in holes)
+              if (i < slots.length && hole.end == slots[i].base)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(
+                    key: ValueKey('hole-$side-$i'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.more_horiz, size: 16),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text(_hole(hole), style: small)),
+                    ],
+                  ),
+                ),
             const SizedBox(height: 12),
           ] else if (i == 0 && memory['base'] != null) ...[
             // Empurrada pelas instruções, a base nasce de novo no campo.
@@ -662,6 +812,7 @@ class MemoryForm extends StatelessWidget {
           else
             _size(side, i, '${memory['type']}'),
         ],
+      if (freeDataBase) ?_addressMap(context, side, title),
     ];
   }
 
@@ -745,7 +896,14 @@ class MemoryForm extends StatelessWidget {
           'Para ter mais de uma, a primeira precisa combinar com outras: '
           '${combined.join(', ')}.',
         ),
-      if (count > 1) note(instructions ? _severalInstructions : _severalData),
+      if (count > 1)
+        note(
+          instructions
+              ? _severalInstructions
+              : freeDataBase
+              ? _severalFreeData
+              : _severalData,
+        ),
     ];
   }
 
@@ -756,6 +914,7 @@ class MemoryForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    pending.freeDataBase = freeDataBase;
     const boot = <Object>['memory', 'boot', 'size'];
     final bootSize = valueAt(pending.current, boot);
     final bootInLut = valueAt(pending.current, _bootStoragePath) == 'lut';
