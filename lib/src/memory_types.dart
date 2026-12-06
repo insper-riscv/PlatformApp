@@ -396,8 +396,9 @@ void removeMemory(
   _commit(pending, board, side, lists);
 }
 
-/// Onde a memória simulada guarda os dados: `lut` nas LUTs da FPGA; null, nos
-/// blocos de RAM, não se escreve. Em LUTs ela começa pequena.
+/// Onde a memória simulada ou a de dentro do Core guarda os dados: `lut` nas
+/// LUTs da FPGA; null, nos blocos de RAM, não se escreve. Em LUTs ela começa
+/// pequena.
 void setStorage(
   PendingDocument pending,
   BoardInfo board,
@@ -501,10 +502,12 @@ void _normalize(
             : memory.remove('on_bus');
       }
       if (type != 'emulated') {
-        for (final field in const ['latency', 'sector_bytes', 'storage']) {
+        for (final field in const ['latency', 'sector_bytes']) {
           memory.remove(field);
         }
       }
+      // O armazenamento em LUTs vale só na simulada e na de dentro do Core.
+      if (type != 'emulated' && type != 'onchip') memory.remove('storage');
       if (side == 'data') {
         memory.remove('sector_bytes');
         if (i > 0) {

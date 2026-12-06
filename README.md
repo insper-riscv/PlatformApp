@@ -93,9 +93,14 @@ Os tipos de cada lado, o lugar em que cada um vale e quantos cabem vêm do `desc
 
 | Grupo no seletor | Tipo | Observação |
 | :--- | :--- | :--- |
-| RAM interna do Core | Blocos da FPGA, dentro do Core, sem cache | Nas instruções vale sozinha ou como a primeira de várias; nos dados, só sozinha |
-| Memória simulada | Em blocos de RAM ou em LUTs, com o atraso de um chip | LUTs comportam poucos KB e aparecem quando o Tools as oferece |
+| RAM interna do Core | Em blocos de RAM, dentro do Core, sem cache | Nas instruções vale sozinha ou como a primeira de várias; nos dados, só sozinha |
+| RAM interna do Core | Em LUTs, dentro do Core, sem cache | Aparece quando `limits.onchip_storage` e o `storage` da placa trazem `lut`; grava `storage: lut` |
+| Memória simulada na FPGA | Em blocos de RAM ou em LUTs, no barramento, com o atraso de um chip | LUTs comportam poucos KB e aparecem quando o Tools as oferece |
 | Chips da placa | FLASH NOR, SDRAM e SRAM | Só os chips que a placa tem |
+
+Os avisos de memória em LUTs vêm do `memory_support.logic` e são só ajuda: o que cabe em LUTs, que sem MLAB a primeira memória de instruções é uma ROM e só muda gerando o bitstream de novo, e que a JTAG não alcança a RAM de dados em LUTs. Nada é recusado pelo app; o `fit` do Tools é quem confere o cabimento.
+
+Quando `limits.boot_storage` traz `lut`, o cartão da BOOT_MEMORY ganha a chave **Guardar a BOOT_MEMORY em LUTs**, que grava `memory.boot.storage: lut`. Em blocos de RAM, o padrão, nada é escrito. Uma base sem esses campos só oferece blocos de RAM.
 
 Ao trocar o tipo, o app ajusta o barramento, o tamanho e o relógio da memória externa. Todo tamanho numa memória externa mostra a capacidade do chip. Confira o tamanho e use **Conferir**.
 

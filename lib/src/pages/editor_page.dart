@@ -792,6 +792,8 @@ class _EditorPageState extends State<EditorPage> {
           revision: _generation + _rawEdits,
           hasDecoder: _project.hasRangeDecoder,
           lutStorage: _description?.lutStorage ?? false,
+          onchipLutStorage: _description?.onchipLutStorage ?? false,
+          bootLutStorage: _description?.bootLutStorage ?? false,
           onchipWithBus: _description?.onchipFirstWithBus ?? false,
         ),
         const SizedBox(height: 16),

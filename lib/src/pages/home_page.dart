@@ -572,6 +572,8 @@ class _HomePageState extends State<HomePage> {
             : boardWithChipSizes(board, draft.project.chipsFolder),
         hasDecoder: draft.project.hasRangeDecoder,
         lutStorage: d.lutStorage,
+        onchipLutStorage: d.onchipLutStorage,
+        bootLutStorage: d.bootLutStorage,
         onchipWithBus: d.onchipFirstWithBus,
       ),
     ];

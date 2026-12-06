@@ -119,6 +119,45 @@ class MemoryTypeSupport {
   String? get loader => _text(json['loader']);
 
   String? get hostAccess => _text(json['host_access']);
+
+  /// Onde a placa guarda o tipo: `block`, e também `lut`. Um Tools que não
+  /// informa o campo só oferece blocos de RAM.
+  List<String> get storage =>
+      json['storage'] is List ? _strings(json['storage']) : const ['block'];
+
+  /// Se o Tools diz que a placa aceita o tipo em LUTs; null quando o campo
+  /// `storage` não vem, e então vale só o `limits` do `describe`.
+  bool? get lutAllowed =>
+      json['storage'] is List ? storage.contains('lut') : null;
+}
+
+/// O que a placa oferece para a memória em lógica (`memory_support.logic`).
+class LogicSupport {
+  LogicSupport(this.json);
+
+  final Map<String, dynamic> json;
+
+  /// A família tem MLAB: a memória com escrita usa esses blocos; sem ele, usa
+  /// registradores.
+  bool get mlab => json['mlab'] == true;
+
+  /// `alm` ou `le`.
+  String? get logicUnit => _text(json['logic_unit']);
+  int? get logicTotal => json['logic_total'] as int?;
+
+  /// Estimativa dos bytes de memória com escrita que cabem em MLAB.
+  int? get writableBytesEstimate => json['writable_bytes_estimate'] as int?;
+
+  /// Verdadeiro: a JTAG regrava a primeira memória de instruções em lógica.
+  /// Falso: o programa só muda gerando o bitstream de novo.
+  bool get firstInstructionsLoader => json['first_instructions_loader'] == true;
+
+  /// As demais memórias de instruções e a BOOT em lógica só recebem o conteúdo
+  /// do bitstream.
+  bool get romFromBitstream => json['rom_from_bitstream'] != false;
+
+  /// Falso: a JTAG não alcança a RAM de dados em lógica.
+  bool get dataHostAccess => json['data_host_access'] == true;
 }
 
 class SideSupport {
@@ -143,6 +182,21 @@ class MemorySupport {
 
   late final SideSupport instructions = SideSupport(_map(json['instructions']));
   late final SideSupport data = SideSupport(_map(json['data']));
+
+  /// Onde a BOOT_MEMORY pode ficar; só blocos num Tools que não informa.
+  List<String> get bootStorage => _map(json['boot'])['storage'] is List
+      ? _strings(_map(json['boot'])['storage'])
+      : const ['block'];
+
+  /// Se a placa aceita a BOOT em LUTs; null quando o Tools não o informa.
+  bool? get bootLutAllowed => _map(json['boot'])['storage'] is List
+      ? bootStorage.contains('lut')
+      : null;
+
+  /// Null sem memória em lógica na base.
+  late final LogicSupport? logic = json['logic'] is Map
+      ? LogicSupport(_map(json['logic']))
+      : null;
 
   /// Os chips que os dois lados podem dividir, cada um com o seu `offset`.
   List<String> get sharedChips => _strings(json['shared_chips']);
@@ -313,6 +367,15 @@ class BaseDescription {
   /// `describe` lista em `limits.emulated_storage` onde ela pode ficar.
   bool get lutStorage =>
       _strings(_map(json['limits'])['emulated_storage']).contains('lut');
+
+  /// Se a memória `onchip`, dentro do Core, pode ser feita em LUTs
+  /// (`limits.onchip_storage`).
+  bool get onchipLutStorage =>
+      _strings(_map(json['limits'])['onchip_storage']).contains('lut');
+
+  /// Se a BOOT_MEMORY pode ser feita em LUTs (`limits.boot_storage`).
+  bool get bootLutStorage =>
+      _strings(_map(json['limits'])['boot_storage']).contains('lut');
 
   /// Se a primeira memória de instruções pode ficar dentro do Core com as
   /// seguintes no barramento.

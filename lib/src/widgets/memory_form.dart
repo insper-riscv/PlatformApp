@@ -32,6 +32,14 @@ const _choices = {
         'Usa os blocos de RAM da FPGA (não as LUTs), ligados direto ao Core, '
         'sem atraso e sem cache própria.',
   ),
+  'onchip-lut': (
+    type: 'onchip',
+    label: 'Em LUTs, dentro do Core',
+    text:
+        'Usa as LUTs da FPGA em vez dos blocos de RAM, ligadas direto ao Core, '
+        'sem atraso e sem cache própria. Cabem poucos KB: o que cabe é '
+        'conferido em Conferir.',
+  ),
   'emulated': (
     type: 'emulated',
     label: 'Em blocos de RAM, no barramento',
@@ -44,8 +52,8 @@ const _choices = {
     label: 'Em LUTs, no barramento',
     text:
         'Usa as LUTs da FPGA em vez dos blocos de RAM, fora do Core (no '
-        'barramento), e imita o atraso de um chip. Cabem poucos KB: o Tools '
-        'recusa o que não couber.',
+        'barramento), e imita o atraso de um chip. Cabem poucos KB: o que '
+        'cabe é conferido em Conferir.',
   ),
   'flash': (
     type: 'flash',
@@ -58,7 +66,7 @@ const _choices = {
 
 /// Os grupos do seletor, na ordem.
 const _groups = {
-  'RAM interna do Core': ['onchip'],
+  'RAM interna do Core': ['onchip', 'onchip-lut'],
   'Memória simulada na FPGA': ['emulated', 'lut'],
   'Chips da placa': ['flash', 'sdram', 'sram'],
 };
@@ -90,11 +98,21 @@ class MemoryForm extends StatelessWidget {
     this.revision = 0,
     this.hasDecoder = true,
     this.lutStorage = false,
+    this.onchipLutStorage = false,
+    this.bootLutStorage = false,
     this.onchipWithBus = false,
   });
 
   /// Se o `describe` diz que o Tools monta a memória simulada em LUTs.
   final bool lutStorage;
+
+  /// Se o `describe` diz que o Tools monta a RAM de dentro do Core em LUTs
+  /// (`limits.onchip_storage`).
+  final bool onchipLutStorage;
+
+  /// Se o `describe` diz que o Tools monta a BOOT_MEMORY em LUTs
+  /// (`limits.boot_storage`).
+  final bool bootLutStorage;
 
   /// Se o Tools aceita a primeira memória dentro do Core com outras no
   /// barramento (`limits.onchip_first_with_bus`).
@@ -203,10 +221,27 @@ class MemoryForm extends StatelessWidget {
   void _choose(String side, int index, String choice) {
     final type = _choices[choice]?.type ?? choice;
     setMemoryType(pending, board!, side, type, index: index);
-    if (type == 'emulated') {
-      setStorage(pending, board!, side, index, choice == 'lut' ? 'lut' : null);
+    if (type == 'emulated' || type == 'onchip') {
+      setStorage(
+        pending,
+        board!,
+        side,
+        index,
+        choice == 'lut' || choice == 'onchip-lut' ? 'lut' : null,
+      );
     }
     onChanged();
+  }
+
+  /// Se [type] pode ser feito em LUTs: o `limits` do `describe` e, quando o
+  /// Tools o informa, o `storage` da placa.
+  bool _lutOffered(String side, String type) {
+    final global = switch (type) {
+      'emulated' => lutStorage,
+      'onchip' => onchipLutStorage,
+      _ => false,
+    };
+    return global && (_support?.side(side).type(type)?.lutAllowed ?? true);
   }
 
   /// O seletor, em grupos com título. Um grupo sem opção não aparece.
@@ -214,11 +249,18 @@ class MemoryForm extends StatelessWidget {
     final offered = _offered(side, index);
     final lut =
         valueAt(pending.current, ['memory', side, index, 'storage']) == 'lut';
-    final selected = type == 'emulated' && lut ? 'lut' : type;
+    final selected = !lut
+        ? type
+        : switch (type) {
+            'emulated' => 'lut',
+            'onchip' => 'onchip-lut',
+            _ => type,
+          };
     final choices = {
       for (final name in offered) ...[
         name,
-        if (name == 'emulated' && lutStorage) 'lut',
+        if (name == 'emulated' && _lutOffered(side, name)) 'lut',
+        if (name == 'onchip' && _lutOffered(side, name)) 'onchip-lut',
       ],
       selected,
     };
@@ -272,6 +314,21 @@ class MemoryForm extends StatelessWidget {
     );
   }
 
+  /// O quanto cabe em LUTs nesta placa; é só ajuda, quem confere é o
+  /// Conferir.
+  String _logicCapacity(LogicSupport logic) {
+    final estimate = logic.writableBytesEstimate;
+    final total = logic.logicTotal;
+    final unit = logic.logicUnit?.toUpperCase();
+    final board = total == null ? '' : ' A placa tem $total ${unit ?? ''}.';
+    return logic.mlab
+        ? 'Em LUTs cabem poucos KB${estimate == null ? '' : ' (cerca de ${sizeText(estimate)} com escrita, em MLAB)'}.$board '
+              'O Conferir diz se a memória cabe.'
+        : 'Esta placa não tem MLAB: a memória em LUTs com escrita usa '
+              'registradores da lógica e cabe muito pouco.$board O Conferir '
+              'diz se a memória cabe.';
+  }
+
   /// O que a pessoa precisa saber sobre a memória [index] no lugar dela.
   List<String> _warnings(String side, int index) {
     final memories = memoriesOf(pending.current, side);
@@ -279,6 +336,7 @@ class MemoryForm extends StatelessWidget {
     final type = memory['type'];
     final lut = memory['storage'] == 'lut';
     final support = _support?.side(side).type(type);
+    final logic = _support?.logic;
     final instructions = side == 'instructions';
     final gap = instructions ? instructionGap(pending.current, index) : 0;
     return [
@@ -303,6 +361,13 @@ class MemoryForm extends StatelessWidget {
       if (lut && !instructions)
         'A JTAG não alcança memória em LUTs: testes na placa e carregar, ler '
             'ou zerar a RAM pedem blocos de RAM.',
+      if (lut && logic != null) _logicCapacity(logic),
+      if (lut &&
+          instructions &&
+          index == 0 &&
+          logic?.firstInstructionsLoader == false)
+        'Nesta placa a primeira memória de instruções em LUTs é uma ROM: o '
+            'programa só muda gerando o bitstream de novo, recompile a FPGA.',
       if (!instructions && memories.length > 1 && index == memories.length - 1)
         'Última de dados: guarda stdout, tohost, fromhost e a pilha.',
     ];
@@ -374,6 +439,42 @@ class MemoryForm extends StatelessWidget {
         // Uma BOOT menor que 4K muda onde a primeira memória começa.
         final boot = _bootEnd;
         if (boot != null && boot < 4096) _moveFirst(_glued(boot));
+        onChanged();
+      },
+    );
+  }
+
+  static const _bootStoragePath = <Object>['memory', 'boot', 'storage'];
+
+  /// Se a BOOT_MEMORY pode ficar em LUTs: o `limits` do `describe` e, quando o
+  /// Tools o informa, a placa.
+  bool get _bootLutOffered =>
+      bootLutStorage && (_support?.bootLutAllowed ?? true);
+
+  /// A escolha discreta de onde a BOOT_MEMORY fica. Em blocos de RAM não se
+  /// escreve nada.
+  Widget _bootStorage(bool inLut) {
+    final logic = _support?.logic;
+    return SwitchListTile(
+      key: const ValueKey('boot-lut'),
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: const Text('Guardar a BOOT_MEMORY em LUTs'),
+      subtitle: Text(
+        inLut
+            ? 'Em LUTs, em vez dos blocos de RAM. O conteúdo só muda gerando '
+                  'o bitstream de novo${logic == null || logic.mlab ? '' : ', e esta placa não tem MLAB: cabe muito pouco'}. '
+                  'O Conferir diz se cabe.'
+            : 'Em blocos de RAM da FPGA, o padrão.',
+      ),
+      value: inLut,
+      onChanged: (enabled) {
+        pending.revert(_bootStoragePath);
+        if (enabled != (pending.savedAt(_bootStoragePath) == 'lut')) {
+          enabled
+              ? pending.set(_bootStoragePath, 'lut')
+              : pending.delete(_bootStoragePath);
+        }
         onChanged();
       },
     );
@@ -635,6 +736,7 @@ class MemoryForm extends StatelessWidget {
   Widget build(BuildContext context) {
     const boot = <Object>['memory', 'boot', 'size'];
     final bootSize = valueAt(pending.current, boot);
+    final bootInLut = valueAt(pending.current, _bootStoragePath) == 'lut';
     // O barramento vai até o XLEN da base do núcleo: 64 em RV64.
     final xlen = valueAt(pending.current, ['core', 'type']) == 64 ? 64 : 32;
     // Uma troca de tipo muda outros campos, que precisam nascer de novo.
@@ -715,6 +817,7 @@ class MemoryForm extends StatelessWidget {
           ],
           onChanged: _bootSize,
         ),
+        if (_bootLutOffered || bootInLut) _bootStorage(bootInLut),
       ],
       ..._side(
         context,
