@@ -153,6 +153,7 @@ class MemoryForm extends StatelessWidget {
     List<Object> path, {
     String? helper,
     bool number = false,
+    VoidCallback? after,
   }) => TextFormField(
     key: ValueKey(key),
     initialValue: '${valueAt(pending.current, path) ?? ''}',
@@ -164,7 +165,9 @@ class MemoryForm extends StatelessWidget {
     onChanged: (text) {
       final value = text.trim();
       if (value.isEmpty) return;
-      _set(path, number ? int.tryParse(value) ?? value : value);
+      pending.set(path, number ? int.tryParse(value) ?? value : value);
+      after?.call();
+      onChanged();
     },
   );
 
@@ -398,19 +401,19 @@ class MemoryForm extends StatelessWidget {
               : Text('Fica na memória ${index + 1}, a primeira no barramento.'),
           value: on,
           onChanged: (enabled) {
-            if (enabled) {
-              _set(path, pending.savedAt(path) ?? {'size_bits': 32768});
-            } else {
-              pending.delete(path);
-              onChanged();
-            }
+            // Desligar guarda o valor e ligar o devolve: nada volta sozinho.
+            setCache(pending, side, index, enabled);
+            onChanged();
           },
         ),
         if (on)
-          _field('cache-size-$side-$index', 'Tamanho da cache, em bits', [
-            ...path,
-            'size_bits',
-          ], number: true),
+          _field(
+            'cache-size-$side-$index',
+            'Tamanho da cache, em bits',
+            [...path, 'size_bits'],
+            number: true,
+            after: () => rememberCache(pending, side),
+          ),
       ],
     );
   }
@@ -433,8 +436,9 @@ class MemoryForm extends StatelessWidget {
       ),
       value: on,
       onChanged: (enabled) {
+        // Só esta chave muda: o resto de `flash` é do que a pessoa editou.
         // Voltar ao estado salvo não deixa alteração nenhuma.
-        pending.revert(['flash']);
+        pending.revert(path);
         if (enabled != (pending.savedAt(path) != null)) {
           enabled ? pending.set(path, 'auto') : pending.delete(path);
         }
@@ -839,13 +843,7 @@ class MemoryForm extends StatelessWidget {
       children: [
         SideBySide(
           left: left,
-          right: _side(
-            context,
-            'data',
-            'Memória de dados',
-            'dados',
-            splits,
-          ),
+          right: _side(context, 'data', 'Memória de dados', 'dados', splits),
         ),
         for (final split in splits)
           ChipSplitCard(
