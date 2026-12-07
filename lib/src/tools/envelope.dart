@@ -127,7 +127,7 @@ Reply parseReply(RunResult result) {
   if (document['ok'] != true) {
     final error = document['error'] is Map
         ? document['error'] as Map
-        : const {};
+        : const <dynamic, dynamic>{};
     throw ToolsError(
       '${error['code'] ?? 'invalid_reply'}',
       '${error['message'] ?? 'O comando falhou sem dizer por quê.'}',

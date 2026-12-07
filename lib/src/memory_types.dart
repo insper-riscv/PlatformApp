@@ -293,7 +293,7 @@ int instructionGap(Object? document, int index) {
 /// Os tipos que o lado [side] aceita na placa, na ordem do `describe`; vazio
 /// num Tools que não os informa.
 List<String> memoryTypes(BoardInfo board, String side) => [
-  for (final type in board.memorySupport?.side(side).types ?? const [])
+  for (final type in board.memorySupport?.side(side).types ?? const <MemoryTypeSupport>[])
     type.type,
 ];
 
@@ -733,7 +733,7 @@ void _normalize(
   Map<String, List<Map<String, dynamic>>> lists,
 ) {
   final sameShape = _sameShape(pending, lists);
-  final shared = board.memorySupport?.sharedChips ?? const [];
+  final shared = board.memorySupport?.sharedChips ?? const <String>[];
   for (final side in memorySides) {
     for (final (i, memory) in lists[side]!.indexed) {
       final type = memory['type'];
@@ -777,7 +777,7 @@ void _write(
   PendingDocument pending,
   Map<String, List<Map<String, dynamic>>> lists,
 ) {
-  void diff(List<Object> path, Map<dynamic, dynamic> from, Map to) {
+  void diff(List<Object> path, Map<dynamic, dynamic> from, Map<dynamic, dynamic> to) {
     for (final key in from.keys) {
       if (!to.containsKey(key)) pending.delete([...path, '$key']);
     }
@@ -965,7 +965,7 @@ ChipSplit? _splitOf(Object? document, BoardInfo board, String type) {
 
 /// Os chips da placa que o documento divide entre os dois lados.
 List<ChipSplit> chipSplits(Object? document, BoardInfo board) => [
-  for (final type in board.memorySupport?.sharedChips ?? const [])
+  for (final type in board.memorySupport?.sharedChips ?? const <String>[])
     ?_splitOf(document, board, type),
 ];
 
@@ -1011,7 +1011,7 @@ void _splits(
   final document = {
     'memory': {...pending.current['memory'] as Map, ...lists},
   };
-  for (final type in board.memorySupport?.sharedChips ?? const []) {
+  for (final type in board.memorySupport?.sharedChips ?? const <String>[]) {
     final split = _splitOf(document, board, type);
     if (split != null) {
       if (split.offset == null || split.dataOffset == null) {

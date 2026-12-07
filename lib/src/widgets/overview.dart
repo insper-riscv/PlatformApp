@@ -402,7 +402,7 @@ class CoreOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final map = core is Map ? core as Map : const {};
+    final map = core is Map ? core as Map : const <dynamic, dynamic>{};
     final base =
         'rv${map['type'] ?? 32}${'${map['base'] ?? 'I'}'.toLowerCase()}';
     final listed = [
