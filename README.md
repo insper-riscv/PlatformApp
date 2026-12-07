@@ -4,6 +4,8 @@
 
 Aplicativo Flutter para Linux que cria e edita projetos Insper-RISC-V. As escolhas são do usuário; quem gera, confere e grava os arquivos é o `riscv-tools`, que o app roda na imagem Docker `dev_tools`.
 
+A interface está em português; os nomes em negrito neste documento são os rótulos da tela.
+
 ## 1. Instalar
 
 ### 1.1. Requisitos
@@ -53,11 +55,13 @@ No Wayland, com telas de escalas diferentes (por exemplo 125% numa e 100% na out
 
 ## 2. Criar um projeto
 
+A tela inicial tem dois modos, **Criar projeto** e **Abrir existente**. Para abrir, informe a **Pasta do projeto** (ou use **Escolher**) e clique em **Abrir**. A pasta em que os projetos novos são criados começa em `~/Insper-Projects`, e a última escolhida fica guardada nas preferências.
+
 A criação tem quatro páginas. Use **Próximo** e **Voltar**, ou clique no nome da página.
 
-1. **Início:** dê um nome, escolha a pasta, o alvo e a placa. As etiquetas mostram o que a placa tem. Marque as linguagens (C, C++ e Rust) que quer preparar; cada uma ganha a sua pasta em `software/`.
-2. **Core:** escolha a base e as extensões. Vêm marcadas as do padrão da placa.
-3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, o tipo, o endereço e o tamanho da ROM e da RAM e as caches. A memória de inicialização vai de 512 B a 128 MB, limitada pela memória interna da FPGA, e começa sempre em zero, a ROM vem depois dela e a RAM depois da ROM. Numa placa, a chave **Bancos A/B na FLASH** vem ligada; desligada, o programa usa a FLASH inteira e o boot salta direto para ele. A chave precisa do Tools 1.55.0 ou mais novo.
+1. **Início:** dê um nome, escolha a pasta (**Criar dentro de**), o alvo e a placa. As etiquetas mostram o que a placa tem. Marque as linguagens (C, C++ e Rust) que quer preparar; cada uma ganha a sua pasta em `software/`.
+2. **Core:** escolha a base e as extensões. Vêm marcadas as do padrão da placa. As que a memória ou o barramento exigem ficam ligadas e travadas (seção 3.9).
+3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, o tipo, o endereço e o tamanho da ROM e da RAM e as caches. A memória de inicialização vai de 512 B a 128 MB, limitada pela memória interna da FPGA, e começa sempre em zero, a ROM vem depois dela e a RAM depois da ROM. Numa placa, a chave **Bancos A/B** vem ligada; desligada, o programa usa a FLASH inteira e o boot salta direto para ele (seção 3.10). A chave precisa do Tools 1.55.0 ou mais novo.
 4. **Periféricos:** acrescente, ajuste ou remova periféricos (em **Pinos da placa por sinal**, escolha o pino de cada sinal ou deixe o padrão da placa), confira com **Conferir** e clique em **Criar projeto**. **Cancelar** interrompe a operação em andamento.
 
 Ao sair da primeira página o Tools monta um rascunho do projeto numa pasta provisória `.criando-*`, e as outras páginas editam esse rascunho. **Criar projeto** grava as escolhas, gera o hardware e leva o projeto para a pasta escolhida.
@@ -89,7 +93,21 @@ meu-projeto/
 
 Se o Tools encontra um erro, nada é gravado e os achados aparecem na parte de baixo da tela.
 
-As abas **Núcleo**, **Memória** e **Periféricos** têm os mesmos formulários da criação. O que eles não cobrem continua editável no bloco **Todos os campos** de cada uma. Projetos no formato antigo mostram a Memória só pelos campos.
+O editor tem uma aba para cada assunto.
+
+| Aba | O que mostra |
+| :--- | :--- |
+| Visão geral | O painel do projeto (seção 3.7) |
+| Núcleo | A base e as extensões, no mesmo formulário da criação |
+| Memória | As memórias, no mesmo formulário da criação |
+| Periféricos | Os periféricos e o console, no mesmo formulário da criação |
+| Outros | As seções do `platform.yaml` que nenhuma outra aba cobre, editáveis campo a campo |
+| Diagrama | Os diagramas do sistema e do núcleo (seção 3.8) |
+| Programas | Compilar, rodar e simular os programas, e a FPGA numa placa (seções 3.3 e 5) |
+| Software | As aplicações C, C++ e Rust (seção 3.5) |
+| ASIC | A geração e a conferência da netlist, só no alvo ASIC (seção 3.4) |
+
+O que os formulários de **Núcleo**, **Memória** e **Periféricos** não cobrem continua editável no bloco **Todos os campos** de cada uma. Projetos no formato antigo mostram a Memória só pelos campos.
 
 Os tipos de cada lado, o lugar em que cada um vale e quantos cabem vêm do `describe` da placa (`memory_support`). Com uma imagem do Tools que não o informa, o tipo das memórias só é mostrado.
 
@@ -133,7 +151,7 @@ Com instruções e dados no mesmo chip (SDRAM ou SRAM), aparece o bloco **Divis�
 
 No cartão de vídeo VGA, **Modo de vídeo** lista os modos da placa. Nem todo modo tem um relógio de pixel que o PLL faça com os relógios do projeto, e o Tools recusa os que não têm.
 
-A aba **Programas** compila os programas do projeto e os roda no Spike. Nos alvos de simulação e ASIC, **Simular** os roda no hardware. Um projeto criado com alguma linguagem marcada já traz o programa `tests/c/ola`.
+A aba **Programas** tem **Compilar**, que compila os programas do projeto (`tests/c` e `tests/asm`), e **Rodar no Spike**, que os roda no Spike. Nos alvos de simulação e ASIC, **Simular (GHDL/cocotb)** os roda no hardware. Um projeto criado com alguma linguagem marcada já traz o programa `tests/c/ola`.
 
 ### 3.4. Projetos ASIC
 
@@ -144,11 +162,11 @@ O alvo ASIC aparece na criação quando a base o oferece e precisa do Tools 1.51
 | Gerar projeto ASIC | Escreve o topo, as restrições de tempo, a lista de fontes e o manifesto de macros |
 | Conferir netlist | Sintetiza o projeto e mostra o relatório |
 
-O relatório traz os erros, as macros, as caixas-pretas encontradas, os bits sem reset e as células. A conferência é estrutural; rode os programas em **Simular** antes de considerar a netlist verificada.
+O relatório traz os erros, as macros, as caixas-pretas encontradas, os bits sem reset e as células. A conferência é estrutural; rode os programas em **Simular (GHDL/cocotb)** antes de considerar a netlist verificada.
 
 ### 3.5. Aplicação C, C++ ou Rust
 
-Num projeto novo, a aba **Software** cria as aplicações em C, C++ e Rust, cada uma em `software/<c|cpp|rust>`, com o SDK da base (`hardware/Platform/sdk`) e os drivers dos periféricos da plataforma. Depois de **Gerar**, os drivers são atualizados.
+Num projeto novo, a aba **Software** cria as aplicações em C, C++ e Rust, cada uma em `software/<c|cpp|rust>`, com o SDK da base (`hardware/Platform/sdk`) e os drivers dos periféricos da plataforma. Depois de **Gerar**, os drivers são atualizados; **Atualizar drivers** os atualiza a qualquer momento.
 
 1. Na linguagem que quiser, clique em **Criar em C**, **Criar em C++** ou **Criar em Rust**. As marcadas na criação do projeto já vêm criadas.
 2. Clique em **Abrir no VS Code** e escolha **Reopen in Container**.
@@ -167,6 +185,56 @@ Num projeto de placa salvo, o botão **Migrar para outra placa**, na barra do ed
 
 Enquanto houver uma pendência marcada como erro, o hardware não é gerado.
 
+### 3.7. Visão geral
+
+A aba mostra o projeto em cartões, sem formulário.
+
+| Cartão | Conteúdo |
+| :--- | :--- |
+| Resumo do projeto | Nome, alvo, placa, o caminho do `platform.yaml`, se há alterações não salvas e o resultado da última conferência desta sessão, com o botão **Conferir agora** |
+| Núcleo | A base, as extensões ligadas, as disponíveis e desligadas e o perfil formado, com o botão **Editar** |
+| Mapa de memória | Os blocos em ordem de endereço, com início e fim de cada um, e os buracos entre eles |
+| Janelas de periféricos | O endereço de início e o tamanho de cada janela |
+| Recursos da placa | A família, o dispositivo e as notas da placa |
+| Pinos da placa | Nome, pino, direção e se o pino foi conferido, com busca |
+
+Num projeto migrado, a lista **Pendências da migração** aparece no alto. Os botões **Editar** levam à aba do assunto.
+
+### 3.8. Diagrama
+
+A aba traz o diagrama do **Sistema (do arquivo salvo)**, o diagrama do **Núcleo**, que acompanha as extensões que estão na tela, e uma legenda com uma linha por extensão ligada. Cada linha lista o que a extensão acrescenta (`+`) e o que ela muda (`~`).
+
+Cada diagrama abre ajustado à área, para ser visto inteiro, e o zoom vai de 0,1x a 3x.
+
+| Gesto ou botão | Efeito |
+| :--- | :--- |
+| Roda do mouse | Rola a página |
+| Ctrl e roda | Muda o zoom em torno do cursor |
+| **Aumentar** e **Diminuir** | Mudam o zoom em 25% por clique, em torno do centro |
+| **Ajustar à área** | Mostra o desenho inteiro de novo |
+| Arrastar | Move o desenho |
+
+### 3.9. Extensões que o app liga sozinho
+
+O Tools recusa uma plataforma que precisa de uma extensão e não a tem, então o app liga a extensão no momento em que a escolha de memória ou de barramento a exige. Duas extensões entram nesse caso.
+
+| Extensão | O que faz | O app liga quando |
+| :--- | :--- | :--- |
+| Zifencei | Dá a instrução `fence.i`, que sincroniza a busca de instruções | Existe uma cache de instruções, uma memória de instruções no barramento ou uma RAM de dados que a busca de instruções alcança (`fetch`); uma cache só de dados não conta |
+| AccessFaults, com o Zicsr | Gera falha de acesso para endereços fora do mapa; o Zicsr traz os registradores de controle e status que ela usa | O barramento de endereços tem menos bits que o XLEN do núcleo |
+
+A busca pode guardar uma cópia do código mais velha que a que a BOOT_MEMORY gravou, e só o `fence.i` a faz enxergá-la. Na aba **Núcleo** (e na página **Core** da criação), cada extensão ligada assim aparece marcada e travada, com o motivo. O app nunca desliga uma extensão: quando o motivo some, ela continua marcada, mas solta, e pode ser desligada à mão.
+
+### 3.10. Bancos A/B
+
+Numa placa com FLASH, só a primeira memória de instruções leva os bancos A/B. A chave **Bancos A/B** na aba **Memória** vem ligada; com ela ligada, uma atualização grava um banco e mantém o outro, e o programa precisa caber em um banco.
+
+1. O tamanho mínimo da primeira memória de instruções é de dois setores de 4K, um para cada banco, e o tamanho é sempre múltiplo de 4K. O app ajusta o valor quando ele não atende.
+2. Quando a BOOT_MEMORY tem menos de 4K, a primeira memória de instruções começa em 4K, o alinhamento dos bancos.
+3. Com a chave desligada, o programa usa toda a memória de instruções e o boot salta direto para ele.
+
+Os alvos sem placa não têm bancos A/B.
+
 ## 4. Projetos antigos
 
 Projetos criados por versões anteriores, com a pasta `Insper-RISC-V/`, continuam abrindo para conferir, editar e gerar. Neles o Tools não deriva endereços nem interrupções a partir de uma alteração, então ajuste o que decorrer dela à mão.
@@ -177,7 +245,7 @@ Neles a aba **Software** só atualiza os drivers de uma aplicação C ou Rust qu
 
 Compilar o hardware e programar a placa requer o Quartus no computador.
 
-1. Instale o Quartus Prime Lite em `/opt/altera_lite`. Para outro lugar ou outra versão, defina `QUARTUS_ROOT` e `QUARTUS_VERSION` antes de abrir o app.
+1. Instale o Quartus Prime Lite em `/opt/altera_lite`. Para outro lugar ou outra versão, defina `QUARTUS_ROOT` e `QUARTUS_VERSION` antes de abrir o app; a versão padrão é `25.1std`.
 2. Num projeto de placa, salve ou gere as alterações e abra a aba **Programas**.
 3. Clique em **Compilar a FPGA**. Ao terminar, o app mostra a ocupação da lógica e se o tempo fechou.
 4. Para gravar, ligue a placa pelo cabo USB-Blaster e compile um programa com o botão **Compilar**.
@@ -186,13 +254,33 @@ Compilar o hardware e programar a placa requer o Quartus no computador.
 
 A gravação exige a imagem `dev_tools` com o Tools 1.52.0 ou mais novo.
 
-## 6. Desenvolvimento
+## 6. Configurações
 
-Para testar o app com outra imagem do Tools, montada no computador, abra-o com `PLATFORMAPP_TOOLS_IMAGE=nome:etiqueta`. O app usa essa imagem e não a baixa.
+O botão **Configurações**, na barra da tela inicial, abre dois cartões. Um ponto na engrenagem avisa que a base ou a imagem tem atualização.
 
-Os comandos de verificação estão no [guia de contribuição](CONTRIBUTING.md).
+| Cartão | O que mostra | Ações |
+| :--- | :--- | :--- |
+| Base (Platform e módulos) | A situação, a origem, a pasta, os módulos e os commits da Platform, local e remoto | **Origem para baixar de novo**, que vazio usa `insper-riscv/Platform` e vale quando não há cópia na pasta da base; **Baixar a base** ou **Atualizar a base** |
+| Tools (imagem Docker dev_tools) | A situação, a imagem em uso, o digest em uso e o do GitHub (GHCR) e a data de criação | **Baixar imagem** ou **Atualizar imagem** |
 
-## 7. Licença
+**Verificar atualizações**, na barra da própria tela, consulta de novo o GitHub e a imagem.
+
+## 7. Desenvolvimento
+
+As variáveis de ambiente que o app e o pacote leem são estas.
+
+| Variável | Efeito |
+| :--- | :--- |
+| `PLATFORMAPP_TOOLS_IMAGE` | Usa a imagem do Tools indicada (`nome:etiqueta`), montada no computador, e não a baixa |
+| `QUARTUS_ROOT` | Pasta do Quartus, padrão `/opt/altera_lite` |
+| `QUARTUS_VERSION` | Versão do Quartus, padrão `25.1std` |
+| `XDG_CACHE_HOME` | Muda a pasta do cache; a base fica em `$XDG_CACHE_HOME/riscv-tools/base`, e sem a variável em `~/.cache/riscv-tools/base` |
+| `FLUTTER_LINUX_RENDERER` | Quando definida, o app não escolhe sozinho o desenho por software das telas de escalas diferentes (seção 1.5) |
+| `FLUTTER` | Caminho do `flutter` usado pelo `tool/build_package.sh` (seção 1.2) |
+
+Os comandos de verificação, as variáveis dos testes e os scripts de `tool/` estão no [guia de contribuição](CONTRIBUTING.md).
+
+## 8. Licença
 
 O repositório é distribuído sob a [Apache License, Version 2.0](LICENSE).
 
