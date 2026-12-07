@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'memory_types.dart';
@@ -659,25 +661,151 @@ class _DiagramPainter extends CustomPainter {
   bool shouldRepaint(_DiagramPainter old) => old.diagram != diagram || old.scheme != scheme;
 }
 
-/// O diagrama com zoom e arraste.
-class DiagramView extends StatelessWidget {
+/// O diagrama com zoom e arraste. A roda do mouse rola a página; o zoom é com
+/// Ctrl e a roda ou com os botões, e arrastar move o desenho. Ele abre
+/// ajustado à área, para se ver inteiro.
+class DiagramView extends StatefulWidget {
   const DiagramView({super.key, required this.diagram, this.height = 520});
   final Diagram diagram;
   final double height;
 
   @override
+  State<DiagramView> createState() => _DiagramViewState();
+}
+
+class _DiagramViewState extends State<DiagramView> {
+  static const _minScale = 0.1;
+  static const _maxScale = 3.0;
+
+  final _controller = TransformationController();
+  Size _viewport = Size.zero;
+  Size? _fittedFor;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double get _scale => _controller.value.entry(0, 0);
+
+  /// A matriz que mostra o desenho inteiro, centrado, sem passar do tamanho 1.
+  Matrix4 _fit() {
+    final d = widget.diagram.size;
+    if (_viewport.isEmpty || d.isEmpty) return Matrix4.identity();
+    final s = math.min(
+      1.0,
+      math.min(_viewport.width / d.width, _viewport.height / d.height),
+    ).clamp(_minScale, 1.0);
+    final dx = math.max(0.0, (_viewport.width - d.width * s) / 2);
+    final dy = math.max(0.0, (_viewport.height - d.height * s) / 2);
+    return Matrix4.translationValues(dx, dy, 0) *
+        Matrix4.diagonal3Values(s, s, 1);
+  }
+
+  void _refit() => _controller.value = _fit();
+
+  /// Muda o zoom por [factor] em torno de [focal] (o centro, se não vier).
+  void _zoom(double factor, [Offset? focal]) {
+    final now = _scale;
+    final next = (now * factor).clamp(_minScale, _maxScale);
+    final applied = next / now;
+    final c = focal ?? Offset(_viewport.width / 2, _viewport.height / 2);
+    _controller.value =
+        Matrix4.translationValues(c.dx, c.dy, 0) *
+        Matrix4.diagonal3Values(applied, applied, 1) *
+        Matrix4.translationValues(-c.dx, -c.dy, 0) *
+        _controller.value;
+  }
+
+  /// Ctrl com a roda dá zoom. Sem Ctrl o evento fica para a página rolar.
+  void _wheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    if (!HardwareKeyboard.instance.isControlPressed) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (e) {
+      final scroll = e as PointerScrollEvent;
+      _zoom(scroll.scrollDelta.dy < 0 ? 1.1 : 1 / 1.1, scroll.localPosition);
+    });
+  }
+
+  @override
+  void didUpdateWidget(DiagramView old) {
+    super.didUpdateWidget(old);
+    if (old.diagram.size != widget.diagram.size) _fittedFor = null;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      height: height,
-      decoration: BoxDecoration(border: Border.all(color: scheme.outlineVariant), borderRadius: BorderRadius.circular(8)),
+      height: widget.height,
+      decoration: BoxDecoration(
+        border: Border.all(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+      ),
       clipBehavior: Clip.antiAlias,
-      child: InteractiveViewer(
-        constrained: false,
-        minScale: 0.3,
-        maxScale: 3,
-        boundaryMargin: const EdgeInsets.all(40),
-        child: CustomPaint(size: diagram.size, painter: _DiagramPainter(diagram, scheme)),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          _viewport = box.biggest;
+          // Ajusta na primeira vez, ou quando o desenho muda de tamanho.
+          if (_fittedFor != widget.diagram.size) {
+            _fittedFor = widget.diagram.size;
+            _controller.value = _fit();
+          }
+          return Stack(
+            children: [
+              Listener(
+                onPointerSignal: _wheel,
+                child: InteractiveViewer(
+                  transformationController: _controller,
+                  constrained: false,
+                  // Sem isto a roda do mouse daria zoom e rolaria a página ao
+                  // mesmo tempo; o zoom é nosso (Ctrl e botões).
+                  scaleEnabled: false,
+                  minScale: _minScale,
+                  maxScale: _maxScale,
+                  boundaryMargin: const EdgeInsets.all(400),
+                  child: CustomPaint(
+                    size: widget.diagram.size,
+                    painter: _DiagramPainter(widget.diagram, scheme),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Material(
+                  color: scheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(8),
+                  elevation: 1,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        key: const ValueKey('diagram-zoom-out'),
+                        tooltip: 'Diminuir (Ctrl e roda para baixo)',
+                        icon: const Icon(Icons.remove),
+                        onPressed: () => _zoom(1 / 1.25),
+                      ),
+                      IconButton(
+                        key: const ValueKey('diagram-zoom-in'),
+                        tooltip: 'Aumentar (Ctrl e roda para cima)',
+                        icon: const Icon(Icons.add),
+                        onPressed: () => _zoom(1.25),
+                      ),
+                      IconButton(
+                        key: const ValueKey('diagram-fit'),
+                        tooltip: 'Ajustar à área',
+                        icon: const Icon(Icons.fit_screen),
+                        onPressed: _refit,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

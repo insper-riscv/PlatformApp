@@ -11,6 +11,7 @@ import '../diagram.dart';
 import '../memory_types.dart';
 import '../project.dart';
 import '../quartus.dart';
+import '../required_extensions.dart';
 import '../software.dart';
 import '../tools/api.dart';
 import '../tools/changes.dart';
@@ -22,6 +23,7 @@ import '../widgets/core_picker.dart';
 import '../widgets/document_editor.dart';
 import '../widgets/memory_form.dart';
 import '../widgets/migration.dart';
+import '../widgets/overview.dart';
 import '../widgets/panels.dart';
 import '../widgets/peripherals_form.dart';
 import 'migrate_page.dart';
@@ -76,6 +78,9 @@ class _EditorPageState extends State<EditorPage> {
 
   /// O programa escolhido para a placa.
   String? _boardProgram;
+
+  /// O resultado do último Conferir, para a Visão geral.
+  CheckSummary? _lastCheck;
 
   late final Quartus? _quartus =
       widget.quartus ?? Quartus.find(Platform.environment);
@@ -205,27 +210,38 @@ class _EditorPageState extends State<EditorPage> {
   }
 
   /// Confere sem gravar: com alterações, o que o `apply` faria.
-  Future<void> _check() => _run('Conferindo', (operation) async {
-    if (_dirty) {
-      final answer = await _api.apply(
-        _project,
-        _pending!.changes,
-        revision: _view!.revision,
-        derive: _derive,
-        dryRun: true,
-        operation: operation,
-      );
-      _problems = answer.problems;
-      _status =
-          'As alterações passam.${_derived(answer.value)} Nada foi gravado.';
-    } else {
-      final answer = await _api.check(_project, operation: operation);
-      _problems = answer.problems;
-      _status = answer.value
-          ? 'A plataforma passa na conferência.'
-          : 'A plataforma tem erros.';
+  Future<void> _check() async {
+    CheckSummary? result;
+    final ok = await _run('Conferindo', (operation) async {
+      if (_dirty) {
+        final answer = await _api.apply(
+          _project,
+          _pending!.changes,
+          revision: _view!.revision,
+          derive: _derive,
+          dryRun: true,
+          operation: operation,
+        );
+        _problems = answer.problems;
+        result = CheckSummary.of(answer.problems, passed: true);
+        _status =
+            'As alterações passam.${_derived(answer.value)} Nada foi gravado.';
+      } else {
+        final answer = await _api.check(_project, operation: operation);
+        _problems = answer.problems;
+        result = CheckSummary.of(answer.problems, passed: answer.value);
+        _status = answer.value
+            ? 'A plataforma passa na conferência.'
+            : 'A plataforma tem erros.';
+      }
+    });
+    if (!mounted) return;
+    // Uma conferência que o Tools recusou com achados também é um resultado.
+    if (!ok && result == null && _problems.isNotEmpty) {
+      result = CheckSummary.of(_problems, passed: false);
     }
-  });
+    if (result != null) setState(() => _lastCheck = result);
+  }
 
   String _derived(ApplyResult result) => result.derived.isEmpty
       ? ''
@@ -375,8 +391,19 @@ class _EditorPageState extends State<EditorPage> {
     });
   }
 
-  void _rawChanged() => setState(() => _rawEdits++);
-  void _formChanged() => setState(() => _formEdits++);
+  void _rawChanged() => setState(() {
+    _rawEdits++;
+    _lastCheck = _lastCheck?.asStale;
+  });
+  void _formChanged() {
+    // O que a memória pede do núcleo (Zifencei, AccessFaults) é ligado sozinho.
+    final pending = _pending;
+    if (pending != null) syncRequiredExtensions(pending);
+    setState(() {
+      _formEdits++;
+      _lastCheck = _lastCheck?.asStale;
+    });
+  }
 
   // ---- telas ------------------------------------------------------------
 
@@ -584,42 +611,24 @@ class _EditorPageState extends State<EditorPage> {
             ),
           ),
         ),
-      SelectableText('Plataforma: ${view.platform}'),
-      Text('Alvo: ${_targetName(view.target)}'),
-      Text('Placa: ${board?.title ?? view.board ?? 'nenhuma'}'),
-      Text('Perfil do núcleo: ${view.profile ?? 'não informado'}'),
-      const SizedBox(height: 8),
-      _title('Mapa resolvido (do arquivo salvo)'),
-      _regions(view),
-      if (board != null) ...[
-        _title('Placa'),
-        Text('${board.family} · ${board.device}'),
-        for (final note in board.notes) Text('• $note'),
-        ExpansionTile(
-          title: Text('Pinos (${board.pins.length}, só leitura)'),
-          children: [
-            for (final pin in board.pins)
-              ListTile(
-                dense: true,
-                title: Text(
-                  '${pin.name}${pin.conflict ? '  (compartilhado)' : ''}',
-                ),
-                trailing: Text(
-                  '${pin.pin} · ${pin.direction} · ${pin.confirmed}',
-                ),
-              ),
-          ],
+      Builder(
+        builder: (tabs) => OverviewBody(
+          view: view,
+          projectName: _project.name,
+          board: board,
+          profiles: _description?.profiles,
+          dirty: _dirty,
+          check: _lastCheck,
+          busy: _busy,
+          boardLoading:
+              board == null && _description == null && view.board != null,
+          onCheck: _check,
+          onOpenTab: (tab) =>
+              DefaultTabController.of(tabs).animateTo(tab.position),
         ),
-      ],
+      ),
     ]);
   }
-
-  static String _targetName(String target) => switch (target) {
-    'fpga' => 'Placa FPGA',
-    'simulation' => 'Simulação',
-    'asic' => 'ASIC',
-    _ => target,
-  };
 
   Widget _regions(PlatformView view) {
     Widget line(String text) =>
@@ -688,7 +697,7 @@ class _EditorPageState extends State<EditorPage> {
         profiles: profiles,
         base: base,
         selected: selected,
-        narrowAddress: hasNarrowAddress(_pending!.current),
+        required: requiredExtensions(_pending!.current),
         onChanged: (to, chosen) {
           if (to != base) {
             _pending!

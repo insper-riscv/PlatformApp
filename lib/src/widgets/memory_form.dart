@@ -196,15 +196,21 @@ class MemoryForm extends StatelessWidget {
     final board = this.board;
     final chip = board == null ? null : chipBytes(board, type);
     final capacity = chip == null ? null : chipCapacityText(chip);
+    // Só a primeira memória de instruções leva os bancos A/B.
+    final banked = side == 'instructions' && index == 0 && _banked;
+    final notes = [
+      if (capacity != null) 'O chip desta placa tem $capacity.',
+      if (banked)
+        'Com os bancos A/B o mínimo é ${sizeText(_bankMinimum)}, em múltiplos '
+            'de 4K: o app ajusta.',
+    ];
     return TextFormField(
       key: ValueKey('size-$side-$index'),
       initialValue:
           '${valueAt(pending.current, ['memory', side, index, 'size']) ?? ''}',
       decoration: InputDecoration(
         labelText: 'Tamanho (ex.: 64K)',
-        helperText: capacity == null
-            ? null
-            : 'O chip desta placa tem $capacity.',
+        helperText: notes.isEmpty ? null : notes.join(' '),
         helperMaxLines: 3,
       ),
       autovalidateMode: AutovalidateMode.always,
@@ -218,6 +224,7 @@ class MemoryForm extends StatelessWidget {
         final value = text.trim();
         if (value.isEmpty) return;
         pending.set(['memory', side, index, 'size'], value);
+        if (banked) _fitBankSize();
         _arranged();
       },
     );
@@ -467,9 +474,27 @@ class MemoryForm extends StatelessWidget {
         // Uma BOOT menor que 4K muda onde a primeira memória começa.
         final boot = _bootEnd;
         if (boot != null && boot < 4096) _moveFirst(_glued(boot));
-        onChanged();
+        _fitBankSize();
+        _arranged();
       },
     );
+  }
+
+  /// O menor tamanho da primeira memória de instruções com os bancos A/B: dois
+  /// setores de 4K, um para cada banco, que leva um cabeçalho e o programa.
+  static const _bankMinimum = 2 * 4096;
+
+  /// Com os bancos A/B o tamanho da primeira memória de instruções é no mínimo
+  /// de dois setores e múltiplo do setor; o que o Tools recusaria ("o banco B
+  /// não tem lugar para um programa") o app já ajusta.
+  void _fitBankSize() {
+    if (!_banked) return;
+    const path = <Object>['memory', 'instructions', 0, 'size'];
+    final bytes = parseBytes(valueAt(pending.current, path));
+    if (bytes == null) return;
+    final least = bytes < _bankMinimum ? _bankMinimum : bytes;
+    final fitted = (least + 4095) ~/ 4096 * 4096;
+    if (fitted != bytes) pending.set(path, sizeText(fitted));
   }
 
   static const _bootStoragePath = <Object>['memory', 'boot', 'storage'];
@@ -954,23 +979,6 @@ class MemoryForm extends StatelessWidget {
         onChanged: (text) {
           final bits = int.tryParse(text.trim());
           if (bits == null) return;
-          // Endereço mais estreito que o XLEN liga AccessFaults (e Zicsr, que
-          // ele exige); na página do núcleo elas ficam travadas.
-          if (bits >= 16 && bits < xlen) {
-            final listed = [
-              for (final e
-                  in pending.current['core']?['extensions'] ?? const [])
-                '$e',
-            ];
-            final lower = {for (final e in listed) e.toLowerCase()};
-            final missing = [
-              for (final e in const ['Zicsr', 'AccessFaults'])
-                if (!lower.contains(e.toLowerCase())) e,
-            ];
-            if (missing.isNotEmpty) {
-              pending.set(['core', 'extensions'], [...listed, ...missing]);
-            }
-          }
           // 32 é o padrão: não precisa ser escrito.
           if (bits == 32 && pending.savedAt(['address_bits']) == null) {
             pending.delete(['address_bits']);

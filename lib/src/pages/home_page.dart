@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../memory_types.dart';
+import '../required_extensions.dart';
 import '../project.dart';
 import '../project_create.dart';
 import '../software.dart';
@@ -467,7 +468,11 @@ class _HomePageState extends State<HomePage> {
     final target = d.target(_target);
     final board = target?.needsBoard ?? false ? d.board(_board) : null;
     final draft = _draft;
-    void changed() => setState(() {});
+    void changed() {
+      // O que a memória pede do núcleo (Zifencei, AccessFaults) é ligado sozinho.
+      if (draft != null) syncRequiredExtensions(draft.pending);
+      setState(() {});
+    }
 
     Widget title(String text) => Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 8),
@@ -554,7 +559,7 @@ class _HomePageState extends State<HomePage> {
           profiles: d.profiles,
           base: current.base,
           selected: current.selected,
-          narrowAddress: hasNarrowAddress(draft.pending.current),
+          required: requiredExtensions(draft.pending.current),
           onChanged: (base, selected) {
             draft.pending
               ..set(['core', 'type'], int.parse(base.substring(2, 4)))

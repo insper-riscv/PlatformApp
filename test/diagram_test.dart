@@ -1,3 +1,5 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:platform_app/src/diagram.dart';
@@ -63,5 +65,80 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  group('o zoom do diagrama', () {
+    final controller = ScrollController();
+
+    /// O diagrama dentro de uma página que rola, como no editor.
+    Future<TransformationController> show(WidgetTester tester) async {
+      final d = buildCpuDiagram(['M', 'Zicntr'], implies: implies);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              controller: controller,
+              children: [
+                DiagramView(diagram: d, height: 300),
+                const SizedBox(height: 2000),
+              ],
+            ),
+          ),
+        ),
+      );
+      return tester
+          .widget<InteractiveViewer>(find.byType(InteractiveViewer))
+          .transformationController!;
+    }
+
+    Future<void> wheel(WidgetTester tester, double dy) async {
+      final pointer = TestPointer(1, PointerDeviceKind.mouse);
+      final at = tester.getCenter(find.byType(DiagramView));
+      await tester.sendEventToBinding(pointer.hover(at));
+      await tester.sendEventToBinding(pointer.scroll(Offset(0, dy)));
+      await tester.pump();
+    }
+
+    testWidgets('abre ajustado à área, com o desenho inteiro', (tester) async {
+      final transform = await show(tester);
+      expect(transform.value.entry(0, 0), lessThanOrEqualTo(1.0));
+      expect(transform.value.entry(0, 0), greaterThanOrEqualTo(0.1));
+    });
+
+    testWidgets('a roda sem Ctrl rola a página e não dá zoom', (tester) async {
+      final transform = await show(tester);
+      final before = transform.value.clone();
+      await wheel(tester, 120);
+      expect(controller.offset, greaterThan(0));
+      expect(transform.value, before);
+    });
+
+    testWidgets('Ctrl e a roda dão zoom e não rolam a página', (tester) async {
+      final transform = await show(tester);
+      final scale = transform.value.entry(0, 0);
+      final offset = controller.offset;
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await wheel(tester, -120);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      expect(transform.value.entry(0, 0), greaterThan(scale));
+      expect(controller.offset, offset);
+    });
+
+    testWidgets('os botões dão zoom e o ajuste volta ao início', (
+      tester,
+    ) async {
+      final transform = await show(tester);
+      final start = transform.value.entry(0, 0);
+      await tester.tap(find.byKey(const ValueKey('diagram-zoom-in')));
+      await tester.pump();
+      expect(transform.value.entry(0, 0), greaterThan(start));
+      await tester.tap(find.byKey(const ValueKey('diagram-zoom-out')));
+      await tester.tap(find.byKey(const ValueKey('diagram-zoom-out')));
+      await tester.pump();
+      expect(transform.value.entry(0, 0), lessThan(start));
+      await tester.tap(find.byKey(const ValueKey('diagram-fit')));
+      await tester.pump();
+      expect(transform.value.entry(0, 0), closeTo(start, 1e-9));
+    });
   });
 }
