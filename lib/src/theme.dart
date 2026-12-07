@@ -32,9 +32,13 @@ ThemeData insperTheme(Brightness brightness) {
     onSurface: dark ? const Color(0xFFF2F2F2) : _ink,
     surfaceContainerHighest: dark ? _nightCard : const Color(0xFFF2F2F2),
     primaryContainer: dark ? const Color(0xFF5A1313) : const Color(0xFFFFE3E3),
-    onPrimaryContainer: dark ? const Color(0xFFFFD6D6) : const Color(0xFF5A0000),
+    onPrimaryContainer: dark
+        ? const Color(0xFFFFD6D6)
+        : const Color(0xFF5A0000),
     tertiaryContainer: dark ? const Color(0xFF14463A) : const Color(0xFFD4F4EA),
-    onTertiaryContainer: dark ? const Color(0xFFD4F4EA) : const Color(0xFF0B3A2E),
+    onTertiaryContainer: dark
+        ? const Color(0xFFD4F4EA)
+        : const Color(0xFF0B3A2E),
     outline: dark ? _gray : _border,
   );
   return ThemeData(

@@ -102,7 +102,8 @@ class ToolsRunner {
     this.environment = const {},
     this.mounts = const [],
     this.killInterval = const Duration(milliseconds: 500),
-  }) : image = image ?? toolsImage, _start = start ?? Process.start;
+  }) : image = image ?? toolsImage,
+       _start = start ?? Process.start;
 
   final ProcessStarter _start;
   final String image;
