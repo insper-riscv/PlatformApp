@@ -24,7 +24,7 @@ Linux with Flutter **3.50** (Dart 3.14). To use the app, and not only to develop
 ```bash
 flutter pub get
 dart format -o none --set-exit-if-changed .
-flutter analyze
+dart analyze --fatal-infos
 flutter test
 flutter build linux --release
 ```

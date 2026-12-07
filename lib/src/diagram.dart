@@ -371,14 +371,16 @@ Diagram buildTopDiagram(
   const maxCols = 5;
   const width = busX + maxCols * (cellW + cellGap) + 24;
 
-  final memory = document['memory'] is Map ? document['memory'] as Map : const {};
-  List<Map> segments(String side) => [
+  final Map<dynamic, dynamic> memory = document['memory'] is Map
+      ? document['memory'] as Map<dynamic, dynamic>
+      : const {};
+  List<Map<dynamic, dynamic>> segments(String side) => [
     if (memory[side] is List)
       for (final s in memory[side] as List)
         if (s is Map) s,
   ];
 
-  ({String label, String sub, BoxTone tone}) item(String title, Map s) => (
+  ({String label, String sub, BoxTone tone}) item(String title, Map<dynamic, dynamic> s) => (
     label: s['type'] == null ? title : '$title (${s['type']})',
     sub: [
       '${s['base'] ?? '?'}${s['_end'] == null ? '' : ' a ${s['_end']}'} · '
@@ -389,7 +391,7 @@ Diagram buildTopDiagram(
   );
 
   // Uma faixa: o barramento e as caixas abaixo dele. Devolve a altura usada.
-  double band(double y0, String title, List<({String label, String sub, BoxTone tone})> items, List<Map> side) {
+  double band(double y0, String title, List<({String label, String sub, BoxTone tone})> items, List<Map<dynamic, dynamic>> side) {
     const laneH = 34.0;
     final caches = [
       for (final s in side)
@@ -425,7 +427,7 @@ Diagram buildTopDiagram(
   final data = segments('data');
   const top = 36.0;
   // Depois da primeira memória a `base` não é escrita: ela segue a anterior.
-  List<Map> based(String side) {
+  List<Map<dynamic, dynamic>> based(String side) {
     final slots = memorySlots(
       document,
       side,
@@ -449,7 +451,7 @@ Diagram buildTopDiagram(
   // cada buraco entre elas.
   List<({String label, String sub, BoxTone tone})> sideItems(
     String side,
-    List<Map> placed,
+    List<Map<dynamic, dynamic>> placed,
   ) {
     final title = side == 'data' ? 'Dados' : 'Instruções';
     final slots = memorySlots(
@@ -479,7 +481,7 @@ Diagram buildTopDiagram(
 
   final placed = based('instructions');
   final hI = band(top, 'Barramento de instruções', [
-    if (memory['boot'] case final Map boot) item('BOOT_MEMORY', boot),
+    if (memory['boot'] case final Map<dynamic, dynamic> boot) item('BOOT_MEMORY', boot),
     ...sideItems('instructions', placed),
   ], instructions);
   final yD = top + hI + 16;
@@ -699,8 +701,11 @@ class _DiagramViewState extends State<DiagramView> {
     ).clamp(_minScale, 1.0);
     final dx = math.max(0.0, (_viewport.width - d.width * s) / 2);
     final dy = math.max(0.0, (_viewport.height - d.height * s) / 2);
-    return Matrix4.translationValues(dx, dy, 0) *
-        Matrix4.diagonal3Values(s, s, 1);
+    return Matrix4.translationValues(
+      dx,
+      dy,
+      0,
+    ).multiplied(Matrix4.diagonal3Values(s, s, 1));
   }
 
   void _refit() => _controller.value = _fit();
@@ -711,11 +716,10 @@ class _DiagramViewState extends State<DiagramView> {
     final next = (now * factor).clamp(_minScale, _maxScale);
     final applied = next / now;
     final c = focal ?? Offset(_viewport.width / 2, _viewport.height / 2);
-    _controller.value =
-        Matrix4.translationValues(c.dx, c.dy, 0) *
-        Matrix4.diagonal3Values(applied, applied, 1) *
-        Matrix4.translationValues(-c.dx, -c.dy, 0) *
-        _controller.value;
+    _controller.value = Matrix4.translationValues(c.dx, c.dy, 0)
+        .multiplied(Matrix4.diagonal3Values(applied, applied, 1))
+        .multiplied(Matrix4.translationValues(-c.dx, -c.dy, 0))
+        .multiplied(_controller.value);
   }
 
   /// Ctrl com a roda dá zoom. Sem Ctrl o evento fica para a página rolar.

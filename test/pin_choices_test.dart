@@ -117,7 +117,7 @@ void main() {
   ) async {
     final pending = PendingDocument({
       'peripherals': {
-        'CARD': {'kind': 'sd_spi', 'base': '0x80220000', 'pins': {}},
+        'CARD': {'kind': 'sd_spi', 'base': '0x80220000', 'pins': <String, Object?>{}},
       },
     });
     await show(tester, pending);
