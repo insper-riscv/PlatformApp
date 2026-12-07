@@ -45,6 +45,8 @@ The Tools responses used in tests live in `test/fixtures/api/` and are generated
 tool/generate_fixtures.sh /path/Tools /path/Insper-RISC-V
 ```
 
+The `/path/Insper-RISC-V` is optional. The generator uses the `origin/main` of Tools and the published Platform; for a Tools or a Platform not yet published, set `TOOLS_REF=<commit>` and `PLATFORM_SOURCE=<Platform clone>`.
+
 The ASIC target responses (`asic_*.json`) come from another script, which uses the `HEAD` commit of each repository. `Memory` and `Peripherals` are optional and overlay the modules that `Platform` pins.
 
 ```bash
@@ -57,17 +59,39 @@ The end-to-end tests create projects with Docker and the network. `e2e_scenarios
 PAPP_E2E=1 flutter test test/e2e_test.dart test/e2e_scenarios_test.dart
 ```
 
-For a Tools or a Platform not yet published, use `PLATFORMAPP_TOOLS_IMAGE=name:tag` and `PAPP_E2E_BASE=/path/Platform`.
+For a Tools or a Platform not yet published, use `PLATFORMAPP_TOOLS_IMAGE=name:tag` and `PAPP_E2E_BASE=/path/Platform`. The end-to-end tests read these variables.
+
+| Variable | Effect |
+| :--- | :--- |
+| `PAPP_E2E` | With `1`, turns the end-to-end tests on; without it they are skipped |
+| `PAPP_E2E_BASE` | The base origin (folder or remote), in place of the published `Platform` |
+| `PAPP_E2E_BASE_FOLDER` | An already copied base, the `base` folder, used by the Zifencei and free-data tests |
+| `PAPP_E2E_KEEP` | A folder where the scenario projects are kept, to look at later |
+| `PAPP_E2E_VENV` | The Python environment of a Tools, mounted in the container in place of the one the image brings |
+| `PAPP_E2E_TOOLS` | The code of that Tools, mounted in the container along with the environment |
+| `PAPP_E2E_PYTHON` | A Python folder, mounted in the container along with the environment |
+| `PAPP_E2E_PATH` | The `PATH` that follows the environment, default `/usr/local/bin:/usr/bin:/bin` |
 
 The app does not repeat platform rules in Dart. What depends on board, target or profile comes from `describe`, and Tools does the checking.
 
-## 5. Pull Requests
+## 5. Package
+
+`tool/build_package.sh` builds the app and writes to `dist/` the `tar.gz`, the `.deb` (when `dpkg-deb` is present) and `SHA256SUMS`, for the architecture of the machine it runs on.
+
+| Machine architecture | `tar.gz` name | `.deb` |
+| :--- | :--- | :--- |
+| x86_64 | `platformapp-<version>-linux-x64.tar.gz` | `platformapp_<version>_amd64.deb` |
+| aarch64 | `platformapp-<version>-linux-arm64.tar.gz` | `platformapp_<version>_arm64.deb` |
+
+Any other architecture ends with an error. The `linux/packaging/install.sh` and `uninstall.sh` scripts go into the `tar.gz`, and the `.desktop` and the icon into both formats.
+
+## 6. Pull Requests
 
 1. One subject per PR, always to `main`.
 2. The description says what changes, what was verified and what was not.
 3. Signed commits.
 
-## 6. License
+## 7. License
 
 Contributions are distributed under Apache 2.0, the license in the `LICENSE` file.
 
