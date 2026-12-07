@@ -293,7 +293,8 @@ int instructionGap(Object? document, int index) {
 /// Os tipos que o lado [side] aceita na placa, na ordem do `describe`; vazio
 /// num Tools que não os informa.
 List<String> memoryTypes(BoardInfo board, String side) => [
-  for (final type in board.memorySupport?.side(side).types ?? const <MemoryTypeSupport>[])
+  for (final type
+      in board.memorySupport?.side(side).types ?? const <MemoryTypeSupport>[])
     type.type,
 ];
 
@@ -777,7 +778,11 @@ void _write(
   PendingDocument pending,
   Map<String, List<Map<String, dynamic>>> lists,
 ) {
-  void diff(List<Object> path, Map<dynamic, dynamic> from, Map<dynamic, dynamic> to) {
+  void diff(
+    List<Object> path,
+    Map<dynamic, dynamic> from,
+    Map<dynamic, dynamic> to,
+  ) {
     for (final key in from.keys) {
       if (!to.containsKey(key)) pending.delete([...path, '$key']);
     }

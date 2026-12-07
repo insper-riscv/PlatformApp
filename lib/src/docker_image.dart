@@ -14,7 +14,11 @@ class ToolsImageInfo {
   /// Digest do manifesto da imagem baixada, ou null se não foi baixada.
   static Future<String?> local() async {
     final r = await _run('docker', [
-      'image', 'inspect', toolsImage, '--format', '{{json .RepoDigests}}',
+      'image',
+      'inspect',
+      toolsImage,
+      '--format',
+      '{{json .RepoDigests}}',
     ]);
     if (r.exitCode != 0) return null;
     return _digest.firstMatch('${r.stdout}')?.group(0);
@@ -23,7 +27,11 @@ class ToolsImageInfo {
   /// Data de criação da imagem baixada, ou null.
   static Future<String?> created() async {
     final r = await _run('docker', [
-      'image', 'inspect', toolsImage, '--format', '{{.Created}}',
+      'image',
+      'inspect',
+      toolsImage,
+      '--format',
+      '{{.Created}}',
     ]);
     if (r.exitCode != 0) return null;
     final text = '${r.stdout}'.trim();
@@ -33,49 +41,73 @@ class ToolsImageInfo {
   /// Digest que o GHCR publica para a tag `latest`, ou null se a consulta
   /// falhou (sem rede, por exemplo).
   static Future<String?> remote() async {
-    final r = await _run('docker', ['buildx', 'imagetools', 'inspect', toolsImage]);
+    final r = await _run('docker', [
+      'buildx',
+      'imagetools',
+      'inspect',
+      toolsImage,
+    ]);
     if (r.exitCode != 0) return null;
-    final line = RegExp(r'^Digest:\s+(sha256:[0-9a-f]{64})', multiLine: true)
-        .firstMatch('${r.stdout}');
+    final line = RegExp(
+      r'^Digest:\s+(sha256:[0-9a-f]{64})',
+      multiLine: true,
+    ).firstMatch('${r.stdout}');
     return line?.group(1);
   }
 
   /// Baixa a imagem publicada hoje, avisando o progresso por [onProgress].
   /// Usa a API do daemon pelo socket (bytes de cada camada); sem acesso ao
   /// socket, cai no `docker pull`, sem progresso (fração nula).
-  static Future<RunResult> pull({String? image, void Function(PullProgress progress)? onProgress}) async {
+  static Future<RunResult> pull({
+    String? image,
+    void Function(PullProgress progress)? onProgress,
+  }) async {
     image ??= toolsImage;
     final viaApi = await _pullViaApi(image, onProgress);
     if (viaApi != null) return viaApi;
-    final r = await _run('docker', ['pull', image], timeout: const Duration(minutes: 30));
+    final r = await _run('docker', [
+      'pull',
+      image,
+    ], timeout: const Duration(minutes: 30));
     return RunResult(r.exitCode, '${r.stdout}', '${r.stderr}');
   }
 
   /// O socket do Docker, ou null se não existe.
   static String? get _socketPath {
-    for (final p in ['/var/run/docker.sock', '${Platform.environment['XDG_RUNTIME_DIR'] ?? ''}/docker.sock']) {
+    for (final p in [
+      '/var/run/docker.sock',
+      '${Platform.environment['XDG_RUNTIME_DIR'] ?? ''}/docker.sock',
+    ]) {
       if (File(p).existsSync()) return p;
     }
     return null;
   }
 
-  static Future<RunResult?> _pullViaApi(String image, void Function(PullProgress progress)? onProgress) async {
+  static Future<RunResult?> _pullViaApi(
+    String image,
+    void Function(PullProgress progress)? onProgress,
+  ) async {
     final socket = _socketPath;
     if (socket == null) return null;
     final progress = PullProgress();
     final log = StringBuffer();
     final client = HttpClient()
-      ..connectionFactory = (uri, proxyHost, proxyPort) =>
-          Socket.startConnect(InternetAddress(socket, type: InternetAddressType.unix), 0);
+      ..connectionFactory = (uri, proxyHost, proxyPort) => Socket.startConnect(
+        InternetAddress(socket, type: InternetAddressType.unix),
+        0,
+      );
     try {
       final slash = image.lastIndexOf(':');
       final name = image.substring(0, slash);
       final tag = image.substring(slash + 1);
-      final request = await client.postUrl(Uri.parse('http://localhost/images/create?fromImage=$name&tag=$tag'));
+      final request = await client.postUrl(
+        Uri.parse('http://localhost/images/create?fromImage=$name&tag=$tag'),
+      );
       final response = await request.close();
       if (response.statusCode != 200) return null;
       String? error;
-      await for (final line in response.transform(utf8.decoder).transform(const LineSplitter())) {
+      await for (final line
+          in response.transform(utf8.decoder).transform(const LineSplitter())) {
         if (line.trim().isEmpty) continue;
         final event = jsonDecode(line);
         if (event is! Map<String, dynamic>) continue;
@@ -95,8 +127,11 @@ class ToolsImageInfo {
     }
   }
 
-  static Future<ProcessResult> _run(String exe, List<String> args,
-      {Duration timeout = const Duration(seconds: 25)}) async {
+  static Future<ProcessResult> _run(
+    String exe,
+    List<String> args, {
+    Duration timeout = const Duration(seconds: 25),
+  }) async {
     try {
       return await Process.run(exe, args).timeout(timeout);
     } on TimeoutException {
@@ -117,11 +152,19 @@ class PullProgress {
   void feed(Map<String, dynamic> event) {
     final id = event['id'];
     final status = '${event['status'] ?? ''}';
-    if (id is! String || id == 'latest' || !_layers.containsKey(id) && !_isLayerStatus(status)) return;
+    if (id is! String ||
+        id == 'latest' ||
+        !_layers.containsKey(id) && !_isLayerStatus(status)) {
+      return;
+    }
     final layer = _layers.putIfAbsent(id, _Layer.new);
     final detail = event['progressDetail'];
-    final current = detail is Map && detail['current'] is int ? detail['current'] as int : null;
-    final total = detail is Map && detail['total'] is int ? detail['total'] as int : null;
+    final current = detail is Map && detail['current'] is int
+        ? detail['current'] as int
+        : null;
+    final total = detail is Map && detail['total'] is int
+        ? detail['total'] as int
+        : null;
     switch (status) {
       case 'Downloading':
         layer.dlCurrent = current ?? layer.dlCurrent;
@@ -138,9 +181,16 @@ class PullProgress {
     }
   }
 
-  static bool _isLayerStatus(String s) =>
-      const {'Pulling fs layer', 'Waiting', 'Downloading', 'Download complete', 'Verifying Checksum', 'Extracting',
-        'Pull complete', 'Already exists'}.contains(s);
+  static bool _isLayerStatus(String s) => const {
+    'Pulling fs layer',
+    'Waiting',
+    'Downloading',
+    'Download complete',
+    'Verifying Checksum',
+    'Extracting',
+    'Pull complete',
+    'Already exists',
+  }.contains(s);
 
   /// Terminou o pull.
   void finish() => _finished = true;
@@ -166,7 +216,9 @@ class PullProgress {
     if (_finished) return 1;
     if (_layers.isEmpty) return null;
     final sized = _layers.values.where((l) => (l.dlTotal ?? 0) > 0).toList();
-    final avg = sized.isEmpty ? 1 : sized.fold<int>(0, (s, l) => s + l.dlTotal!) / sized.length;
+    final avg = sized.isEmpty
+        ? 1
+        : sized.fold<int>(0, (s, l) => s + l.dlTotal!) / sized.length;
     var weighted = 0.0, weights = 0.0;
     for (final l in _layers.values) {
       final w = (l.dlTotal ?? 0) > 0 ? l.dlTotal!.toDouble() : avg.toDouble();
@@ -182,7 +234,9 @@ class PullProgress {
     if (f == null) return 'Preparando o download…';
     final d = downloaded;
     final pct = '${(f * 100).floor()}%';
-    return d.total == 0 ? pct : '$pct · ${formatBytes(d.current)} de ${formatBytes(d.total)} baixados';
+    return d.total == 0
+        ? pct
+        : '$pct · ${formatBytes(d.current)} de ${formatBytes(d.total)} baixados';
   }
 }
 
@@ -196,8 +250,14 @@ class _Layer {
 
   double get fraction {
     if (done) return 1;
-    final dl = dlDone ? 1.0 : (dlTotal == null || dlTotal == 0 ? 0.0 : (dlCurrent / dlTotal!).clamp(0.0, 1.0));
-    final ex = exTotal == null || exTotal == 0 ? 0.0 : (exCurrent / exTotal!).clamp(0.0, 1.0);
+    final dl = dlDone
+        ? 1.0
+        : (dlTotal == null || dlTotal == 0
+              ? 0.0
+              : (dlCurrent / dlTotal!).clamp(0.0, 1.0));
+    final ex = exTotal == null || exTotal == 0
+        ? 0.0
+        : (exCurrent / exTotal!).clamp(0.0, 1.0);
     return 0.6 * dl + 0.4 * ex;
   }
 }
@@ -211,6 +271,8 @@ String formatBytes(int bytes) {
     v /= 1000;
     i++;
   }
-  final s = i < 3 ? v.toStringAsFixed(0) : v.toStringAsFixed(1).replaceAll('.', ',');
+  final s = i < 3
+      ? v.toStringAsFixed(0)
+      : v.toStringAsFixed(1).replaceAll('.', ',');
   return '$s ${units[i]}';
 }

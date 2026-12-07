@@ -11,11 +11,16 @@ PullProgress _feed(List<Map<String, dynamic>> events) {
   return p;
 }
 
-Map<String, dynamic> _ev(String status, String id, {int? current, int? total}) => {
-      'status': status,
-      'id': id,
-      'progressDetail': {'current': ?current, 'total': ?total},
-    };
+Map<String, dynamic> _ev(
+  String status,
+  String id, {
+  int? current,
+  int? total,
+}) => {
+  'status': status,
+  'id': id,
+  'progressDetail': {'current': ?current, 'total': ?total},
+};
 
 void main() {
   test('sem camadas anunciadas a fração é nula', () {
@@ -62,7 +67,11 @@ void main() {
   });
 
   test('camada que já existe conta como pronta', () {
-    final p = _feed([_ev('Already exists', 'a'), _ev('Pulling fs layer', 'b'), _ev('Downloading', 'b', current: 0, total: 100)]);
+    final p = _feed([
+      _ev('Already exists', 'a'),
+      _ev('Pulling fs layer', 'b'),
+      _ev('Downloading', 'b', current: 0, total: 100),
+    ]);
     expect(p.fraction, closeTo(0.5, 0.3));
     expect(p.layers, 2);
   });
@@ -83,7 +92,10 @@ void main() {
       _ev('Pulling fs layer', 'a'),
       _ev('Downloading', 'a', current: 1500000000, total: 3000000000),
     ]);
-    expect(p.text, '30% · 2 GB de 3,0 GB baixados'.replaceFirst('2 GB', '1,5 GB'));
+    expect(
+      p.text,
+      '30% · 2 GB de 3,0 GB baixados'.replaceFirst('2 GB', '1,5 GB'),
+    );
   });
 
   test('formatBytes', () {
@@ -94,14 +106,21 @@ void main() {
   });
 
   test('uma imagem pequena baixada de verdade pela API do Docker', () async {
-    final has = await Process.run('docker', ['version', '--format', '{{.Server.Version}}']).then((r) => r.exitCode == 0).catchError((_) => false);
+    final has = await Process.run('docker', [
+      'version',
+      '--format',
+      '{{.Server.Version}}',
+    ]).then((r) => r.exitCode == 0).catchError((_) => false);
     if (!has) {
       markTestSkipped('sem Docker');
       return;
     }
     await Process.run('docker', ['rmi', 'hello-world:latest']);
     final seen = <double?>[];
-    final r = await ToolsImageInfo.pull(image: 'hello-world:latest', onProgress: (p) => seen.add(p.fraction));
+    final r = await ToolsImageInfo.pull(
+      image: 'hello-world:latest',
+      onProgress: (p) => seen.add(p.fraction),
+    );
     expect(r.ok, isTrue, reason: '${r.out}${r.err}');
     expect(seen.last, 1);
     expect(seen.whereType<double>().every((v) => v >= 0 && v <= 1), isTrue);
