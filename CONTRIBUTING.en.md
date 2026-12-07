@@ -29,7 +29,7 @@ flutter test
 flutter build linux --release
 ```
 
-All five commands must finish without errors. The `ci` workflow runs the analysis, the tests and the package build on every Pull Request, in the Infra `ci-flutter` image, and keeps the generated packages.
+All five commands must finish without errors. The `ci` workflow runs, on every Pull Request and in the Infra `ci-flutter` image, `dart format -o none --set-exit-if-changed .`, `flutter analyze`, `dart analyze --fatal-infos`, the tests and the package build, and keeps the generated packages. The PR only passes with formatting and analysis free of findings, informational notices included.
 
 The `analysis_options.yaml` follows the organization Flutter reference, with the analyzer strict modes on and the 80-column line width.
 
