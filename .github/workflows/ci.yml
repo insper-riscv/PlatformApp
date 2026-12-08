@@ -27,7 +27,7 @@ jobs:
           docker run --rm -v "$PWD":/workspace
           ghcr.io/insper-riscv/ci-flutter:latest
           bash -euo pipefail -c
-          "flutter pub get && flutter analyze && flutter test && tool/build_package.sh"
+          "flutter pub get && dart format -o none --set-exit-if-changed . && flutter analyze && dart analyze --fatal-infos && flutter test && tool/build_package.sh"
       - uses: actions/upload-artifact@v7
         with:
           name: pacotes-linux

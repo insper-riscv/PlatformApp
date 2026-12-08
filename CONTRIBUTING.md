@@ -29,7 +29,7 @@ flutter test
 flutter build linux --release
 ```
 
-Os cinco comandos precisam terminar sem erro. O workflow `ci` roda a análise, os testes e o pacote em todo Pull Request, na imagem `ci-flutter` da Infra, e guarda os pacotes gerados.
+Os cinco comandos precisam terminar sem erro. O workflow `ci` roda, em todo Pull Request e na imagem `ci-flutter` da Infra, o `dart format -o none --set-exit-if-changed .`, o `flutter analyze`, o `dart analyze --fatal-infos`, os testes e o pacote, e guarda os pacotes gerados. O PR só passa com a formatação e a análise sem achados, avisos informativos incluídos.
 
 O `analysis_options.yaml` segue a referência de Flutter da organização, com os modos estritos do analisador ligados e a largura de linha de 80 colunas.
 
@@ -45,6 +45,8 @@ As respostas do Tools usadas nos testes ficam em `test/fixtures/api/` e são ger
 tool/generate_fixtures.sh /caminho/Tools /caminho/Insper-RISC-V
 ```
 
+O `/caminho/Insper-RISC-V` é opcional. O gerador usa o `origin/main` do Tools e a Platform publicada; para um Tools ou uma Platform ainda não publicados, defina `TOOLS_REF=<commit>` e `PLATFORM_SOURCE=<clone da Platform>`.
+
 As respostas do alvo ASIC (`asic_*.json`) saem de outro script, que vale o commit em `HEAD` de cada repositório. A `Memory` e os `Peripherals` são opcionais e se sobrepõem aos módulos que a `Platform` fixa.
 
 ```bash
@@ -57,17 +59,39 @@ Os testes de ponta a ponta criam projetos com o Docker e a rede. O `e2e_scenario
 PAPP_E2E=1 flutter test test/e2e_test.dart test/e2e_scenarios_test.dart
 ```
 
-Para um Tools ou uma Platform ainda não publicados, use `PLATFORMAPP_TOOLS_IMAGE=nome:etiqueta` e `PAPP_E2E_BASE=/caminho/Platform`.
+Para um Tools ou uma Platform ainda não publicados, use `PLATFORMAPP_TOOLS_IMAGE=nome:etiqueta` e `PAPP_E2E_BASE=/caminho/Platform`. Os testes de ponta a ponta leem estas variáveis.
+
+| Variável | Efeito |
+| :--- | :--- |
+| `PAPP_E2E` | Com `1`, liga os testes de ponta a ponta; sem ela eles ficam pulados |
+| `PAPP_E2E_BASE` | A origem da base (pasta ou remoto), no lugar da `Platform` publicada |
+| `PAPP_E2E_BASE_FOLDER` | Uma base já copiada, a pasta `base`, usada pelos testes do Zifencei e dos dados livres |
+| `PAPP_E2E_KEEP` | Uma pasta onde os projetos dos cenários ficam guardados, para olhar depois |
+| `PAPP_E2E_VENV` | O ambiente Python de um Tools, montado no contêiner no lugar do que a imagem traz |
+| `PAPP_E2E_TOOLS` | O código desse Tools, montado no contêiner junto com o ambiente |
+| `PAPP_E2E_PYTHON` | Uma pasta do Python, montada no contêiner junto com o ambiente |
+| `PAPP_E2E_PATH` | O `PATH` que vem depois do ambiente, padrão `/usr/local/bin:/usr/bin:/bin` |
 
 O app não repete regra de plataforma em Dart. O que depende de placa, alvo ou perfil vem do `describe`, e quem confere é o Tools.
 
-## 5. Pull Requests
+## 5. Pacote
+
+O `tool/build_package.sh` compila o app e escreve em `dist/` o `tar.gz`, o `.deb` (quando há o `dpkg-deb`) e o `SHA256SUMS`, para a arquitetura da máquina em que roda.
+
+| Arquitetura da máquina | Nome do `tar.gz` | `.deb` |
+| :--- | :--- | :--- |
+| x86_64 | `platformapp-<versão>-linux-x64.tar.gz` | `platformapp_<versão>_amd64.deb` |
+| aarch64 | `platformapp-<versão>-linux-arm64.tar.gz` | `platformapp_<versão>_arm64.deb` |
+
+Outra arquitetura termina com erro. Os scripts `linux/packaging/install.sh` e `uninstall.sh` entram no `tar.gz`, e o `.desktop` e o ícone, nos dois formatos.
+
+## 6. Pull Requests
 
 1. Um assunto por PR, sempre para a `main`.
 2. A descrição diz o que muda, o que foi verificado e o que não foi.
 3. Commits assinados.
 
-## 6. Licença
+## 7. Licença
 
 As contribuições são distribuídas sob a Apache 2.0, a licença do arquivo `LICENSE`.
 

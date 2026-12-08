@@ -55,11 +55,13 @@ On Wayland, with screens of different scales (for example 125% on one and 100% o
 
 ## 2. Create a project
 
+The start screen has two modes, **Create project** and **Open existing**. To open, give the **Project folder** (or use **Choose**) and click **Open**. The folder where new projects are created starts at `~/Insper-Projects`, and the last one chosen is kept in the preferences.
+
 Creation has four pages. Use **Next** and **Back**, or click the page name.
 
-1. **Start:** give a name, choose the folder, the target and the board. The tags show what the board has. Tick the languages (C, C++ and Rust) you want to prepare; each one gets its own folder in `software/`.
-2. **Core:** choose the base and the extensions. The board defaults come ticked.
-3. **Memory:** adjust the address bus, the boot memory, the type, the address and the size of the ROM and the RAM, and the caches. The boot memory ranges from 512 B to 128 MB, limited by the FPGA internal memory, and always starts at zero, the ROM comes after it and the RAM after the ROM. On a board, the **A/B banks in FLASH** switch comes on; when off, the program uses the whole FLASH and the boot jumps straight to it. The switch needs Tools 1.55.0 or newer.
+1. **Start:** give a name, choose the folder (**Create inside**), the target and the board. The tags show what the board has. Tick the languages (C, C++ and Rust) you want to prepare; each one gets its own folder in `software/`.
+2. **Core:** choose the base and the extensions. The board defaults come ticked. The ones that the memory or the bus require stay on and locked (section 3.9).
+3. **Memory:** adjust the address bus, the boot memory, the type, the address and the size of the ROM and the RAM, and the caches. The boot memory ranges from 512 B to 128 MB, limited by the FPGA internal memory, and always starts at zero, the ROM comes after it and the RAM after the ROM. On a board, the **A/B banks** switch comes on; when off, the program uses the whole FLASH and the boot jumps straight to it (section 3.10). The switch needs Tools 1.55.0 or newer.
 4. **Peripherals:** add, adjust or remove peripherals (under **Board pins per signal**, choose the pin of each signal or keep the board default), check with **Check** and click **Create project**. **Cancel** stops the operation in progress.
 
 When leaving the first page, Tools assembles a draft of the project in a temporary `.criando-*` folder, and the other pages edit that draft. **Create project** writes the choices, generates the hardware and moves the project to the chosen folder.
@@ -91,7 +93,21 @@ my-project/
 
 If Tools finds an error, nothing is written and the findings appear at the bottom of the screen.
 
-The **Core**, **Memory** and **Peripherals** tabs have the same forms as creation. What they do not cover remains editable in the **All fields** block of each one. Projects in the old format show the Memory through the fields only.
+The editor has one tab for each subject.
+
+| Tab | What it shows |
+| :--- | :--- |
+| Overview | The project panel (section 3.7) |
+| Core | The base and the extensions, in the same form as creation |
+| Memory | The memories, in the same form as creation |
+| Peripherals | The peripherals and the console, in the same form as creation |
+| Others | The `platform.yaml` sections that no other tab covers, editable field by field |
+| Diagram | The system and core diagrams (section 3.8) |
+| Programs | Build, run and simulate the programs, and the FPGA on a board (sections 3.3 and 5) |
+| Software | The C, C++ and Rust applications (section 3.5) |
+| ASIC | The generation and the netlist check, only on the ASIC target (section 3.4) |
+
+What the forms of **Core**, **Memory** and **Peripherals** do not cover remains editable in the **All fields** block of each one. Projects in the old format show the Memory through the fields only.
 
 The types on each side, where each one applies and how many fit come from the board `describe` (`memory_support`). With a Tools image that does not report it, the memory type is only displayed.
 
@@ -133,7 +149,7 @@ With instructions and data in the same chip (SDRAM or SRAM), the **Split** block
 
 On the VGA video card, **Video mode** lists the board modes. Not every mode has a pixel clock that the PLL can make from the project clocks, and Tools refuses the ones that do not.
 
-The **Programs** tab builds the project programs and runs them in Spike. On the simulation and ASIC targets, **Simulate** runs them on the hardware. A project created with a language ticked already brings the `tests/c/ola` program.
+The **Programs** tab has **Build**, which builds the project programs (`tests/c` and `tests/asm`), and **Run in Spike**, which runs them in Spike. On the simulation and ASIC targets, **Simulate (GHDL/cocotb)** runs them on the hardware. A project created with a language ticked already brings the `tests/c/ola` program.
 
 ### 3.4. ASIC projects
 
@@ -144,11 +160,11 @@ The ASIC target appears in creation when the base offers it and needs Tools 1.51
 | Generate ASIC project | Writes the top, the timing constraints, the source list and the macro manifest |
 | Check netlist | Synthesizes the project and shows the report |
 
-The report lists the errors, the macros, the black boxes found, the bits without reset and the cells. The check is structural; run the programs in **Simulate** before considering the netlist verified.
+The report lists the errors, the macros, the black boxes found, the bits without reset and the cells. The check is structural; run the programs in **Simulate (GHDL/cocotb)** before considering the netlist verified.
 
 ### 3.5. C, C++ or Rust application
 
-In a new project, the **Software** tab creates the applications in C, C++ and Rust, each in `software/<c|cpp|rust>`, with the base SDK (`hardware/Platform/sdk`) and the drivers of the platform peripherals. After **Generate**, the drivers are updated.
+In a new project, the **Software** tab creates the applications in C, C++ and Rust, each in `software/<c|cpp|rust>`, with the base SDK (`hardware/Platform/sdk`) and the drivers of the platform peripherals. After **Generate**, the drivers are updated; **Update drivers** updates them at any time.
 
 1. In the language you want, click **Create in C**, **Create in C++** or **Create in Rust**. The ones ticked at project creation are already created.
 2. Click **Open in VS Code** and choose **Reopen in Container**.
@@ -167,6 +183,56 @@ In a saved board project, the **Migrate to another board** button, in the editor
 
 While there is a pending item marked as an error, the hardware is not generated.
 
+### 3.7. Overview
+
+The tab shows the project in cards, with no form.
+
+| Card | Content |
+| :--- | :--- |
+| Project summary | Name, target, board, the `platform.yaml` path, whether there are unsaved changes and the result of the last check in this session, with the **Check now** button |
+| Core | The base, the extensions on, the available and off ones and the resulting profile, with the **Edit** button |
+| Memory map | The blocks in address order, with the start and end of each, and the holes between them |
+| Peripheral windows | The start address and the size of each window |
+| Board resources | The family, the device and the notes of the board |
+| Board pins | Name, pin, direction and whether the pin was checked, with search |
+
+In a migrated project, the **Migration pending items** list appears at the top. The **Edit** buttons lead to the tab of the subject.
+
+### 3.8. Diagram
+
+The tab has the **System (from the saved file)** diagram, the **Core** diagram, which follows the extensions on the screen, and a legend with one line per extension that is on. Each line lists what the extension adds (`+`) and what it changes (`~`).
+
+Each diagram opens fitted to the area, to be seen whole, and the zoom ranges from 0.1x to 3x.
+
+| Gesture or button | Effect |
+| :--- | :--- |
+| Mouse wheel | Scrolls the page |
+| Ctrl and wheel | Changes the zoom around the cursor |
+| **Zoom in** and **Zoom out** | Change the zoom by 25% per click, around the center |
+| **Fit to area** | Shows the whole drawing again |
+| Drag | Moves the drawing |
+
+### 3.9. Extensions the app turns on by itself
+
+Tools refuses a platform that needs an extension and does not have it, so the app turns the extension on as soon as a memory or bus choice requires it. Two extensions fall in this case.
+
+| Extension | What it does | The app turns it on when |
+| :--- | :--- | :--- |
+| Zifencei | Provides the `fence.i` instruction, which synchronizes instruction fetch | There is an instruction cache, an instruction memory on the bus or a data RAM that instruction fetch reaches (`fetch`); a data-only cache does not count |
+| AccessFaults, with Zicsr | Raises an access fault for addresses outside the map; Zicsr brings the control and status registers it uses | The address bus has fewer bits than the core XLEN |
+
+Fetch can hold a copy of the code older than the one the BOOT_MEMORY wrote, and only `fence.i` makes it see the new one. In the **Core** tab (and in the **Core** page of creation), each extension turned on this way appears ticked and locked, with the reason. The app never turns an extension off; when the reason goes away, it stays ticked but loose, and can be turned off by hand.
+
+### 3.10. A/B banks
+
+On a board with FLASH, only the first instruction memory carries the A/B banks. The **A/B banks** switch in the **Memory** tab comes on; when on, an update writes one bank and keeps the other, and the program must fit in one bank.
+
+1. The minimum size of the first instruction memory is two 4K sectors, one for each bank, and the size is always a multiple of 4K. The app adjusts the value when it does not comply.
+2. When the BOOT_MEMORY is smaller than 4K, the first instruction memory starts at 4K, the alignment of the banks.
+3. With the switch off, the program uses the whole instruction memory and the boot jumps straight to it.
+
+Targets without a board have no A/B banks.
+
 ## 4. Old projects
 
 Projects created by earlier versions, with the `Insper-RISC-V/` folder, still open to check, edit and generate. In them Tools does not derive addresses or interrupts from a change, so adjust by hand what follows from it.
@@ -177,7 +243,7 @@ In them the **Software** tab only updates the drivers of a C or Rust application
 
 Building the hardware and programming the board requires Quartus on the computer.
 
-1. Install Quartus Prime Lite in `/opt/altera_lite`. For another place or version, set `QUARTUS_ROOT` and `QUARTUS_VERSION` before opening the app.
+1. Install Quartus Prime Lite in `/opt/altera_lite`. For another place or version, set `QUARTUS_ROOT` and `QUARTUS_VERSION` before opening the app; the default version is `25.1std`.
 2. In a board project, save or generate the changes and open the **Programs** tab.
 3. Click **Build the FPGA**. When it ends, the app shows the logic usage and whether timing closed.
 4. To program, connect the board by the USB-Blaster cable and build a program with the **Build** button.
@@ -186,13 +252,33 @@ Building the hardware and programming the board requires Quartus on the computer
 
 Programming requires the `dev_tools` image with Tools 1.52.0 or newer.
 
-## 6. Development
+## 6. Settings
 
-To test the app with another Tools image, built on the computer, open it with `PLATFORMAPP_TOOLS_IMAGE=name:tag`. The app uses that image and does not download it.
+The **Settings** button, in the bar of the start screen, opens two cards. A dot on the gear warns that the base or the image has an update.
 
-The verification commands are in the [contribution guide](CONTRIBUTING.en.md).
+| Card | What it shows | Actions |
+| :--- | :--- | :--- |
+| Base (Platform and modules) | The status, the origin, the folder, the modules and the Platform commits, local and remote | **Origin to download again**, which when empty uses `insper-riscv/Platform` and applies when there is no copy in the base folder; **Download the base** or **Update the base** |
+| Tools (dev_tools Docker image) | The status, the image in use, the digest in use and the GitHub (GHCR) one and the creation date | **Download image** or **Update image** |
 
-## 7. License
+**Check for updates**, in the bar of the screen itself, queries GitHub and the image again.
+
+## 7. Development
+
+The environment variables that the app and the package read are these.
+
+| Variable | Effect |
+| :--- | :--- |
+| `PLATFORMAPP_TOOLS_IMAGE` | Uses the given Tools image (`name:tag`), built on the computer, and does not download it |
+| `QUARTUS_ROOT` | Quartus folder, default `/opt/altera_lite` |
+| `QUARTUS_VERSION` | Quartus version, default `25.1std` |
+| `XDG_CACHE_HOME` | Changes the cache folder; the base lives in `$XDG_CACHE_HOME/riscv-tools/base`, and without the variable in `~/.cache/riscv-tools/base` |
+| `FLUTTER_LINUX_RENDERER` | When set, the app does not pick software drawing by itself for screens of different scales (section 1.5) |
+| `FLUTTER` | Path of the `flutter` used by `tool/build_package.sh` (section 1.2) |
+
+The verification commands, the test variables and the `tool/` scripts are in the [contribution guide](CONTRIBUTING.en.md).
+
+## 8. License
 
 The repository is distributed under the [Apache License, Version 2.0](LICENSE).
 

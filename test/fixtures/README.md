@@ -1,5 +1,19 @@
 # Dados de teste
 
-`api/` são respostas reais do Tools (`schema_version` 1) sobre a `insper-riscv/Platform` e um checkout antigo do Insper-RISC-V, os dois Apache 2.0. Os dados da placa MKR Vidor 4000, que são GPL-3.0, são tirados do `describe.json` pelo gerador. Para gerar de novo: `tool/generate_fixtures.sh <Tools> [<Insper-RISC-V>]`.
+🌐 [Português](README.md) · [English](README.en.md)
 
-Um Tools ou uma Platform ainda não publicados entram por `TOOLS_REF=<commit>` e `PLATFORM_SOURCE=<clone>`. As respostas de hoje saíram do Tools 1.62.0 e da Platform com várias memórias.
+## 1. Origem
+
+`api/` reúne respostas reais do Tools (`schema_version` 1) sobre a `insper-riscv/Platform` e sobre um checkout antigo do Insper-RISC-V, os dois Apache 2.0. Os dados da placa MKR Vidor 4000, que são GPL-3.0, são tirados do `describe.json` pelo gerador.
+
+## 2. Gerar de novo
+
+```bash
+tool/generate_fixtures.sh <Tools> [<Insper-RISC-V>]
+```
+
+As respostas do alvo ASIC (`asic_*.json`) saem de `tool/generate_asic_fixtures.sh`. Os dois scripts e as variáveis `TOOLS_REF` e `PLATFORM_SOURCE`, para um Tools ou uma Platform ainda não publicados, estão no [guia de contribuição](../../CONTRIBUTING.md).
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../LICENSE).
