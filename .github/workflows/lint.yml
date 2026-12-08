@@ -1,0 +1,33 @@
+name: lint
+
+# One run per commit: a pull request (a new commit cancels the previous run) or a push to main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: lint-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # The guides of the organization, by riscv-tools check-guides, for the languages of the repository that
+  # already meet them: markdown,bash. The image ci-elf carries every tool of these guides.
+  guides:
+    name: "Repository: Guides"
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/insper-riscv/ci-elf:latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Guides (riscv-tools check-guides)
+        run: riscv-tools --root . check-guides --lang markdown,bash
