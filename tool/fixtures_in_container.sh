@@ -7,6 +7,8 @@ export UV_PROJECT_ENVIRONMENT=/tmp/venv UV_CACHE_DIR=/tmp/uv-cache
 readonly OUT=/work/out
 readonly BASE=/work/base
 readonly PROJECTS=/work/projects
+# Os casos de erro e o migrador, que usam o `tools` e o ${OUT} deste script.
+readonly CASES=/work/fixtures_cases_in_container.sh
 
 #######################################
 # Roda o riscv-tools, guarda o documento JSON e mostra o resumo.
@@ -25,6 +27,9 @@ tools() {
   printf '%-22s %s\n' "${name}" \
     "$(jq -c '[.ok, .error.code]' "${OUT}/${name}.json")"
 }
+
+export OUT
+export -f tools
 
 main() {
   # A resposta de um riscv-tools sem os comandos JSON, se a imagem for antiga.
@@ -57,16 +62,7 @@ main() {
   spec+='"peripherals":["clint","plic","ledr"],"generate":true}'
   tools new_project new-project --spec - --dir "${PROJECTS}" \
     --base "${BASE}" <<<"${spec}"
-  tools err_exists new-project --spec - --dir "${PROJECTS}" \
-    --base "${BASE}" <<<"${spec}"
-  tools err_unknown_board new-project --spec - --dir "${PROJECTS}" \
-    --base "${BASE}" \
-    <<<'{"schema_version":1,"name":"x","target":"fpga","board":"nope"}'
-  # `err_unavailable_target.json` é de um Tools em que o alvo de simulação ainda
-  # não existia; os de hoje criam os três.
-  tools err_unsupported_schema new-project --spec - --dir "${PROJECTS}" \
-    --base "${BASE}" \
-    <<<'{"schema_version":2,"name":"s","target":"fpga"}'
+  bash "${CASES}" errors "${PROJECTS}" "${BASE}" "${spec}"
 
   local root="${PROJECTS}/meu-projeto/hardware"
   local platform=src/cyclone-v/meu-projeto/platform.yaml
@@ -92,25 +88,7 @@ main() {
   tools apply --root "${root}" platform apply --platform "${platform}" \
     --changes - <<<"${request}"
 
-  # O migrador (Tools com `project.migrate`), a partir de um projeto próprio.
-  local old="${PROJECTS}/migrar"
-  local new="${PROJECTS}/migrar-de0-nano"
-  tools describe_migrate describe --base "${BASE}"
-  local boards='.name == "de0-cv" or .name == "de0-nano" or .name == "de2-115"'
-  jq ".data.boards |= map(select(${boards}))" \
-    "${OUT}/describe_migrate.json" >"${OUT}/describe.tmp"
-  mv "${OUT}/describe.tmp" "${OUT}/describe_migrate.json"
-  local migrate_spec='{"schema_version":1,"name":"migrar","target":"fpga",'
-  migrate_spec+='"board":"de0-cv","ram":"64M",'
-  migrate_spec+='"peripherals":["clint","plic","ledr","hex","kbd"]}'
-  riscv-tools new-project --spec - --dir "${PROJECTS}" --base "${BASE}" \
-    >/dev/null 2>&1 <<<"${migrate_spec}"
-  tools migrate_dry project migrate --dir "${old}" --board de0-nano \
-    --to "${new}" --base "${BASE}" --dry-run
-  tools migrate project migrate --dir "${old}" --board de0-nano \
-    --to "${new}" --base "${BASE}"
-  tools show_migration --root "${new}/hardware" platform show \
-    --platform src/cyclone-iv-e/migrar/platform.yaml
+  bash "${CASES}" migrate "${PROJECTS}" "${BASE}"
 
   if [[ -d /work/legacy ]]; then
     tools legacy_show --root /work/legacy platform show \
