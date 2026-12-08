@@ -31,6 +31,13 @@ flutter build linux --release
 
 Os cinco comandos precisam terminar sem erro. O workflow `ci` roda, em todo Pull Request e na imagem `ci-flutter` da Infra, o `dart format -o none --set-exit-if-changed .`, o `flutter analyze`, o `dart analyze --fatal-infos`, os testes e o pacote, e guarda os pacotes gerados. O PR só passa com a formatação e a análise sem achados, avisos informativos incluídos.
 
+O CI roda os jobs abaixo em todo Pull Request.
+
+| Job | O que confere |
+| :--- | :--- |
+| `Dart: Check` | Os comandos acima e o pacote Linux, na imagem `ci-flutter` |
+| `Repository: Guides` | Os guias de Markdown e de Bash, por `riscv-tools --root . check-guides --lang markdown,bash` na imagem `ci-elf` |
+
 O `analysis_options.yaml` segue a referência de Flutter da organização, com os modos estritos do analisador ligados e a largura de linha de 80 colunas.
 
 A versão do `pubspec.yaml` sobe em todo PR que muda o app.
