@@ -29,6 +29,9 @@ final _relocations = Expando<int>();
 bool _isInterruptBlock(String key, Map<dynamic, dynamic> block) =>
     block['kind'] == null && (key == 'CLINT' || key == 'PLIC');
 
+/// O limite de pinos de um grupo no hardware.
+const _maxGroupPins = 32;
+
 class PeripheralsForm extends StatelessWidget {
   const PeripheralsForm({
     super.key,
@@ -554,6 +557,61 @@ class PeripheralsForm extends StatelessWidget {
     );
   }
 
+  /// Os pinos (ou dígitos) que nenhum bloco do mesmo tipo e papel usa.
+  /// Um atalho (`all`, `solo`...) usa todos.
+  List<int> _freePins(Map<dynamic, dynamic> block) {
+    final used = <int>{};
+    for (final other in _peripherals.values) {
+      if (other is! Map ||
+          other['kind'] != block['kind'] ||
+          other['role'] != block['role']) {
+        continue;
+      }
+      final groups = other['groups'];
+      if (groups is! List) return const [];
+      for (final group in groups) {
+        used.addAll((group as List).cast<int>());
+      }
+    }
+    return [
+      for (var i = 0; i < _count(block); i++)
+        if (!used.contains(i)) i,
+    ];
+  }
+
+  /// Uma oferta sai da lista quando já foi acrescentada, a não ser que ela
+  /// seja de grupos e ainda haja pino livre para outro bloco.
+  bool _canAdd(Offer offer) =>
+      !_peripherals.containsKey(offer.key) ||
+      offer.block.containsKey('groups') && _freePins(offer.block).isNotEmpty;
+
+  /// Acrescenta uma oferta. Um bloco a mais do mesmo tipo e papel nasce com
+  /// um grupo dos pinos livres, no próximo endereço livre.
+  void _addOffer(Offer offer) {
+    final another = _peripherals.values.any(
+      (other) =>
+          offer.block.containsKey('groups') &&
+          other is Map &&
+          other['kind'] == offer.block['kind'] &&
+          other['role'] == offer.block['role'],
+    );
+    final key = _freeKey(offer.key);
+    if (!another) return _add(key, offer.block);
+    final block = <String, dynamic>{
+      ...offer.block,
+      'groups': [_freePins(offer.block).take(_maxGroupPins).toList()],
+    };
+    _set(
+      ['peripherals', key],
+      {
+        ...block,
+        'base': addressText(
+          nextFree(_peripherals, slotOf(block, null), resolved),
+        ),
+      },
+    );
+  }
+
   String _freeKey(String key) {
     var name = key;
     for (var i = 2; _peripherals.containsKey(name); i++) {
@@ -590,9 +648,7 @@ class PeripheralsForm extends StatelessWidget {
         _isInterruptBlock(key, block) == interrupts;
     final available = [
       for (final offer in offers)
-        if (!_peripherals.containsKey(offer.key) &&
-            belongs(offer.key, offer.block))
-          offer,
+        if (_canAdd(offer) && belongs(offer.key, offer.block)) offer,
     ];
     final present = [
       for (final entry in _peripherals.entries)
@@ -618,9 +674,9 @@ class PeripheralsForm extends StatelessWidget {
               key: ValueKey('add-offer-${offer.name}'),
               avatar: const Icon(Icons.add, size: 18),
               label: Text(
-                '${_describe(offer.key, offer.block).$1} (${offer.key})',
+                '${_describe(offer.key, offer.block).$1} (${_freeKey(offer.key)})',
               ),
-              onPressed: () => _add(_freeKey(offer.key), offer.block),
+              onPressed: () => _addOffer(offer),
             ),
           if (!interrupts)
             ActionChip(

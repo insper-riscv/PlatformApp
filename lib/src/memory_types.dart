@@ -19,7 +19,7 @@ const memorySides = ['instructions', 'data'];
 const _boardChip = {'flash': 'nor', 'sdram': 'sdram', 'sram': 'sram'};
 
 /// A cache com que um lado começa quando passa a poder tê-la.
-const _defaultCache = {'size_bits': 32768};
+const _defaultCache = {'size_bits': 4096};
 
 /// A memória em LUTs é pequena: é com este tamanho que ela começa.
 const lutBytes = 4096;
