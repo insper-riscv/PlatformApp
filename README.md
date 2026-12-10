@@ -62,7 +62,7 @@ A criação tem quatro páginas. Use **Próximo** e **Voltar**, ou clique no nom
 1. **Início:** dê um nome, escolha a pasta (**Criar dentro de**), o alvo e a placa. As etiquetas mostram o que a placa tem. Marque as linguagens (C, C++ e Rust) que quer preparar; cada uma ganha a sua pasta em `software/`.
 2. **Core:** escolha a base e as extensões. Vêm marcadas as do padrão da placa. As que a memória ou o barramento exigem ficam ligadas e travadas (seção 3.9).
 3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, o tipo, o endereço e o tamanho da ROM e da RAM e as caches. A memória de inicialização vai de 512 B a 128 MB, limitada pela memória interna da FPGA, e começa sempre em zero, a ROM vem depois dela e a RAM depois da ROM. Numa placa, a chave **Bancos A/B** vem ligada; desligada, o programa usa a FLASH inteira e o boot salta direto para ele (seção 3.10). A chave precisa do Tools 1.55.0 ou mais novo.
-4. **Periféricos:** acrescente, ajuste ou remova periféricos (em **Pinos da placa por sinal**, escolha o pino de cada sinal ou deixe o padrão da placa), confira com **Conferir** e clique em **Criar projeto**. **Cancelar** interrompe a operação em andamento.
+4. **Periféricos:** acrescente, ajuste ou remova periféricos (em **Pinos da placa por sinal**, escolha o pino de cada sinal ou deixe o padrão da placa), confira com **Conferir** e clique em **Criar projeto**. **Cancelar** interrompe a operação em andamento. Um periférico de grupos (LEDs, chaves, botões, display e GPIO) pode ser acrescentado de novo enquanto houver pino livre. O bloco novo leva os pinos livres e tem o seu próprio endereço.
 
 Ao sair da primeira página o Tools monta um rascunho do projeto numa pasta provisória `.criando-*`, e as outras páginas editam esse rascunho. **Criar projeto** grava as escolhas, gera o hardware e leva o projeto para a pasta escolhida.
 
@@ -131,7 +131,7 @@ Os botões **memória de instruções** e **memória de dados** acrescentam mem�
 1. A primeira de instruções vem colada na BOOT_MEMORY. As seguintes começam onde a anterior termina, ou no endereço escrito. O app avisa quando sobra um intervalo.
 2. Os dados ficam em endereços seguidos (ou livres, veja abaixo). A última guarda `stdout`, `tohost`, `fromhost` e a pilha.
 3. Todas as instruções ficam antes dos dados. Quando preciso, o app empurra a RAM.
-4. Cada lado tem uma cache, na primeira memória que a aceita. Com a primeira de instruções dentro do Core, a cache fica na memória seguinte.
+4. Cada lado tem uma cache, na primeira memória que a aceita. Com a primeira de instruções dentro do Core, a cache fica na memória seguinte. O tamanho inicial vem da base (4096 bits no alvo FPGA).
 5. Uma memória que não é gravada com a placa já ligada traz esse aviso, assim como a de LUTs nos dados, que a JTAG não alcança.
 
 Quando `limits.data_free_base` é verdadeiro, as memórias de dados são livres como as de instruções: cada uma ganha o campo **Endereço inicial**, em qualquer ordem da lista. Vazio, ela segue a anterior (a primeira começa em `0x40000000`, ou no próximo MiB depois das instruções). A única regra do app é a do endereço: BOOT em 0, a primeira de instruções colada nela, e as demais livres. O Tools recusa sobreposição e base que não é múltipla de 1 KiB, e o `fit` e o `check` dão os limites físicos.

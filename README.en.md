@@ -62,7 +62,7 @@ Creation has four pages. Use **Next** and **Back**, or click the page name.
 1. **Start:** give a name, choose the folder (**Create inside**), the target and the board. The tags show what the board has. Tick the languages (C, C++ and Rust) you want to prepare; each one gets its own folder in `software/`.
 2. **Core:** choose the base and the extensions. The board defaults come ticked. The ones that the memory or the bus require stay on and locked (section 3.9).
 3. **Memory:** adjust the address bus, the boot memory, the type, the address and the size of the ROM and the RAM, and the caches. The boot memory ranges from 512 B to 128 MB, limited by the FPGA internal memory, and always starts at zero, the ROM comes after it and the RAM after the ROM. On a board, the **A/B banks** switch comes on; when off, the program uses the whole FLASH and the boot jumps straight to it (section 3.10). The switch needs Tools 1.55.0 or newer.
-4. **Peripherals:** add, adjust or remove peripherals (under **Board pins per signal**, choose the pin of each signal or keep the board default), check with **Check** and click **Create project**. **Cancel** stops the operation in progress.
+4. **Peripherals:** add, adjust or remove peripherals (under **Board pins per signal**, choose the pin of each signal or keep the board default), check with **Check** and click **Create project**. **Cancel** stops the operation in progress. A grouped peripheral (LEDs, switches, buttons, display and GPIO) can be added again while there is a free pin. The new block takes the free pins and has its own address.
 
 When leaving the first page, Tools assembles a draft of the project in a temporary `.criando-*` folder, and the other pages edit that draft. **Create project** writes the choices, generates the hardware and moves the project to the chosen folder.
 
@@ -129,7 +129,7 @@ The **instruction memory** and **data memory** buttons add memories after the fi
 1. The first instruction memory sits right after the BOOT_MEMORY. The following ones start where the previous ends, or at the written address. The app warns when a gap is left.
 2. The data sits at consecutive addresses (or free ones, see below). The last one holds `stdout`, `tohost`, `fromhost` and the stack.
 3. All instructions come before the data. When needed, the app pushes the RAM.
-4. Each side has one cache, in the first memory that accepts it. With the first instruction memory inside the Core, the cache goes in the next memory.
+4. Each side has one cache, in the first memory that accepts it. With the first instruction memory inside the Core, the cache goes in the next memory. The initial size comes from the base (4096 bits on the FPGA target).
 5. A memory that is not written with the board already on carries that warning, as does the LUT one in the data, which JTAG cannot reach.
 
 When `limits.data_free_base` is true, the data memories are free like the instruction ones: each gets the **Start address** field, in any order of the list. When empty, it follows the previous one (the first starts at `0x40000000`, or at the next MiB after the instructions). The only rule of the app is the address one: BOOT at 0, the first instruction memory right after it, and the others free. Tools refuses overlap and a base that is not a multiple of 1 KiB, and `fit` and `check` give the physical limits.
