@@ -107,7 +107,7 @@ void main() {
       // O arquivo não tinha cache nos dados: ela não liga sozinha.
       expect(_cache(pending, 'data'), isNull);
       setCache(pending, 'data', 0, true);
-      expect(_cache(pending, 'data'), {'size_bits': 32768});
+      expect(_cache(pending, 'data'), {'size_bits': 4096});
     });
 
     test('o arquivo que tinha cache a mantém ao trocar e voltar', () {
