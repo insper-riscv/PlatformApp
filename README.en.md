@@ -60,8 +60,8 @@ The start screen has two modes, **Create project** and **Open existing**. To ope
 Creation has four pages. Use **Next** and **Back**, or click the page name.
 
 1. **Start:** give a name, choose the folder (**Create inside**), the target and the board. The tags show what the board has. Tick the languages (C, C++ and Rust) you want to prepare; each one gets its own folder in `software/`.
-2. **Core:** choose the base and the extensions. The board defaults come ticked. The ones that the memory or the bus require stay on and locked (section 3.9).
-3. **Memory:** adjust the address bus, the boot memory, the type, the address and the size of the ROM and the RAM, and the caches. The boot memory ranges from 512 B to 128 MB, limited by the FPGA internal memory, and always starts at zero, the ROM comes after it and the RAM after the ROM. On a board, the **A/B banks** switch comes on; when off, the program uses the whole FLASH and the boot jumps straight to it (section 3.10). The switch needs Tools 1.55.0 or newer.
+2. **Core:** choose the base and the extensions. A new project starts with no extension ticked. The ones that the memory or the bus require stay on and locked (section 3.9).
+3. **Memory:** adjust the address bus, the boot memory, the type, the address and the size of the instruction and data memories, and the caches. The boot memory ranges from 512 B to 128 MB, limited by the FPGA internal memory, and always starts at zero; the instructions come after it and the data after the instructions. In a new board project, the BOOT_MEMORY has 2K, the instructions and the data sit in the Core internal RAM, in RAM blocks, and the caches come off. On a board, the **A/B banks** switch comes on; when off, the program uses the whole instruction memory and the boot jumps straight to it (section 3.10). The switch needs Tools 1.55.0 or newer.
 4. **Peripherals:** add, adjust or remove peripherals (under **Board pins per signal**, choose the pin of each signal or keep the board default), check with **Check** and click **Create project**. **Cancel** stops the operation in progress. A grouped peripheral (LEDs, switches, buttons, display and GPIO) can be added again while there is a free pin. The new block takes the free pins and has its own address.
 
 When leaving the first page, Tools assembles a draft of the project in a temporary `.criando-*` folder, and the other pages edit that draft. **Create project** writes the choices, generates the hardware and moves the project to the chosen folder.
@@ -75,10 +75,13 @@ The targets shown as unavailable are the ones the Tools version does not create.
 ```text
 my-project/
 ├── project.yaml
+├── README.md
 ├── rt                         # riscv-tools with the computer's Quartus
+├── software/<c|cpp|rust>/     # one folder per ticked language
 └── hardware/
     ├── Platform/  Common-Components/  Core/  Memory/  Peripherals/
-    └── src/<family>/<name>/platform.yaml
+    ├── src/<family>/<name>/platform.yaml
+    └── tests/                 # project programs (c and asm)
 ```
 
 ## 3. Edit
@@ -113,7 +116,7 @@ The types on each side, where each one applies and how many fit come from the bo
 
 | Selector group | Type | Note |
 | :--- | :--- | :--- |
-| Core internal RAM | RAM blocks, inside the Core, no cache | For instructions it works alone or as the first of several; for data, only alone |
+| Core internal RAM | RAM blocks, inside the Core, no cache | For instructions it works alone or as the first of several; for data, alone or among several, in any position |
 | Core internal RAM | LUTs, inside the Core, no cache | Appears when `limits.onchip_storage` and the board `storage` carry `lut`; writes `storage: lut` |
 | Memory simulated on the FPGA | RAM blocks or LUTs, on the bus, with the delay of a chip | LUTs hold a few KB and appear when Tools offers them |
 | Board chips | NOR FLASH, SDRAM and SRAM | Only the chips the board has |
@@ -124,10 +127,10 @@ When `limits.boot_storage` carries `lut`, the BOOT_MEMORY card gains the **Keep 
 
 ### 3.1. Several memories
 
-The **instruction memory** and **data memory** buttons add memories after the first one, and each can be removed. They require a Platform with `mem_range_decoder`.
+The **instruction memory** and **data memory** buttons add memories after the first one, and each can be removed. They require a base whose Memory module has the address range decoder.
 
-1. The first instruction memory sits right after the BOOT_MEMORY. The following ones start where the previous ends, or at the written address. The app warns when a gap is left.
-2. The data sits at consecutive addresses (or free ones, see below). The last one holds `stdout`, `tohost`, `fromhost` and the stack.
+1. The first instruction memory sits right after the BOOT_MEMORY. The following ones start where the previous ends, or at the written address. After a first one inside the Core, the second starts at the end of the power-of-two window that covers the BOOT_MEMORY and that memory. The app warns when a gap is left.
+2. The data sits at consecutive addresses (or free ones, see below). The one at the highest address holds `stdout`, `tohost`, `fromhost` and the stack.
 3. All instructions come before the data. When needed, the app pushes the RAM.
 4. Each side has one cache, in the first memory that accepts it. With the first instruction memory inside the Core, the cache goes in the next memory. The initial size comes from the base (4096 bits on the FPGA target).
 5. A memory that is not written with the board already on carries that warning, as does the LUT one in the data, which JTAG cannot reach.
@@ -225,7 +228,7 @@ Fetch can hold a copy of the code older than the one the BOOT_MEMORY wrote, and 
 
 ### 3.10. A/B banks
 
-On a board with FLASH, only the first instruction memory carries the A/B banks. The **A/B banks** switch in the **Memory** tab comes on; when on, an update writes one bank and keeps the other, and the program must fit in one bank.
+In a board project, only the first instruction memory carries the A/B banks, whatever its type. The **A/B banks** switch in the **Memory** tab comes on; when on, an update writes one bank and keeps the other, and the program must fit in one bank.
 
 1. The minimum size of the first instruction memory is two 4K sectors, one for each bank, and the size is always a multiple of 4K. The app adjusts the value when it does not comply.
 2. When the BOOT_MEMORY is smaller than 4K, the first instruction memory starts at 4K, the alignment of the banks.
@@ -273,6 +276,8 @@ The environment variables that the app and the package read are these.
 | `QUARTUS_ROOT` | Quartus folder, default `/opt/altera_lite` |
 | `QUARTUS_VERSION` | Quartus version, default `25.1std` |
 | `XDG_CACHE_HOME` | Changes the cache folder; the base lives in `$XDG_CACHE_HOME/riscv-tools/base`, and without the variable in `~/.cache/riscv-tools/base` |
+| `XDG_DATA_HOME` | Changes the folder where the `install.sh` and `uninstall.sh` of the `tar.gz` put the shortcut and the icon, default `~/.local/share` |
+| `XDG_RUNTIME_DIR` | Where the app looks for the rootless Docker socket, when there is no `/var/run/docker.sock` |
 | `FLUTTER_LINUX_RENDERER` | When set, the app does not pick software drawing by itself for screens of different scales (section 1.5) |
 | `FLUTTER` | Path of the `flutter` used by `tool/build_package.sh` (section 1.2) |
 

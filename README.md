@@ -60,8 +60,8 @@ A tela inicial tem dois modos, **Criar projeto** e **Abrir existente**. Para abr
 A criação tem quatro páginas. Use **Próximo** e **Voltar**, ou clique no nome da página.
 
 1. **Início:** dê um nome, escolha a pasta (**Criar dentro de**), o alvo e a placa. As etiquetas mostram o que a placa tem. Marque as linguagens (C, C++ e Rust) que quer preparar; cada uma ganha a sua pasta em `software/`.
-2. **Core:** escolha a base e as extensões. Vêm marcadas as do padrão da placa. As que a memória ou o barramento exigem ficam ligadas e travadas (seção 3.9).
-3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, o tipo, o endereço e o tamanho da ROM e da RAM e as caches. A memória de inicialização vai de 512 B a 128 MB, limitada pela memória interna da FPGA, e começa sempre em zero, a ROM vem depois dela e a RAM depois da ROM. Numa placa, a chave **Bancos A/B** vem ligada; desligada, o programa usa a FLASH inteira e o boot salta direto para ele (seção 3.10). A chave precisa do Tools 1.55.0 ou mais novo.
+2. **Core:** escolha a base e as extensões. Um projeto novo começa sem nenhuma extensão marcada. As que a memória ou o barramento exigem ficam ligadas e travadas (seção 3.9).
+3. **Memória:** ajuste o barramento de endereços, a memória de inicialização, o tipo, o endereço e o tamanho das memórias de instruções e de dados e as caches. A memória de inicialização vai de 512 B a 128 MB, limitada pela memória interna da FPGA, e começa sempre em zero; as instruções vêm depois dela e os dados depois das instruções. Num projeto de placa novo, a BOOT_MEMORY tem 2K, as instruções e os dados ficam na RAM interna do Core, em blocos de RAM, e as caches vêm desligadas. Numa placa, a chave **Bancos A/B** vem ligada; desligada, o programa usa a memória de instruções inteira e o boot salta direto para ele (seção 3.10). A chave precisa do Tools 1.55.0 ou mais novo.
 4. **Periféricos:** acrescente, ajuste ou remova periféricos (em **Pinos da placa por sinal**, escolha o pino de cada sinal ou deixe o padrão da placa), confira com **Conferir** e clique em **Criar projeto**. **Cancelar** interrompe a operação em andamento. Um periférico de grupos (LEDs, chaves, botões, display e GPIO) pode ser acrescentado de novo enquanto houver pino livre. O bloco novo leva os pinos livres e tem o seu próprio endereço.
 
 Ao sair da primeira página o Tools monta um rascunho do projeto numa pasta provisória `.criando-*`, e as outras páginas editam esse rascunho. **Criar projeto** grava as escolhas, gera o hardware e leva o projeto para a pasta escolhida.
@@ -75,10 +75,13 @@ Os alvos que aparecem como indisponíveis são os que a versão do Tools não cr
 ```text
 meu-projeto/
 ├── project.yaml
+├── README.md
 ├── rt                         # riscv-tools com o Quartus do computador
+├── software/<c|cpp|rust>/     # uma pasta por linguagem marcada
 └── hardware/
     ├── Platform/  Common-Components/  Core/  Memory/  Peripherals/
-    └── src/<família>/<nome>/platform.yaml
+    ├── src/<família>/<nome>/platform.yaml
+    └── tests/                 # programas do projeto (c e asm)
 ```
 
 ## 3. Editar
@@ -113,7 +116,7 @@ Os tipos de cada lado, o lugar em que cada um vale e quantos cabem vêm do `desc
 
 | Grupo no seletor | Tipo | Observação |
 | :--- | :--- | :--- |
-| RAM interna do Core | Em blocos de RAM, dentro do Core, sem cache | Nas instruções vale sozinha ou como a primeira de várias; nos dados, só sozinha |
+| RAM interna do Core | Em blocos de RAM, dentro do Core, sem cache | Nas instruções vale sozinha ou como a primeira de várias; nos dados, sozinha ou entre várias, em qualquer posição |
 | RAM interna do Core | Em LUTs, dentro do Core, sem cache | Aparece quando `limits.onchip_storage` e o `storage` da placa trazem `lut`; grava `storage: lut` |
 | Memória simulada na FPGA | Em blocos de RAM ou em LUTs, no barramento, com o atraso de um chip | LUTs comportam poucos KB e aparecem quando o Tools as oferece |
 | Chips da placa | FLASH NOR, SDRAM e SRAM | Só os chips que a placa tem |
@@ -126,10 +129,10 @@ Ao trocar o tipo, o app ajusta o barramento, o tamanho e o relógio da memória 
 
 ### 3.1. Várias memórias
 
-Os botões **memória de instruções** e **memória de dados** acrescentam memórias depois da primeira, e cada uma pode ser removida. Eles exigem uma Platform com o `mem_range_decoder`.
+Os botões **memória de instruções** e **memória de dados** acrescentam memórias depois da primeira, e cada uma pode ser removida. Eles exigem uma base cujo módulo Memory tenha o decodificador de faixas de endereço.
 
-1. A primeira de instruções vem colada na BOOT_MEMORY. As seguintes começam onde a anterior termina, ou no endereço escrito. O app avisa quando sobra um intervalo.
-2. Os dados ficam em endereços seguidos (ou livres, veja abaixo). A última guarda `stdout`, `tohost`, `fromhost` e a pilha.
+1. A primeira de instruções vem colada na BOOT_MEMORY. As seguintes começam onde a anterior termina, ou no endereço escrito. Depois de uma primeira dentro do Core, a segunda começa no fim da janela de potência de dois que cobre a BOOT_MEMORY e essa memória. O app avisa quando sobra um intervalo.
+2. Os dados ficam em endereços seguidos (ou livres, veja abaixo). A de maior endereço guarda `stdout`, `tohost`, `fromhost` e a pilha.
 3. Todas as instruções ficam antes dos dados. Quando preciso, o app empurra a RAM.
 4. Cada lado tem uma cache, na primeira memória que a aceita. Com a primeira de instruções dentro do Core, a cache fica na memória seguinte. O tamanho inicial vem da base (4096 bits no alvo FPGA).
 5. Uma memória que não é gravada com a placa já ligada traz esse aviso, assim como a de LUTs nos dados, que a JTAG não alcança.
@@ -227,7 +230,7 @@ A busca pode guardar uma cópia do código mais velha que a que a BOOT_MEMORY gr
 
 ### 3.10. Bancos A/B
 
-Numa placa com FLASH, só a primeira memória de instruções leva os bancos A/B. A chave **Bancos A/B** na aba **Memória** vem ligada; com ela ligada, uma atualização grava um banco e mantém o outro, e o programa precisa caber em um banco.
+Num projeto de placa, só a primeira memória de instruções leva os bancos A/B, seja qual for o tipo dela. A chave **Bancos A/B** na aba **Memória** vem ligada; com ela ligada, uma atualização grava um banco e mantém o outro, e o programa precisa caber em um banco.
 
 1. O tamanho mínimo da primeira memória de instruções é de dois setores de 4K, um para cada banco, e o tamanho é sempre múltiplo de 4K. O app ajusta o valor quando ele não atende.
 2. Quando a BOOT_MEMORY tem menos de 4K, a primeira memória de instruções começa em 4K, o alinhamento dos bancos.
@@ -275,6 +278,8 @@ As variáveis de ambiente que o app e o pacote leem são estas.
 | `QUARTUS_ROOT` | Pasta do Quartus, padrão `/opt/altera_lite` |
 | `QUARTUS_VERSION` | Versão do Quartus, padrão `25.1std` |
 | `XDG_CACHE_HOME` | Muda a pasta do cache; a base fica em `$XDG_CACHE_HOME/riscv-tools/base`, e sem a variável em `~/.cache/riscv-tools/base` |
+| `XDG_DATA_HOME` | Muda a pasta em que o `install.sh` e o `uninstall.sh` do `tar.gz` põem o atalho e o ícone, padrão `~/.local/share` |
+| `XDG_RUNTIME_DIR` | Onde o app procura o socket do Docker sem root, quando não há `/var/run/docker.sock` |
 | `FLUTTER_LINUX_RENDERER` | Quando definida, o app não escolhe sozinho o desenho por software das telas de escalas diferentes (seção 1.5) |
 | `FLUTTER` | Caminho do `flutter` usado pelo `tool/build_package.sh` (seção 1.2) |
 
