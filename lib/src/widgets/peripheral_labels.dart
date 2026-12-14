@@ -72,7 +72,7 @@ const _fields = {
   'device': 'Dispositivo',
   'chip': 'Chip',
   'mode': 'Modo',
-  'has_flow_control': 'Controle de fluxo (RTS/CTS)',
+  'opt_flow_control': 'Controle de fluxo (RTS/CTS)',
   'baud_freq': 'Divisor de baud (numerador)',
   'baud_limit': 'Divisor de baud (limite)',
   'rx_fifo_depth': 'Fila de recepção (posições)',
@@ -92,7 +92,7 @@ const _fields = {
   'timeout_us': 'Tempo limite (µs)',
   'raw_enable': 'Leitura crua',
   'active_low': 'Ativo em nível baixo',
-  'has_rw': 'Tem o pino RW',
+  'opt_rw': 'Tem o pino RW',
   'auto_init': 'Inicializa sozinho',
   'setup_ns': 'Preparação (ns)',
   'pulse_ns': 'Pulso (ns)',
@@ -111,7 +111,7 @@ const _fields = {
   'sample_rate': 'Taxa de amostragem (Hz)',
   'slot_bits': 'Bits por canal no barramento',
   'word_bits': 'Bits por amostra',
-  'has_tone': 'Gerador de tom',
+  'opt_tone': 'Gerador de tom',
   'tone_freq': 'Frequência do tom (Hz)',
   'tone_amp': 'Amplitude do tom',
   'autostart': 'Começa sozinho',
@@ -166,8 +166,12 @@ const _fields = {
   'default_dt': 'Tipo de dado padrão',
 };
 
-/// O nome legível de um campo de um tipo.
-String fieldLabel(String name) => _fields[name] ?? name;
+/// O prefixo com que o Tools ainda devolve uma opção de periférico.
+final _previousOption = RegExp('^has_');
+
+/// O nome legível de um campo de um tipo, com o prefixo `opt_` ou `has_`.
+String fieldLabel(String name) =>
+    _fields[name.replaceFirst(_previousOption, 'opt_')] ?? name;
 
 /// O nome legível do tipo.
 String kindLabel(String kind) => peripheralKinds[kind]?.$1 ?? kind;

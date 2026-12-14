@@ -310,7 +310,7 @@ class KindPin {
   /// Bits do sinal; 0 quando varia com um campo.
   int get width => json['width'] as int? ?? 1;
 
-  /// O campo que liga o sinal (`has_flow_control`); null vale sempre.
+  /// O campo que liga o sinal (`opt_flow_control`); null vale sempre.
   String? get when => _text(json['when']);
 }
 
