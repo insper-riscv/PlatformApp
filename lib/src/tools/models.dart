@@ -396,6 +396,10 @@ class BaseDescription {
 
   /// Se o Tools aceita o `pins` dos periféricos.
   bool get peripheralPins => _map(json['limits'])['peripheral_pins'] == true;
+
+  /// O múltiplo dos bancos A/B numa memória que não se apaga
+  /// (`limits.bank_step_bytes`). Ausente: setores de 4K.
+  int? get bankStepBytes => _map(json['limits'])['bank_step_bytes'] as int?;
   int? get romMultiple => _map(json['limits'])['rom_multiple_bytes'] as int?;
   int? get ramMultiple => _map(json['limits'])['ram_multiple_bytes'] as int?;
 

@@ -108,10 +108,18 @@ Da parte das instruções, o começo que corresponde ao que vem antes delas no m
 
 Num projeto de placa, só a primeira memória de instruções leva os bancos A/B, seja qual for o tipo dela. A chave **Bancos A/B** vem ligada. Com ela ligada, uma atualização grava um banco e mantém o outro, e o programa precisa caber em um banco.
 
-1. O tamanho mínimo da primeira memória de instruções é de dois setores de 4K, um para cada banco.
-2. O tamanho é sempre múltiplo de 4K, e o app ajusta o valor quando ele não atende.
-3. Quando a BOOT_MEMORY tem menos de 4K, a primeira memória de instruções começa em 4K, o alinhamento dos bancos.
+1. O tamanho mínimo da primeira memória de instruções é de dois setores, um para cada banco.
+2. O tamanho é sempre múltiplo do setor, e o app ajusta o valor quando ele não atende.
+3. Quando a BOOT_MEMORY tem menos de 4K, a primeira memória de instruções começa em 4K.
 4. Com a chave desligada, o programa usa toda a memória de instruções e o boot salta direto para ele.
+
+O setor depende da primeira memória de instruções.
+
+| Memória | Setor |
+| :--- | :--- |
+| FLASH NOR | 4K |
+| Com `sector_bytes` no arquivo | O valor escrito |
+| RAM interna do Core, simulada, SDRAM ou SRAM | 1K, com um Tools 1.83.0 ou mais novo (antes dele, 4K) |
 
 A chave precisa do Tools 1.55.0 ou mais novo. Os alvos sem placa não têm bancos A/B.
 

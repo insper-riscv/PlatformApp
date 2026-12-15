@@ -809,6 +809,7 @@ class _EditorPageState extends State<EditorPage> {
           bootLutStorage: _description?.bootLutStorage ?? false,
           onchipWithBus: _description?.onchipFirstWithBus ?? false,
           freeDataBase: _description?.dataFreeBase ?? false,
+          bankStep: _description?.bankStepBytes,
           resolved: view,
         ),
         const SizedBox(height: 16),

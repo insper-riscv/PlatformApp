@@ -110,6 +110,7 @@ class MemoryForm extends StatelessWidget {
     this.bootLutStorage = false,
     this.onchipWithBus = false,
     this.freeDataBase = false,
+    this.bankStep,
     this.resolved,
   });
 
@@ -117,6 +118,10 @@ class MemoryForm extends StatelessWidget {
   /// (`limits.data_free_base`). Sem isso os dados são contíguos e só a
   /// primeira mostra o endereço.
   final bool freeDataBase;
+
+  /// O múltiplo dos bancos A/B numa memória que não se apaga
+  /// (`limits.bank_step_bytes`). Ausente: o Tools pede setores de 4K.
+  final int? bankStep;
 
   /// O `platform show` do arquivo salvo, com o mapa que o Tools resolveu. Só
   /// vale enquanto não há alteração pendente.
@@ -201,8 +206,8 @@ class MemoryForm extends StatelessWidget {
     final notes = [
       if (capacity != null) 'O chip desta placa tem $capacity.',
       if (banked)
-        'Com os bancos A/B o mínimo é ${sizeText(_bankMinimum)}, em múltiplos '
-            'de 4K: o app ajusta.',
+        'Com os bancos A/B o mínimo é ${sizeText(2 * _bankStep)}, em '
+            'múltiplos de ${sizeText(_bankStep)}: o app ajusta.',
     ];
     return TextFormField(
       key: ValueKey('size-$side-$index'),
@@ -259,6 +264,7 @@ class MemoryForm extends StatelessWidget {
         choice == 'lut' || choice == 'onchip-lut' ? 'lut' : null,
       );
     }
+    if (side == 'instructions' && index == 0) _fitBankSize();
     onChanged();
   }
 
@@ -480,20 +486,29 @@ class MemoryForm extends StatelessWidget {
     );
   }
 
-  /// O menor tamanho da primeira memória de instruções com os bancos A/B: dois
-  /// setores de 4K, um para cada banco, que leva um cabeçalho e o programa.
-  static const _bankMinimum = 2 * 4096;
+  /// O setor dos bancos: a NOR e o `sector_bytes` escrito apagam em setores;
+  /// nas demais memórias vale o múltiplo que o Tools informa.
+  int get _bankStep {
+    final step = bankStep;
+    final memory = valueAt(pending.current, ['memory', 'instructions', 0]);
+    if (memory is! Map) return 4096;
+    final sector = parseBytes(memory['sector_bytes']);
+    if (sector != null && sector > 0) return sector;
+    const neverErased = {'onchip', 'sdram', 'sram', 'emulated'};
+    return step != null && neverErased.contains(memory['type']) ? step : 4096;
+  }
 
   /// Com os bancos A/B o tamanho da primeira memória de instruções é no mínimo
-  /// de dois setores e múltiplo do setor; o que o Tools recusaria ("o banco B
-  /// não tem lugar para um programa") o app já ajusta.
+  /// de dois setores e múltiplo do setor; o que o Tools recusaria o app já
+  /// ajusta.
   void _fitBankSize() {
     if (!_banked) return;
     const path = <Object>['memory', 'instructions', 0, 'size'];
     final bytes = parseBytes(valueAt(pending.current, path));
     if (bytes == null) return;
-    final least = bytes < _bankMinimum ? _bankMinimum : bytes;
-    final fitted = (least + 4095) ~/ 4096 * 4096;
+    final step = _bankStep;
+    final least = bytes < 2 * step ? 2 * step : bytes;
+    final fitted = (least + step - 1) ~/ step * step;
     if (fitted != bytes) pending.set(path, sizeText(fitted));
   }
 
@@ -539,7 +554,7 @@ class MemoryForm extends StatelessWidget {
   int? get _bootEnd =>
       parseBytes(valueAt(pending.current, ['memory', 'boot', 'size']));
 
-  /// Os bancos A/B alinham a memória de instruções em 4K.
+  /// Se a FLASH é dividida nos bancos A e B.
   bool get _banked => valueAt(pending.current, ['flash', 'banks']) != null;
 
   /// Onde a primeira memória de instruções começa: colada na BOOT.

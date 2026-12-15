@@ -33,24 +33,28 @@ PendingDocument _onchipFile() {
   return PendingDocument(document);
 }
 
-Future<void> _show(WidgetTester tester, PendingDocument pending) =>
-    tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: StatefulBuilder(
-            builder: (context, setState) => SingleChildScrollView(
-              child: MemoryForm(
-                pending: pending,
-                onChanged: () => setState(() {}),
-                hasBoard: true,
-                board: _board(),
-                onchipWithBus: true,
-              ),
-            ),
+Future<void> _show(
+  WidgetTester tester,
+  PendingDocument pending, {
+  int? bankStep,
+}) => tester.pumpWidget(
+  MaterialApp(
+    home: Scaffold(
+      body: StatefulBuilder(
+        builder: (context, setState) => SingleChildScrollView(
+          child: MemoryForm(
+            pending: pending,
+            onChanged: () => setState(() {}),
+            hasBoard: true,
+            board: _board(),
+            onchipWithBus: true,
+            bankStep: bankStep,
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 Future<void> _tap(WidgetTester tester, Key key) async {
   await tester.ensureVisible(find.byKey(key));
@@ -277,6 +281,25 @@ void main() {
         valueAt(pending.current, ['memory', 'instructions', 0, 'size']),
         '8K',
       );
+    });
+
+    testWidgets('sem apagar setores os bancos vêm em múltiplos de 1K', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1100, 2600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final pending = _document();
+      await _show(tester, pending, bankStep: 1024);
+      await _tap(tester, const ValueKey('type-instructions-onchip'));
+      const path = ['memory', 'instructions', 0, 'size'];
+      for (final (typed, kept) in [('1K', '2K'), ('10K', '10K')]) {
+        await tester.enterText(
+          find.byKey(const ValueKey('size-instructions-0')),
+          typed,
+        );
+        await tester.pump();
+        expect(valueAt(pending.current, path), kept);
+      }
     });
 
     testWidgets('mexer nos bancos não apaga outra edição de flash', (
