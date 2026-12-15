@@ -26,10 +26,20 @@ import '../widgets/migration.dart';
 import '../widgets/overview.dart';
 import '../widgets/panels.dart';
 import '../widgets/peripherals_form.dart';
+import '../widgets/project_settings.dart';
 import 'migrate_page.dart';
 
 /// Chaves de primeiro nível que têm aba própria.
-const _memoryKeys = ['memory', 'boot', 'flash', 'reserved', 'address_bits'];
+/// Os nomes com que o mapa resolvido mostra as duas regiões do Tools.
+const _regionTitles = {'INSTR': 'INSTRUCTIONS'};
+
+const _memoryKeys = [
+  'memory',
+  'boot',
+  'instr_banks',
+  'reserved',
+  'address_bits',
+];
 const _ownTabs = {'core', 'peripherals', ..._memoryKeys};
 
 const _programTimeout = Duration(minutes: 30);
@@ -655,11 +665,11 @@ class _EditorPageState extends State<EditorPage> {
       children: [
         for (final r in view.regions) ...[
           line(
-            '${r.name.padRight(14)} ${r.base}  ${shortBytes(r.sizeBytes)}'
+            '${(_regionTitles[r.name] ?? r.name).padRight(14)} ${r.base}  ${shortBytes(r.sizeBytes)}'
             '${r.kind == null ? '' : '  ${r.kind}'}',
           ),
-          if (r.name == 'FLASH') ...parts('instructions'),
-          if (r.name == 'RAM') ...parts('data'),
+          if (r.name == 'INSTR') ...parts('instructions'),
+          if (r.name == 'DATA') ...parts('data'),
         ],
       ],
     );
@@ -805,6 +815,7 @@ class _EditorPageState extends State<EditorPage> {
           bootLutStorage: _description?.bootLutStorage ?? false,
           onchipWithBus: _description?.onchipFirstWithBus ?? false,
           freeDataBase: _description?.dataFreeBase ?? false,
+          bankStep: _description?.bankStepBytes,
           resolved: view,
         ),
         const SizedBox(height: 16),
@@ -821,14 +832,34 @@ class _EditorPageState extends State<EditorPage> {
   Widget _othersTab() {
     final keys = [
       for (final k in _pending!.current.keys)
-        if (!_ownTabs.contains(k) && !(k == 'console' && _consoleChoice)) k,
+        if (!_ownTabs.contains(k)) k,
+    ];
+    // O que os cartões não conhecem não pode ficar escondido.
+    final unknown = [
+      for (final k in keys)
+        if (!settingsKeys.contains(k)) k,
     ];
     return _page([
-      for (final key in keys)
-        if (_pending!.current[key] case Map() || List())
-          _section(key)
-        else
-          _editor([key]),
+      ProjectSettings(
+        pending: _pending!,
+        revision: _generation + _rawEdits,
+        onChanged: _formChanged,
+        consoleElsewhere: _consoleChoice,
+      ),
+      _allFields(
+        'others',
+        unknown.isEmpty
+            ? 'Avançado: todos os campos'
+            : 'Avançado: todos os campos (há ${unknown.join(', ')})',
+        [
+          for (final key in keys)
+            if (_pending!.current[key] case Map() || List())
+              _section(key)
+            else
+              _editor([key]),
+        ],
+        expanded: unknown.isNotEmpty,
+      ),
     ]);
   }
 

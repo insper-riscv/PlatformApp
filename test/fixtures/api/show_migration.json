@@ -86,8 +86,8 @@
         "entry": "0x00001000",
         "wait_restart": "0x00000100"
       },
-      "flash": {
-        "region": "FLASH",
+      "instr_banks": {
+        "region": "INSTR",
         "banks": [
           {
             "name": "A",
@@ -152,26 +152,26 @@
       "generate": {
         "specs": {
           "path": "src/cyclone-iv-e/migrar/runtime/rv32im-fpga.specs",
-          "rom": "FLASH",
-          "ram": "RAM",
+          "instr": "FLASH",
+          "data": "RAM",
           "ram_limit": "stdout"
         },
         "bank_specs": [
           {
             "path": "src/cyclone-iv-e/migrar/runtime/rv32im-fpga-bank-a.specs",
-            "rom": "BANK_A_PAYLOAD",
-            "ram": "RAM",
+            "instr": "BANK_A_PAYLOAD",
+            "data": "RAM",
             "ram_limit": "stdout"
           },
           {
             "path": "src/cyclone-iv-e/migrar/runtime/rv32im-fpga-bank-b.specs",
-            "rom": "BANK_B_PAYLOAD",
-            "ram": "RAM",
+            "instr": "BANK_B_PAYLOAD",
+            "data": "RAM",
             "ram_limit": "stdout"
           }
         ],
         "banks_h": {
-          "path": "src/cyclone-iv-e/migrar/runtime/flash_banks.h"
+          "path": "src/cyclone-iv-e/migrar/runtime/instr_banks.h"
         },
         "boot_ld": {
           "path": "src/cyclone-iv-e/migrar/runtime/boot_memory.ld"
@@ -181,21 +181,21 @@
         },
         "runtime": {
           "path": "src/cyclone-iv-e/migrar/runtime/memory_map.h",
-          "ram": "RAM"
+          "data": "RAM"
         },
         "vhdl": {
           "path": "src/cyclone-iv-e/migrar/migrar_map_pkg.vhd",
           "package": "migrar_map_pkg",
-          "rom": "FLASH",
-          "ram": "RAM"
+          "instr": "FLASH",
+          "data": "RAM"
         },
         "config_pkg": {
           "path": "src/cyclone-iv-e/migrar/config_pkg.vhd"
         }
       },
       "config": {
-        "rom": "FLASH",
-        "ram": "RAM",
+        "instr": "FLASH",
+        "data": "RAM",
         "addr_widths": [
           "boot_memory"
         ]
@@ -209,12 +209,12 @@
           "size_bytes": 4096
         },
         {
-          "name": "FLASH",
+          "name": "INSTR",
           "base": "0x00001000",
           "size_bytes": 28672
         },
         {
-          "name": "RAM",
+          "name": "DATA",
           "base": "0x40000000",
           "size_bytes": 33554432
         }

@@ -9,6 +9,7 @@ import '../memory_types.dart' show parseBytes;
 import '../peripheral_map.dart';
 import '../tools/changes.dart';
 import '../tools/models.dart';
+import 'auto_address.dart';
 import 'columns.dart';
 import 'peripheral_dialog.dart';
 import 'peripheral_labels.dart';
@@ -460,16 +461,13 @@ class PeripheralsForm extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: TextFormField(
-                      key: ValueKey('base-$key'),
-                      initialValue: '${block['base'] ?? 'auto'}',
-                      decoration: const InputDecoration(
-                        labelText: 'Endereço inicial',
-                        helperText: 'auto deixa o Tools escolher',
-                      ),
+                    child: AutoAddressField(
+                      id: key,
+                      initial: '${block['base'] ?? 'auto'}',
+                      helper: 'auto deixa o Tools escolher',
                       onChanged: (v) {
-                        if (v.trim().isNotEmpty) {
-                          _set(['peripherals', key, 'base'], v.trim());
+                        if (v.isNotEmpty) {
+                          _set(['peripherals', key, 'base'], v);
                         }
                       },
                     ),
@@ -532,10 +530,19 @@ class PeripheralsForm extends StatelessWidget {
     );
   }
 
-  /// Põe todos em sequência a partir de [base].
-  void _relocate(int base) {
-    for (final e in packPeripherals(_peripherals, base, resolved).entries) {
-      pending.set(['peripherals', e.key, 'base'], addressText(e.value));
+  /// Põe todos em sequência a partir de [base]; sem ela, o Tools escolhe o
+  /// endereço de cada um.
+  void _relocate(int? base) {
+    if (base == null) {
+      for (final e in _peripherals.entries) {
+        if (e.value is Map) {
+          pending.set(['peripherals', '${e.key}', 'base'], 'auto');
+        }
+      }
+    } else {
+      for (final e in packPeripherals(_peripherals, base, resolved).entries) {
+        pending.set(['peripherals', e.key, 'base'], addressText(e.value));
+      }
     }
     _relocations[pending] = (_relocations[pending] ?? 0) + 1;
     onChanged();
@@ -702,11 +709,14 @@ class PeripheralsForm extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (lowestBase(_peripherals) case final base?) ...[
+      if (_peripherals.isNotEmpty) ...[
         const SizedBox(height: 12),
         _BaseAddress(
           key: ValueKey(('base', _relocations[pending])),
-          initial: addressText(base),
+          initial: switch (lowestBase(_peripherals)) {
+            final base? => addressText(base),
+            null => 'auto',
+          },
           onApply: _relocate,
         ),
       ],
@@ -734,7 +744,9 @@ class _BaseAddress extends StatefulWidget {
   const _BaseAddress({super.key, required this.initial, required this.onApply});
 
   final String initial;
-  final void Function(int base) onApply;
+
+  /// Sem endereço (`auto`), o Tools escolhe o de cada periférico.
+  final void Function(int? base) onApply;
 
   @override
   State<_BaseAddress> createState() => _BaseAddressState();
@@ -751,9 +763,11 @@ class _BaseAddressState extends State<_BaseAddress> {
   }
 
   void _apply() {
-    final base = parseBytes(_text.text.trim());
-    if (base == null || base < 0 || base > 0xFFFFFFFF) {
-      setState(() => _error = 'Use um endereço como 0x80000000.');
+    final text = _text.text.trim();
+    final auto = text.toLowerCase() == 'auto';
+    final base = auto ? null : parseBytes(text);
+    if (!auto && (base == null || base < 0 || base > 0xFFFFFFFF)) {
+      setState(() => _error = 'Use um endereço como 0x80000000, ou auto.');
       return;
     }
     setState(() => _error = null);
@@ -772,8 +786,9 @@ class _BaseAddressState extends State<_BaseAddress> {
             labelText: 'Endereço base dos periféricos',
             helperText:
                 'Reorganizar põe todos em sequência a partir dele; cada cartão '
-                'continua editável, e Conferir acusa sobreposição.',
-            helperMaxLines: 2,
+                'continua editável, e Conferir acusa sobreposição. Com auto, '
+                'o Tools escolhe todos.',
+            helperMaxLines: 3,
             errorText: _error,
           ),
           onSubmitted: (_) => _apply(),

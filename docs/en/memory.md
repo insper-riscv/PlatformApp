@@ -42,6 +42,14 @@ When `limits.boot_storage` carries `lut`, the BOOT_MEMORY card gains the **Keep 
 
 When the type changes, the app adjusts the bus, the size and the clock of the external memory. Every size in an external memory shows the chip capacity. Check the size and use **Check**.
 
+### 1.2. Automatic addresses
+
+Every **Start address** field takes `auto`, and the pencil of the field writes it. On saving, Tools picks the address and the file keeps the number. `auto` needs Tools 1.83.0 or newer.
+
+### 1.3. Address width
+
+The **Address width** goes from 1 to the XLEN of the core. The minimum of each project is what its memories and peripherals take, and **Check** warns when they do not fit.
+
 ## 2. Several memories
 
 The **instruction memory** and **data memory** buttons add memories after the first one, and each can be removed. They require a base whose Memory module has the address range decoder.
@@ -104,10 +112,18 @@ On the instruction side, the beginning that matches what comes before it in the 
 
 In a board project, only the first instruction memory carries the A/B banks, whatever its type. The **A/B banks** switch comes on. When on, an update writes one bank and keeps the other, and the program must fit in one bank.
 
-1. The minimum size of the first instruction memory is two 4K sectors, one for each bank.
-2. The size is always a multiple of 4K, and the app adjusts the value when it does not comply.
-3. When the BOOT_MEMORY is smaller than 4K, the first instruction memory starts at 4K, the alignment of the banks.
+1. The minimum size of the first instruction memory is two sectors, one for each bank.
+2. The size is always a multiple of the sector, and the app adjusts the value when it does not comply.
+3. When the BOOT_MEMORY is smaller than 4K, the first instruction memory starts at 4K.
 4. With the switch off, the program uses the whole instruction memory and the boot jumps straight to it.
+
+The sector depends on the first instruction memory.
+
+| Memory | Sector |
+| :--- | :--- |
+| FLASH NOR | 4K |
+| With `sector_bytes` in the file | The written value |
+| Core internal RAM, simulated, SDRAM or SRAM | 1K, with Tools 1.83.0 or newer (4K before it) |
 
 The switch needs Tools 1.55.0 or newer. Targets without a board have no A/B banks.
 

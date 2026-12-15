@@ -25,7 +25,7 @@ The interface is in Portuguese. Names in bold are translations of the labels on 
 | Configure | **Core** | Chooses the base and the processor extensions |
 | Configure | **Memory** | Adjusts the instruction and data memories and the caches |
 | Configure | **Peripherals** | Adds peripherals and chooses the pins |
-| Configure | **Others** | Edits the remaining fields of the hardware description |
+| Configure | **Others** | Adjusts clocks, interrupts, video and the remaining hardware fields |
 | View | **Overview** | Summarizes the project, the memory map and the pins |
 | View | **Diagram** | Draws the system and the processor |
 | Use | **Programs** | Builds and simulates programs, and programs the board |

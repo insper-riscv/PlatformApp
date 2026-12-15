@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../memory_types.dart';
 import '../tools/changes.dart';
 import '../tools/models.dart';
+import 'auto_address.dart';
 import 'chip_split_card.dart';
 import 'columns.dart';
 
@@ -110,6 +111,7 @@ class MemoryForm extends StatelessWidget {
     this.bootLutStorage = false,
     this.onchipWithBus = false,
     this.freeDataBase = false,
+    this.bankStep,
     this.resolved,
   });
 
@@ -117,6 +119,10 @@ class MemoryForm extends StatelessWidget {
   /// (`limits.data_free_base`). Sem isso os dados são contíguos e só a
   /// primeira mostra o endereço.
   final bool freeDataBase;
+
+  /// O múltiplo dos bancos A/B numa memória que não se apaga
+  /// (`limits.bank_step_bytes`). Ausente: o Tools pede setores de 4K.
+  final int? bankStep;
 
   /// O `platform show` do arquivo salvo, com o mapa que o Tools resolveu. Só
   /// vale enquanto não há alteração pendente.
@@ -201,8 +207,8 @@ class MemoryForm extends StatelessWidget {
     final notes = [
       if (capacity != null) 'O chip desta placa tem $capacity.',
       if (banked)
-        'Com os bancos A/B o mínimo é ${sizeText(_bankMinimum)}, em múltiplos '
-            'de 4K: o app ajusta.',
+        'Com os bancos A/B o mínimo é ${sizeText(2 * _bankStep)}, em '
+            'múltiplos de ${sizeText(_bankStep)}: o app ajusta.',
     ];
     return TextFormField(
       key: ValueKey('size-$side-$index'),
@@ -259,6 +265,7 @@ class MemoryForm extends StatelessWidget {
         choice == 'lut' || choice == 'onchip-lut' ? 'lut' : null,
       );
     }
+    if (side == 'instructions' && index == 0) _fitBankSize();
     onChanged();
   }
 
@@ -448,9 +455,9 @@ class MemoryForm extends StatelessWidget {
   }
 
   /// Os bancos A/B. O Tools calcula os dois e o que depende deles, então a
-  /// chave só diz se `flash.banks` existe.
+  /// chave só diz se `instr_banks.banks` existe.
   Widget _banks() {
-    const path = <Object>['flash', 'banks'];
+    const path = <Object>['instr_banks', 'banks'];
     final on = valueAt(pending.current, path) != null;
     return SwitchListTile(
       key: const ValueKey('flash-banks'),
@@ -480,20 +487,29 @@ class MemoryForm extends StatelessWidget {
     );
   }
 
-  /// O menor tamanho da primeira memória de instruções com os bancos A/B: dois
-  /// setores de 4K, um para cada banco, que leva um cabeçalho e o programa.
-  static const _bankMinimum = 2 * 4096;
+  /// O setor dos bancos: a NOR e o `sector_bytes` escrito apagam em setores;
+  /// nas demais memórias vale o múltiplo que o Tools informa.
+  int get _bankStep {
+    final step = bankStep;
+    final memory = valueAt(pending.current, ['memory', 'instructions', 0]);
+    if (memory is! Map) return 4096;
+    final sector = parseBytes(memory['sector_bytes']);
+    if (sector != null && sector > 0) return sector;
+    const neverErased = {'onchip', 'sdram', 'sram', 'emulated'};
+    return step != null && neverErased.contains(memory['type']) ? step : 4096;
+  }
 
   /// Com os bancos A/B o tamanho da primeira memória de instruções é no mínimo
-  /// de dois setores e múltiplo do setor; o que o Tools recusaria ("o banco B
-  /// não tem lugar para um programa") o app já ajusta.
+  /// de dois setores e múltiplo do setor; o que o Tools recusaria o app já
+  /// ajusta.
   void _fitBankSize() {
     if (!_banked) return;
     const path = <Object>['memory', 'instructions', 0, 'size'];
     final bytes = parseBytes(valueAt(pending.current, path));
     if (bytes == null) return;
-    final least = bytes < _bankMinimum ? _bankMinimum : bytes;
-    final fitted = (least + 4095) ~/ 4096 * 4096;
+    final step = _bankStep;
+    final least = bytes < 2 * step ? 2 * step : bytes;
+    final fitted = (least + step - 1) ~/ step * step;
     if (fitted != bytes) pending.set(path, sizeText(fitted));
   }
 
@@ -539,8 +555,9 @@ class MemoryForm extends StatelessWidget {
   int? get _bootEnd =>
       parseBytes(valueAt(pending.current, ['memory', 'boot', 'size']));
 
-  /// Os bancos A/B alinham a memória de instruções em 4K.
-  bool get _banked => valueAt(pending.current, ['flash', 'banks']) != null;
+  /// Se a FLASH é dividida nos bancos A e B.
+  bool get _banked =>
+      valueAt(pending.current, ['instr_banks', 'banks']) != null;
 
   /// Onde a primeira memória de instruções começa: colada na BOOT.
   int _glued(int boot) => gluedInstructionBase(boot, banked: _banked);
@@ -561,22 +578,21 @@ class MemoryForm extends StatelessWidget {
     final boot = _bootEnd!;
     final glued = _glued(boot);
     final base = parseBytes(memory['base']);
-    return TextFormField(
-      key: const ValueKey('base-instructions-0'),
-      initialValue: '${memory['base'] ?? addressText(glued)}',
+    return AutoAddressField(
+      id: 'instructions-0',
+      initial: '${memory['base'] ?? addressText(glued)}',
       readOnly: true,
-      decoration: InputDecoration(
-        labelText: 'Endereço inicial',
-        helperText: [
-          'Colada na BOOT_MEMORY: muda junto com o tamanho dela.',
-          if (_banked && boot < 4096)
-            'Com os bancos A/B ela começa em 4K, o alinhamento deles.',
-          if (base != null && base != glued)
-            'O arquivo deixa um intervalo; mudar o tamanho da BOOT a cola de '
-                'novo.',
-        ].join(' '),
-        helperMaxLines: 3,
-      ),
+      helper: [
+        'Colada na BOOT_MEMORY: muda junto com o tamanho dela.',
+        if (_banked && boot < 4096) 'Com os bancos A/B ela começa em 4K.',
+        if (base != null && base != glued)
+          'O arquivo deixa um intervalo; o lápis a cola de novo.',
+      ].join(' '),
+      onChanged: (value) {
+        pending.revert(_romBase);
+        pending.set(_romBase, value);
+        onChanged();
+      },
     );
   }
 
@@ -591,23 +607,20 @@ class MemoryForm extends StatelessWidget {
   ) {
     final path = <Object>['memory', side, index, 'base'];
     final first = side == 'data' && index == 0;
-    return TextFormField(
-      key: ValueKey('base-$side-$index'),
-      initialValue: '${memory['base'] ?? ''}',
-      decoration: InputDecoration(
-        labelText: first
-            ? 'Endereço inicial (vazio: 0x40000000, ou depois das instruções)'
-            : 'Endereço inicial (vazio: logo depois da anterior)',
-        helperText: memory['base'] == null && at != null
-            ? 'Começa em ${addressText(at)}.'
-            : side == 'data'
-            ? 'Múltiplo de 1K, sem sobrepor outra memória. O Tools reajusta o '
-                  'que depende dele.'
-            : 'Múltiplo de 1K, acima da primeira. O Tools confere.',
-        helperMaxLines: 2,
-      ),
-      onChanged: (text) {
-        final value = text.trim();
+    return AutoAddressField(
+      key: ValueKey('address-$side-$index'),
+      id: '$side-$index',
+      initial: '${memory['base'] ?? ''}',
+      label: first
+          ? 'Endereço inicial (vazio: 0x40000000, ou depois das instruções)'
+          : 'Endereço inicial (vazio: logo depois da anterior)',
+      helper: memory['base'] == null && at != null
+          ? 'Começa em ${addressText(at)}.'
+          : side == 'data'
+          ? 'Múltiplo de 1K, sem sobrepor outra memória. O Tools reajusta o '
+                'que depende dele.'
+          : 'Múltiplo de 1K, acima da primeira. O Tools confere.',
+      onChanged: (value) {
         pending.revert(path);
         value.isEmpty ? pending.delete(path) : pending.set(path, value);
         _arranged();
@@ -807,13 +820,18 @@ class MemoryForm extends StatelessWidget {
             // Empurrada pelas instruções, a base nasce de novo no campo.
             KeyedSubtree(
               key: ValueKey('pushed-${pushedBase(pending)}'),
-              child: _field(
-                'base-$side-$i',
-                'Endereço inicial (ex.: 0x40000000)',
-                ['memory', side, i, 'base'],
+              child: AutoAddressField(
+                id: '$side-$i',
+                initial: '${memory['base']}',
+                label: 'Endereço inicial (ex.: 0x40000000)',
                 helper:
                     'O Tools reajusta o que depende dele e recusa '
                     'sobreposição.',
+                onChanged: (value) {
+                  if (value.isEmpty) return;
+                  pending.set(['memory', side, i, 'base'], value);
+                  _arranged();
+                },
               ),
             ),
             const SizedBox(height: 12),
@@ -966,15 +984,17 @@ class MemoryForm extends StatelessWidget {
         decoration: InputDecoration(
           labelText: 'Largura do endereço, em bits',
           helperText:
-              'De 16 até $xlen, o XLEN da base. Menor que $xlen, o núcleo '
+              'Até $xlen, o XLEN da base. O mínimo é o que as memórias e os '
+              'periféricos ocupam, e Conferir avisa. Menor que $xlen, o núcleo '
               'precisa de AccessFaults.',
+          helperMaxLines: 3,
         ),
         autovalidateMode: AutovalidateMode.always,
         validator: (text) {
           final bits = int.tryParse(text?.trim() ?? '');
-          return bits != null && bits >= 16 && bits <= xlen
+          return bits != null && bits >= 1 && bits <= xlen
               ? null
-              : 'Use um número de 16 a $xlen.';
+              : 'Use um número de 1 a $xlen.';
         },
         onChanged: (text) {
           final bits = int.tryParse(text.trim());

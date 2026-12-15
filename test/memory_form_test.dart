@@ -54,7 +54,7 @@ void main() {
     expect(_sent(pending), [
       {
         'op': 'delete',
-        'path': ['flash', 'banks'],
+        'path': ['instr_banks', 'banks'],
       },
     ]);
     // Voltar ao salvo não deixa alteração, e os bancos salvos continuam.
@@ -65,7 +65,7 @@ void main() {
 
   testWidgets('ligar numa plataforma sem bancos pede ao Tools', (tester) async {
     final document = deepCopy(fixtureData('show')['document']) as Map;
-    document.remove('flash');
+    document.remove('instr_banks');
     final pending = PendingDocument(document.cast<String, dynamic>());
     await _show(tester, pending);
     expect(_on(tester), isFalse);
@@ -74,7 +74,7 @@ void main() {
     expect(_sent(pending), [
       {
         'op': 'set',
-        'path': ['flash', 'banks'],
+        'path': ['instr_banks', 'banks'],
         'value': 'auto',
       },
     ]);

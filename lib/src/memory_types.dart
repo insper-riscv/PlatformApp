@@ -152,7 +152,9 @@ List<int?> memoryBases(
   }
   final bases = <int?>[];
   for (final (i, memory) in memories.indexed) {
-    final base = memory['base'] == null ? next : parseBytes(memory['base']);
+    // `auto` fica onde a falta da `base` a poria: quem decide é o Tools.
+    final written = memory['base'] == 'auto' ? null : memory['base'];
+    final base = written == null ? next : parseBytes(written);
     final size = parseBytes(memory['size']);
     bases.add(base);
     next = base == null || size == null ? null : base + size;
@@ -1109,7 +1111,7 @@ void applyNewProjectDefaults(PendingDocument pending, BoardInfo board) {
     pending.set(bootSize, defaultBootSize);
   }
   final boot = parseBytes(valueAt(pending.current, bootSize));
-  final banked = valueAt(pending.current, ['flash', 'banks']) != null;
+  final banked = valueAt(pending.current, ['instr_banks', 'banks']) != null;
   final bytes = _smallBytes(board);
   for (final side in memorySides) {
     // A cache começa desligada, e o valor do Tools fica para quando ligar.

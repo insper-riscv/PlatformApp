@@ -33,7 +33,7 @@ void main() {
           expect(cacheWanted(pending, side), isFalse, reason: side);
         }
         expect(valueAt(pending.current, ['memory', 'boot', 'size']), '2K');
-        expect(valueAt(pending.current, ['flash', 'banks']), isNotNull);
+        expect(valueAt(pending.current, ['instr_banks', 'banks']), isNotNull);
         // A primeira de instruções fica colada na BOOT, no setor dos bancos.
         expect(_at(pending, 'instructions')['base'], '0x00001000');
         expect(valueAt(pending.current, ['clocks', 'mem']), isNull);

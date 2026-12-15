@@ -23,7 +23,7 @@ void main() {
     expect(view.revision, startsWith('sha256:'));
     expect(
       view.regions.map((r) => r.name),
-      containsAll(['BOOT_MEMORY', 'FLASH', 'RAM']),
+      containsAll(['BOOT_MEMORY', 'INSTR', 'DATA']),
     );
   });
 

@@ -22,8 +22,8 @@
         "name": "simulation",
         "needs_board": false,
         "defaults": {
-          "rom_bytes": 65536,
-          "ram_bytes": 65536,
+          "instr_bytes": 65536,
+          "data_bytes": 65536,
           "icache_bits": 0,
           "dcache_bits": 0
         },
@@ -106,8 +106,8 @@
         "name": "asic",
         "needs_board": false,
         "defaults": {
-          "rom_bytes": 61440,
-          "ram_bytes": 65536,
+          "instr_bytes": 61440,
+          "data_bytes": 65536,
           "icache_bits": 0,
           "dcache_bits": 0
         },
@@ -192,8 +192,8 @@
         "block",
         "lut"
       ],
-      "rom_multiple_bytes": 8192,
-      "ram_multiple_bytes": 4096,
+      "instr_multiple_bytes": 8192,
+      "data_multiple_bytes": 4096,
       "name_pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "peripheral_pins": true,
       "onchip_first_with_bus": true

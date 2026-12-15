@@ -56,14 +56,7 @@ void main() {
   ) async {
     final pending = await open(tester, '0x00100000');
     final field = find.byKey(const ValueKey('base-instructions-0'));
-    expect(
-      tester
-          .widget<TextField>(
-            find.descendant(of: field, matching: find.byType(TextField)),
-          )
-          .readOnly,
-      isTrue,
-    );
+    expect(tester.widget<TextField>(field).readOnly, isTrue);
     await choose(tester, '64K');
     expect(base(pending, 'instructions'), '0x00010000');
     expect(base(pending, 'data'), '0x00100000');
@@ -86,7 +79,7 @@ void main() {
         ],
         'data': <Object>[],
       },
-      'flash': {'banks': 'auto'},
+      'instr_banks': {'banks': 'auto'},
     });
     await tester.binding.setSurfaceSize(const Size(900, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -122,10 +115,10 @@ void main() {
   ) async {
     await open(tester, '0x00100000');
     final bits = find.byKey(const ValueKey('address-bits'));
-    expect(find.textContaining('De 16 até 32'), findsOneWidget);
+    expect(find.textContaining('Até 32, o XLEN'), findsOneWidget);
     await tester.enterText(bits, '40');
     await tester.pump();
-    expect(find.text('Use um número de 16 a 32.'), findsOneWidget);
+    expect(find.text('Use um número de 1 a 32.'), findsOneWidget);
 
     final wide = PendingDocument({
       'core': {'type': 64},
@@ -140,7 +133,7 @@ void main() {
         ),
       ),
     );
-    expect(find.textContaining('De 16 até 64'), findsOneWidget);
+    expect(find.textContaining('Até 64, o XLEN'), findsOneWidget);
     await tester.enterText(bits, '64');
     await tester.pump();
     expect(find.textContaining('Use um número'), findsNothing);

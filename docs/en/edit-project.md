@@ -24,13 +24,25 @@ If Tools finds an error, nothing is written and the findings appear at the botto
 | **Core** | The base and the extensions, in the same form as creation |
 | **Memory** | The memories, in the same form as creation |
 | **Peripherals** | The peripherals and the console, in the same form as creation |
-| **Others** | The `platform.yaml` sections that no other tab covers, editable field by field |
+| **Others** | The settings no other tab covers, in cards (section 2.1) |
 | **Diagram** | The system and core diagrams (section 4) |
 | **Programs** | Build, run and simulate the [programs](programs-and-board.md), and the FPGA on a board |
 | **Software** | The [C, C++ and Rust applications](programs-and-board.md) |
 | **ASIC** | The generation and the netlist check, only on the [ASIC target](asic-and-migration.md) |
 
 What the forms of **Core**, **Memory** and **Peripherals** do not cover remains editable in the **All fields** block of each one. Projects in the old format show the Memory through the fields only.
+
+### 2.1. Others tab
+
+| Card | Content |
+| :--- | :--- |
+| Project | Name, board used when generating and boards of the project |
+| Clocks | Frequency and phase of each clock |
+| Behaviour | Console and strict access to the peripherals |
+| Interrupts | Timer count, PLIC priority and the lines wired to it |
+| Video | Image size and pixel format |
+
+The paths Tools reads and writes are under **Generated files**. The **Advanced: all fields** block edits, adds and removes any field, and starts open when there is a field the cards do not show.
 
 ## 3. Overview
 
