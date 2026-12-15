@@ -42,6 +42,10 @@ When `limits.boot_storage` carries `lut`, the BOOT_MEMORY card gains the **Keep 
 
 When the type changes, the app adjusts the bus, the size and the clock of the external memory. Every size in an external memory shows the chip capacity. Check the size and use **Check**.
 
+### 1.2. Automatic addresses
+
+Every **Start address** field takes `auto`, and the pencil of the field writes it. On saving, Tools picks the address and the file keeps the number. `auto` needs Tools 1.83.0 or newer.
+
 ### 1.3. Address width
 
 The **Address width** goes from 1 to the XLEN of the core. The minimum of each project is what its memories and peripherals take, and **Check** warns when they do not fit.

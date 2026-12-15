@@ -42,6 +42,10 @@ Quando `limits.boot_storage` traz `lut`, o cartão da BOOT_MEMORY ganha a chave 
 
 Ao trocar o tipo, o app ajusta o barramento, o tamanho e o relógio da memória externa. Todo tamanho numa memória externa mostra a capacidade do chip. Confira o tamanho e use **Conferir**.
 
+### 1.2. Endereços automáticos
+
+Cada campo **Endereço inicial** aceita `auto`, e o lápis do campo o escreve. Ao gravar, o Tools escolhe o endereço e o arquivo guarda o número. O `auto` precisa do Tools 1.83.0 ou mais novo.
+
 ### 1.3. Largura do endereço
 
 A **Largura do endereço** vai de 1 até o XLEN do núcleo. O mínimo de cada projeto é o que as memórias e os periféricos ocupam, e **Conferir** avisa quando eles não cabem.

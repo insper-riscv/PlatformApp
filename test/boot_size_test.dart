@@ -56,14 +56,7 @@ void main() {
   ) async {
     final pending = await open(tester, '0x00100000');
     final field = find.byKey(const ValueKey('base-instructions-0'));
-    expect(
-      tester
-          .widget<TextField>(
-            find.descendant(of: field, matching: find.byType(TextField)),
-          )
-          .readOnly,
-      isTrue,
-    );
+    expect(tester.widget<TextField>(field).readOnly, isTrue);
     await choose(tester, '64K');
     expect(base(pending, 'instructions'), '0x00010000');
     expect(base(pending, 'data'), '0x00100000');

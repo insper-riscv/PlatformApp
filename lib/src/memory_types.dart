@@ -152,7 +152,9 @@ List<int?> memoryBases(
   }
   final bases = <int?>[];
   for (final (i, memory) in memories.indexed) {
-    final base = memory['base'] == null ? next : parseBytes(memory['base']);
+    // `auto` fica onde a falta da `base` a poria: quem decide é o Tools.
+    final written = memory['base'] == 'auto' ? null : memory['base'];
+    final base = written == null ? next : parseBytes(written);
     final size = parseBytes(memory['size']);
     bases.add(base);
     next = base == null || size == null ? null : base + size;

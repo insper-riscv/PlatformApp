@@ -302,6 +302,19 @@ void main() {
       }
     });
 
+    testWidgets('o lápis escreve auto nos endereços das memórias', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(1100, 2600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final pending = _document();
+      await _show(tester, pending);
+      for (final side in ['instructions', 'data']) {
+        await _tap(tester, ValueKey('auto-$side-0'));
+        expect(valueAt(pending.current, ['memory', side, 0, 'base']), 'auto');
+      }
+    });
+
     testWidgets('mexer nos bancos não apaga outra edição de flash', (
       tester,
     ) async {
