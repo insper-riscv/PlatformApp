@@ -29,6 +29,9 @@ import '../widgets/peripherals_form.dart';
 import 'migrate_page.dart';
 
 /// Chaves de primeiro nível que têm aba própria.
+/// Os nomes com que o mapa resolvido mostra as duas regiões do Tools.
+const _regionTitles = {'FLASH': 'INSTRUCTIONS', 'RAM': 'DATA'};
+
 const _memoryKeys = ['memory', 'boot', 'flash', 'reserved', 'address_bits'];
 const _ownTabs = {'core', 'peripherals', ..._memoryKeys};
 
@@ -655,7 +658,7 @@ class _EditorPageState extends State<EditorPage> {
       children: [
         for (final r in view.regions) ...[
           line(
-            '${r.name.padRight(14)} ${r.base}  ${shortBytes(r.sizeBytes)}'
+            '${(_regionTitles[r.name] ?? r.name).padRight(14)} ${r.base}  ${shortBytes(r.sizeBytes)}'
             '${r.kind == null ? '' : '  ${r.kind}'}',
           ),
           if (r.name == 'FLASH') ...parts('instructions'),
