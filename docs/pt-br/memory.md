@@ -152,7 +152,7 @@ Uma cache só de dados não conta. A busca pode guardar uma cópia do código ma
 
 Na aba **Núcleo** (e na página **Core** da criação), cada extensão ligada assim aparece marcada e travada, com o motivo. O app nunca desliga uma extensão. Quando o motivo some, ela continua marcada, mas solta, e pode ser desligada à mão.
 
-Sempre que uma escolha, em qualquer página, liga ou desliga outra extensão, um pop-up diz o que mudou e por quê (por exemplo, o `M` liga o `Zmmul`, que ele já inclui; um `addr_t` estreito liga o `AccessFaults` e o `Zicsr`; um CLINT que entra num núcleo com CSRs liga o `Interrupts`). O pop-up só informa; a extensão segue as regras acima.
+Sempre que uma escolha, em qualquer página, liga ou desliga outra extensão, um pop-up diz o que mudou e por quê (por exemplo, o `M` liga o `Zmmul`, que ele já inclui; um `addr_t` estreito liga o `AccessFaults` e o `Zicsr`; um CLINT ou PLIC que entra no mapa liga o `Zicsr`, o `Interrupts` e o `AccessFaults`). O pop-up só informa; a extensão segue as regras acima.
 
 ---
 

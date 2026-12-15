@@ -152,7 +152,7 @@ A data-only cache does not count. Fetch can hold a copy of the code older than t
 
 In the **Core** tab (and in the **Core** page of creation), each extension turned on this way appears ticked and locked, with the reason. The app never turns an extension off. When the reason goes away, it stays ticked but loose, and can be turned off by hand.
 
-Whenever a choice, on any page, turns another extension on or off, a pop-up says what changed and why (for example, `M` turns on `Zmmul`, which it already includes; a narrow `addr_t` turns on `AccessFaults` and `Zicsr`; a CLINT entering a core with CSRs turns on `Interrupts`). The pop-up only informs; the extension follows the rules above.
+Whenever a choice, on any page, turns another extension on or off, a pop-up says what changed and why (for example, `M` turns on `Zmmul`, which it already includes; a narrow `addr_t` turns on `AccessFaults` and `Zicsr`; a CLINT or PLIC entering the map turns on `Zicsr`, `Interrupts` and `AccessFaults`). The pop-up only informs; the extension follows the rules above.
 
 ---
 

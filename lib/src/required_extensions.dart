@@ -25,16 +25,12 @@ List<String> fetchSources(Map<dynamic, dynamic> document) {
   ];
 }
 
-/// Se o núcleo tem os registradores de controle e o documento tem um CLINT:
-/// o Tools então liga as interrupções.
+/// Se o documento tem um CLINT ou um PLIC: os dois são ligados direto nas
+/// interrupções do núcleo, que então precisa do `Interrupts`.
 bool takesInterrupts(Map<dynamic, dynamic> document) {
-  final core = document['core'];
   final peripherals = document['peripherals'];
-  if (core is! Map || peripherals is! Map) return false;
-  final csr = [
-    for (final e in core['extensions'] as List? ?? const []) '$e'.toLowerCase(),
-  ].any(const {'zicsr', 'zicntr', 'zihpm'}.contains);
-  return csr && peripherals.containsKey('CLINT');
+  return peripherals is Map &&
+      (peripherals.containsKey('CLINT') || peripherals.containsKey('PLIC'));
 }
 
 /// As extensões obrigatórias do documento, cada uma com o motivo.
@@ -49,9 +45,9 @@ Map<String, String> requiredExtensions(Map<dynamic, dynamic> document) {
 
 const _interruptsKey = 'takesInterrupts';
 
-/// Acompanha o CLINT: quando um CLINT entra num núcleo com CSRs, o Tools liga
-/// o `Interrupts` (e o `AccessFaults`, e o `Sscofpmf` com o `Zihpm`); quando
-/// ele sai, desliga as de interrupção. Só age na virada, para não mexer num
+/// Acompanha o CLINT e o PLIC: quando um deles entra no mapa, o app liga
+/// o `Zicsr`, o `Interrupts`, o `AccessFaults` e, com o `Zihpm`, o `Sscofpmf`; quando
+/// os dois saem, desliga as de interrupção. Só age na virada, para não mexer num
 /// projeto que já estava assim.
 List<Forced> _followInterrupts(PendingDocument pending) {
   final core = pending.current['core'];
@@ -82,11 +78,19 @@ List<Forced> _followInterrupts(PendingDocument pending) {
           if (!gone.contains(e)) e,
       ],
     );
-    return [for (final e in gone) Forced(e, 'o CLINT saiu do mapa', on: false)];
+    return [
+      for (final e in gone)
+        Forced(e, 'o CLINT e o PLIC saíram do mapa', on: false),
+    ];
   }
   final forced = [
+    if (!lower.contains('zicsr'))
+      const Forced('Zicsr', 'as interrupções precisam dele'),
     if (!lower.contains('interrupts'))
-      const Forced('Interrupts', 'o CLINT entrou no mapa e o núcleo tem CSRs'),
+      const Forced(
+        'Interrupts',
+        'o CLINT ou o PLIC entrou no mapa e eles exigem interrupções no núcleo',
+      ),
     if (!lower.contains('accessfaults'))
       const Forced('AccessFaults', 'as interrupções precisam dela'),
     if (lower.contains('zihpm') && !lower.contains('sscofpmf'))

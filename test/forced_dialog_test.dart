@@ -42,15 +42,42 @@ void main() {
       expect(syncRequiredExtensions(pending), isEmpty);
     });
 
-    test('o CLINT que sai leva o Interrupts embora', () {
+    test('o CLINT que entra num núcleo sem CSRs liga o Zicsr também', () {
+      final pending = PendingDocument(_document());
+      pending.set(['peripherals', 'CLINT'], <String, dynamic>{});
+      final forced = syncRequiredExtensions(pending);
+      expect(forced.map((f) => f.extension), [
+        'Zicsr',
+        'Interrupts',
+        'AccessFaults',
+      ]);
+    });
+
+    test('o PLIC que entra liga o mesmo que o CLINT', () {
+      final pending = PendingDocument(_document());
+      pending.set(['peripherals', 'PLIC'], <String, dynamic>{});
+      final forced = syncRequiredExtensions(pending);
+      expect(forced.map((f) => f.extension), [
+        'Zicsr',
+        'Interrupts',
+        'AccessFaults',
+      ]);
+    });
+
+    test('só leva as interrupções embora quando CLINT e PLIC saíram', () {
       final pending = PendingDocument(
         _document(
           extensions: ['Zicsr', 'Interrupts'],
-          peripherals: {'CLINT': <String, dynamic>{}},
+          peripherals: {
+            'CLINT': <String, dynamic>{},
+            'PLIC': <String, dynamic>{},
+          },
         ),
       );
       expect(syncRequiredExtensions(pending), isEmpty);
       pending.delete(['peripherals', 'CLINT']);
+      expect(syncRequiredExtensions(pending), isEmpty);
+      pending.delete(['peripherals', 'PLIC']);
       final forced = syncRequiredExtensions(pending);
       expect(forced.single.extension, 'Interrupts');
       expect(forced.single.on, isFalse);
@@ -64,13 +91,6 @@ void main() {
         ),
       );
       pending.set(['address_bits'], 32);
-      expect(syncRequiredExtensions(pending), isEmpty);
-    });
-
-    test('o CLINT sem CSRs não liga nada', () {
-      final pending = PendingDocument(
-        _document(peripherals: {'CLINT': <String, dynamic>{}}),
-      );
       expect(syncRequiredExtensions(pending), isEmpty);
     });
   });
