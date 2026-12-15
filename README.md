@@ -25,7 +25,7 @@ A interface está em português. Os nomes em negrito são os rótulos da tela.
 | Configurar | **Núcleo** | Escolhe a base e as extensões do processador |
 | Configurar | **Memória** | Ajusta as memórias de instruções e de dados e as caches |
 | Configurar | **Periféricos** | Acrescenta periféricos e escolhe os pinos |
-| Configurar | **Outros** | Edita os demais campos da descrição do hardware |
+| Configurar | **Outros** | Ajusta relógios, interrupções, vídeo e os demais campos do hardware |
 | Ver | **Visão geral** | Resume o projeto, o mapa de memória e os pinos |
 | Ver | **Diagrama** | Desenha o sistema e o processador |
 | Usar | **Programas** | Compila e simula programas, e grava a placa |

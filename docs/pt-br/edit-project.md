@@ -24,13 +24,25 @@ Se o Tools encontra um erro, nada é gravado e os achados aparecem na parte de b
 | **Núcleo** | A base e as extensões, no mesmo formulário da criação |
 | **Memória** | As memórias, no mesmo formulário da criação |
 | **Periféricos** | Os periféricos e o console, no mesmo formulário da criação |
-| **Outros** | As seções do `platform.yaml` que nenhuma outra aba cobre, editáveis campo a campo |
+| **Outros** | Os ajustes que nenhuma outra aba cobre, em cartões (seção 2.1) |
 | **Diagrama** | Os diagramas do sistema e do núcleo (seção 4) |
 | **Programas** | Compilar, rodar e simular os [programas](programs-and-board.md), e a FPGA numa placa |
 | **Software** | As [aplicações em C, C++ e Rust](programs-and-board.md) |
 | **ASIC** | A geração e a conferência da netlist, só no [alvo ASIC](asic-and-migration.md) |
 
 O que os formulários de **Núcleo**, **Memória** e **Periféricos** não cobrem continua editável no bloco **Todos os campos** de cada uma. Projetos no formato antigo mostram a Memória só pelos campos.
+
+### 2.1. Aba Outros
+
+| Cartão | Conteúdo |
+| :--- | :--- |
+| Projeto | Nome, placa usada ao gerar e placas do projeto |
+| Relógios | Frequência e fase de cada relógio |
+| Comportamento | Console e acesso estrito aos periféricos |
+| Interrupções | Contagem do timer, prioridade do PLIC e linhas ligadas a ele |
+| Vídeo | Tamanho da imagem e formato do pixel |
+
+Os caminhos que o Tools lê e escreve ficam em **Arquivos gerados**. O bloco **Avançado: todos os campos** edita, acrescenta e apaga qualquer campo, e vem aberto quando há um campo que os cartões não mostram.
 
 ## 3. Visão geral
 
