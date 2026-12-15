@@ -11,6 +11,7 @@ import '../diagram.dart';
 import '../memory_types.dart';
 import '../project.dart';
 import '../quartus.dart';
+import '../forced_choices.dart';
 import '../required_extensions.dart';
 import '../software.dart';
 import '../tools/api.dart';
@@ -20,6 +21,7 @@ import '../tools/models.dart';
 import '../tools/runner.dart';
 import '../widgets/asic_report.dart';
 import '../widgets/core_picker.dart';
+import '../widgets/forced_dialog.dart';
 import '../widgets/document_editor.dart';
 import '../widgets/memory_form.dart';
 import '../widgets/migration.dart';
@@ -408,11 +410,20 @@ class _EditorPageState extends State<EditorPage> {
   void _formChanged() {
     // O que a memória pede do núcleo (Zifencei, AccessFaults) é ligado sozinho.
     final pending = _pending;
-    if (pending != null) syncRequiredExtensions(pending);
+    final forced = pending == null
+        ? const <Forced>[]
+        : syncRequiredExtensions(pending);
     setState(() {
       _formEdits++;
       _lastCheck = _lastCheck?.asStale;
     });
+    _announce(forced);
+  }
+
+  /// Avisa, num pop-up, o que uma escolha ligou ou desligou em outra parte.
+  void _announce(List<Forced> forced) {
+    if (forced.isEmpty || !mounted) return;
+    showForcedDialog(context, forced);
   }
 
   // ---- telas ------------------------------------------------------------
@@ -708,6 +719,7 @@ class _EditorPageState extends State<EditorPage> {
         base: base,
         selected: selected,
         required: requiredExtensions(_pending!.current),
+        onForced: _announce,
         onChanged: (to, chosen) {
           if (to != base) {
             _pending!

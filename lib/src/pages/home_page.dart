@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../memory_types.dart';
+import '../forced_choices.dart';
 import '../required_extensions.dart';
 import '../project.dart';
 import '../project_create.dart';
@@ -14,6 +15,7 @@ import '../tools/runner.dart';
 import '../widgets/board_tags.dart';
 import '../widgets/columns.dart';
 import '../widgets/core_picker.dart';
+import '../widgets/forced_dialog.dart';
 import '../widgets/memory_form.dart';
 import '../widgets/panels.dart';
 import '../widgets/peripherals_form.dart';
@@ -468,10 +470,17 @@ class _HomePageState extends State<HomePage> {
     final target = d.target(_target);
     final board = target?.needsBoard ?? false ? d.board(_board) : null;
     final draft = _draft;
+    void announce(List<Forced> forced) {
+      if (forced.isNotEmpty && mounted) showForcedDialog(context, forced);
+    }
+
     void changed() {
       // O que a memória pede do núcleo (Zifencei, AccessFaults) é ligado sozinho.
-      if (draft != null) syncRequiredExtensions(draft.pending);
+      final forced = draft == null
+          ? const <Forced>[]
+          : syncRequiredExtensions(draft.pending);
       setState(() {});
+      announce(forced);
     }
 
     Widget title(String text) => Padding(
@@ -560,6 +569,7 @@ class _HomePageState extends State<HomePage> {
           base: current.base,
           selected: current.selected,
           required: requiredExtensions(draft.pending.current),
+          onForced: announce,
           onChanged: (base, selected) {
             draft.pending
               ..set(['core', 'type'], int.parse(base.substring(2, 4)))

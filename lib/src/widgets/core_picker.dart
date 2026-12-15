@@ -4,6 +4,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../forced_choices.dart';
 import '../tools/models.dart';
 import 'columns.dart';
 
@@ -38,12 +39,7 @@ const _info = {
   'Zihintpause': 'pause: reduz o ritmo do núcleo em laços de espera.',
 };
 
-/// O que cada extra liga junto. O Tools confere de novo ao gerar.
-const _needs = {
-  'Interrupts': ['Zicsr'],
-  'AccessFaults': ['Zicsr'],
-  'Sscofpmf': ['Zihpm', 'Interrupts'],
-};
+const _needs = extensionNeeds;
 
 /// A matriz diz que M implica Zmmul só no cabeçalho, não como dado.
 const _alsoImplies = {
@@ -152,7 +148,13 @@ class CorePicker extends StatelessWidget {
     required this.onChanged,
     this.narrowAddress = false,
     this.required = const {},
+    this.onForced,
   });
+
+  /// Chamado quando uma escolha liga ou desliga outras extensões junto (o `M`
+  /// leva o `Zmmul` embora, o `Interrupts` liga o `Zicsr`), para a página
+  /// avisar a pessoa.
+  final void Function(List<Forced> forced)? onForced;
 
   /// As extensões que o resto da plataforma obriga, com o motivo de cada uma
   /// (a memória de instruções no barramento pede o Zifencei, por exemplo).
@@ -224,10 +226,25 @@ class CorePicker extends StatelessWidget {
           selected: locked != null || selected.contains(name),
           onSelected: locked != null
               ? null
-              : (on) => onChanged(
-                  base,
-                  toggleExtension(profiles, selected, name, on),
-                ),
+              : (on) {
+                  final chosen = toggleExtension(profiles, selected, name, on);
+                  onChanged(base, chosen);
+                  final forced = explainToggle(
+                    clicked: name,
+                    before: selected,
+                    after: chosen,
+                    on: on,
+                    impliedByClicked: {
+                      ...?profiles.implies[name],
+                      ...?_alsoImplies[name],
+                    },
+                    excludedByClicked: {
+                      for (final group in profiles.mutuallyExclusive)
+                        if (group.contains(name)) ...group,
+                    },
+                  );
+                  if (forced.isNotEmpty) onForced?.call(forced);
+                },
         ),
       );
     }
