@@ -966,15 +966,16 @@ class MemoryForm extends StatelessWidget {
         decoration: InputDecoration(
           labelText: 'Largura do endereço, em bits',
           helperText:
-              'De 16 até $xlen, o XLEN da base. Menor que $xlen, o núcleo '
+              'Até $xlen, o XLEN da base. O mínimo é o que as memórias e os '
+              'periféricos ocupam, e Conferir avisa. Menor que $xlen, o núcleo '
               'precisa de AccessFaults.',
         ),
         autovalidateMode: AutovalidateMode.always,
         validator: (text) {
           final bits = int.tryParse(text?.trim() ?? '');
-          return bits != null && bits >= 16 && bits <= xlen
+          return bits != null && bits >= 1 && bits <= xlen
               ? null
-              : 'Use um número de 16 a $xlen.';
+              : 'Use um número de 1 a $xlen.';
         },
         onChanged: (text) {
           final bits = int.tryParse(text.trim());

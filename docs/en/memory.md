@@ -42,6 +42,10 @@ When `limits.boot_storage` carries `lut`, the BOOT_MEMORY card gains the **Keep 
 
 When the type changes, the app adjusts the bus, the size and the clock of the external memory. Every size in an external memory shows the chip capacity. Check the size and use **Check**.
 
+### 1.3. Address width
+
+The **Address width** goes from 1 to the XLEN of the core. The minimum of each project is what its memories and peripherals take, and **Check** warns when they do not fit.
+
 ## 2. Several memories
 
 The **instruction memory** and **data memory** buttons add memories after the first one, and each can be removed. They require a base whose Memory module has the address range decoder.
