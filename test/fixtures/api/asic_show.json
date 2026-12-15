@@ -134,8 +134,8 @@
       "generate": {
         "specs": {
           "path": "src/asic/chip/runtime/rv32im-fpga.specs",
-          "rom": "FLASH",
-          "ram": "RAM",
+          "instr": "FLASH",
+          "data": "RAM",
           "ram_limit": "stdout"
         },
         "boot_ld": {
@@ -146,21 +146,21 @@
         },
         "runtime": {
           "path": "src/asic/chip/runtime/memory_map.h",
-          "ram": "RAM"
+          "data": "RAM"
         },
         "vhdl": {
           "path": "src/asic/chip/chip_map_pkg.vhd",
           "package": "chip_map_pkg",
-          "rom": "FLASH",
-          "ram": "RAM"
+          "instr": "FLASH",
+          "data": "RAM"
         },
         "config_pkg": {
           "path": "src/asic/chip/config_pkg.vhd"
         }
       },
       "config": {
-        "rom": "FLASH",
-        "ram": "RAM",
+        "instr": "FLASH",
+        "data": "RAM",
         "addr_widths": []
       }
     },
@@ -172,12 +172,12 @@
           "size_bytes": 4096
         },
         {
-          "name": "FLASH",
+          "name": "INSTR",
           "base": "0x00001000",
           "size_bytes": 61440
         },
         {
-          "name": "RAM",
+          "name": "DATA",
           "base": "0x00100000",
           "size_bytes": 65536
         }

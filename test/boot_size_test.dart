@@ -79,7 +79,7 @@ void main() {
         ],
         'data': <Object>[],
       },
-      'flash': {'banks': 'auto'},
+      'instr_banks': {'banks': 'auto'},
     });
     await tester.binding.setSurfaceSize(const Size(900, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));

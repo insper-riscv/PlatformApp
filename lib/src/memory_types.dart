@@ -1111,7 +1111,7 @@ void applyNewProjectDefaults(PendingDocument pending, BoardInfo board) {
     pending.set(bootSize, defaultBootSize);
   }
   final boot = parseBytes(valueAt(pending.current, bootSize));
-  final banked = valueAt(pending.current, ['flash', 'banks']) != null;
+  final banked = valueAt(pending.current, ['instr_banks', 'banks']) != null;
   final bytes = _smallBytes(board);
   for (final side in memorySides) {
     // A cache começa desligada, e o valor do Tools fica para quando ligar.

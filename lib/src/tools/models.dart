@@ -400,8 +400,8 @@ class BaseDescription {
   /// O múltiplo dos bancos A/B numa memória que não se apaga
   /// (`limits.bank_step_bytes`). Ausente: setores de 4K.
   int? get bankStepBytes => _map(json['limits'])['bank_step_bytes'] as int?;
-  int? get romMultiple => _map(json['limits'])['rom_multiple_bytes'] as int?;
-  int? get ramMultiple => _map(json['limits'])['ram_multiple_bytes'] as int?;
+  int? get romMultiple => _map(json['limits'])['instr_multiple_bytes'] as int?;
+  int? get ramMultiple => _map(json['limits'])['data_multiple_bytes'] as int?;
 
   BoardInfo? board(String? name) =>
       boards.where((b) => b.name == name).firstOrNull;

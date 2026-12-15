@@ -31,9 +31,15 @@ import 'migrate_page.dart';
 
 /// Chaves de primeiro nível que têm aba própria.
 /// Os nomes com que o mapa resolvido mostra as duas regiões do Tools.
-const _regionTitles = {'FLASH': 'INSTRUCTIONS', 'RAM': 'DATA'};
+const _regionTitles = {'INSTR': 'INSTRUCTIONS'};
 
-const _memoryKeys = ['memory', 'boot', 'flash', 'reserved', 'address_bits'];
+const _memoryKeys = [
+  'memory',
+  'boot',
+  'instr_banks',
+  'reserved',
+  'address_bits',
+];
 const _ownTabs = {'core', 'peripherals', ..._memoryKeys};
 
 const _programTimeout = Duration(minutes: 30);
@@ -662,8 +668,8 @@ class _EditorPageState extends State<EditorPage> {
             '${(_regionTitles[r.name] ?? r.name).padRight(14)} ${r.base}  ${shortBytes(r.sizeBytes)}'
             '${r.kind == null ? '' : '  ${r.kind}'}',
           ),
-          if (r.name == 'FLASH') ...parts('instructions'),
-          if (r.name == 'RAM') ...parts('data'),
+          if (r.name == 'INSTR') ...parts('instructions'),
+          if (r.name == 'DATA') ...parts('data'),
         ],
       ],
     );

@@ -455,9 +455,9 @@ class MemoryForm extends StatelessWidget {
   }
 
   /// Os bancos A/B. O Tools calcula os dois e o que depende deles, então a
-  /// chave só diz se `flash.banks` existe.
+  /// chave só diz se `instr_banks.banks` existe.
   Widget _banks() {
-    const path = <Object>['flash', 'banks'];
+    const path = <Object>['instr_banks', 'banks'];
     final on = valueAt(pending.current, path) != null;
     return SwitchListTile(
       key: const ValueKey('flash-banks'),
@@ -556,7 +556,8 @@ class MemoryForm extends StatelessWidget {
       parseBytes(valueAt(pending.current, ['memory', 'boot', 'size']));
 
   /// Se a FLASH é dividida nos bancos A e B.
-  bool get _banked => valueAt(pending.current, ['flash', 'banks']) != null;
+  bool get _banked =>
+      valueAt(pending.current, ['instr_banks', 'banks']) != null;
 
   /// Onde a primeira memória de instruções começa: colada na BOOT.
   int _glued(int boot) => gluedInstructionBase(boot, banked: _banked);

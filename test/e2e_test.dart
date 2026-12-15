@@ -99,8 +99,8 @@ void main() {
 
       // A chave dos bancos A/B: desliga e religa (Tools 1.55.0).
       for (final change in const [
-        Change.delete(['flash', 'banks']),
-        Change.set(['flash', 'banks'], 'auto'),
+        Change.delete(['instr_banks', 'banks']),
+        Change.set(['instr_banks', 'banks'], 'auto'),
       ]) {
         final turned = await api.apply(
           project,

@@ -147,7 +147,7 @@ List<MapRow> buildMemoryMap(PlatformView view) {
     freeData: true,
   );
   final roles = view.dataRoles ?? computedDataRoles(document, data);
-  final flash = document['flash'];
+  final flash = document['instr_banks'];
   final banks = flash is Map && flash['banks'] is List
       ? (flash['banks'] as List)
             .whereType<Map<dynamic, dynamic>>()
@@ -297,8 +297,8 @@ List<MapBlock> _fromRegions(PlatformView view) => [
   for (final r in view.regions)
     if (r.name != 'BOOT_MEMORY')
       MapBlock(
-        kind: r.name == 'RAM' ? MapKind.data : MapKind.instructions,
-        title: r.name == 'RAM' ? 'Dados' : 'Instruções',
+        kind: r.name == 'DATA' ? MapKind.data : MapKind.instructions,
+        title: r.name == 'DATA' ? 'Dados' : 'Instruções',
         subtitle: r.kind == null ? '' : memoryKindText(r.kind!),
         base: parseAddress(r.base),
         sizeBytes: r.sizeBytes,

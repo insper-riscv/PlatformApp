@@ -83,7 +83,7 @@ MigrationTab? tabForPath(List<Object?>? path) {
   if (path == null || path.isEmpty) return null;
   return switch ('${path.first}') {
     'core' => MigrationTab.core,
-    'memory' || 'boot' || 'flash' || 'reserved' => MigrationTab.memory,
+    'memory' || 'boot' || 'instr_banks' || 'reserved' => MigrationTab.memory,
     'peripherals' || 'console' => MigrationTab.peripherals,
     _ => MigrationTab.others,
   };

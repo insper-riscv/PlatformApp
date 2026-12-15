@@ -83,8 +83,8 @@
         "entry": "0x00001000",
         "wait_restart": "0x00000100"
       },
-      "flash": {
-        "region": "FLASH",
+      "instr_banks": {
+        "region": "INSTR",
         "banks": [
           {
             "name": "A",
@@ -164,26 +164,26 @@
       "generate": {
         "specs": {
           "path": "src/cyclone-v/de0-cv/runtime/rv32im-fpga.specs",
-          "rom": "FLASH",
-          "ram": "RAM",
+          "instr": "FLASH",
+          "data": "RAM",
           "ram_limit": "stdout"
         },
         "bank_specs": [
           {
             "path": "src/cyclone-v/de0-cv/runtime/rv32im-fpga-bank-a.specs",
-            "rom": "BANK_A_PAYLOAD",
-            "ram": "RAM",
+            "instr": "BANK_A_PAYLOAD",
+            "data": "RAM",
             "ram_limit": "stdout"
           },
           {
             "path": "src/cyclone-v/de0-cv/runtime/rv32im-fpga-bank-b.specs",
-            "rom": "BANK_B_PAYLOAD",
-            "ram": "RAM",
+            "instr": "BANK_B_PAYLOAD",
+            "data": "RAM",
             "ram_limit": "stdout"
           }
         ],
         "banks_h": {
-          "path": "src/cyclone-v/de0-cv/runtime/flash_banks.h"
+          "path": "src/cyclone-v/de0-cv/runtime/instr_banks.h"
         },
         "boot_ld": {
           "path": "src/cyclone-v/de0-cv/runtime/boot_memory.ld"
@@ -193,21 +193,21 @@
         },
         "runtime": {
           "path": "src/cyclone-v/de0-cv/runtime/memory_map.h",
-          "ram": "RAM"
+          "data": "RAM"
         },
         "vhdl": {
           "path": "src/cyclone-v/de0-cv/de0_cv_map_pkg.vhd",
           "package": "de0_cv_map_pkg",
-          "rom": "FLASH",
-          "ram": "RAM"
+          "instr": "FLASH",
+          "data": "RAM"
         },
         "config_pkg": {
           "path": "src/cyclone-v/de0-cv/config_pkg.vhd"
         }
       },
       "config": {
-        "rom": "FLASH",
-        "ram": "RAM",
+        "instr": "FLASH",
+        "data": "RAM",
         "addr_widths": [
           "boot_memory"
         ]
@@ -218,14 +218,14 @@
           "file": "../Tests/tools/riscv_build/include-sdram/rv32_platform.h",
           "optional": true,
           "pattern": "#define RV32_RAM_BASE\\s+(0x[0-9A-Fa-f]+)",
-          "expect": "RAM.base"
+          "expect": "DATA.base"
         },
         {
           "name": "Tests header RV32_RAM_END",
           "file": "../Tests/tools/riscv_build/include-sdram/rv32_platform.h",
           "optional": true,
           "pattern": "#define RV32_RAM_END\\s+(0x[0-9A-Fa-f]+)",
-          "expect": "RAM.end"
+          "expect": "DATA.end"
         },
         {
           "name": "Tests header RV32_STDOUT_BASE",
@@ -286,12 +286,12 @@
           "size_bytes": 4096
         },
         {
-          "name": "FLASH",
+          "name": "INSTR",
           "base": "0x00001000",
           "size_bytes": 33550336
         },
         {
-          "name": "RAM",
+          "name": "DATA",
           "base": "0x40000000",
           "size_bytes": 33554432
         }

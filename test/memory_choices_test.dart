@@ -221,7 +221,7 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('size-data-0')), '32M');
       await tester.pump();
       expect(_on(tester, const ValueKey('flash-banks')), isTrue);
-      expect(valueAt(pending.current, ['flash', 'banks']), isNotNull);
+      expect(valueAt(pending.current, ['instr_banks', 'banks']), isNotNull);
     });
 
     testWidgets('com os bancos A/B o tamanho sobe ao mínimo de dois setores', (
@@ -321,10 +321,10 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(1100, 2600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final pending = _document();
-      pending.set(['flash', 'region'], 'OUTRA');
+      pending.set(['instr_banks', 'region'], 'OUTRA');
       await _show(tester, pending);
       await _tap(tester, const ValueKey('flash-banks'));
-      expect(valueAt(pending.current, ['flash', 'region']), 'OUTRA');
+      expect(valueAt(pending.current, ['instr_banks', 'region']), 'OUTRA');
     });
 
     testWidgets('abrir um projeto do arquivo não muda nada', (tester) async {
