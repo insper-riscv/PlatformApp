@@ -36,9 +36,22 @@ bool takesInterrupts(Map<dynamic, dynamic> document) {
 /// As extensões obrigatórias do documento, cada uma com o motivo.
 Map<String, String> requiredExtensions(Map<dynamic, dynamic> document) {
   final sources = fetchSources(document);
+  final core = document['core'];
+  final listed = core is Map
+      ? [
+          for (final e in core['extensions'] as List? ?? const [])
+            '$e'.toLowerCase(),
+        ]
+      : const <String>[];
+  // O CLINT e o PLIC travam o que o app ligou por eles; um projeto que já os
+  // tinha sem o Interrupts não é mexido.
+  final locked = takesInterrupts(document) && listed.contains('interrupts');
   return {
     if (hasNarrowAddress(document))
-      'AccessFaults': 'o barramento de endereços (addr_t) menor que o XLEN',
+      'AccessFaults': 'o barramento de endereços (addr_t) menor que o XLEN'
+    else if (locked && listed.contains('accessfaults'))
+      'AccessFaults': 'as interrupções do CLINT ou do PLIC',
+    if (locked) 'Interrupts': 'o CLINT ou o PLIC está no mapa',
     if (sources.isNotEmpty) 'Zifencei': sources.join(', '),
   };
 }
@@ -84,8 +97,7 @@ List<Forced> _followInterrupts(PendingDocument pending) {
     ];
   }
   final forced = [
-    if (!lower.contains('zicsr'))
-      const Forced('Zicsr', 'as interrupções precisam dele'),
+    if (!_hasCsr(lower)) const Forced('Zicsr', 'as interrupções precisam dele'),
     if (!lower.contains('interrupts'))
       const Forced(
         'Interrupts',
@@ -128,7 +140,9 @@ List<Forced> syncRequiredExtensions(PendingDocument pending) {
   };
   final missing = [
     for (final e in reasons.entries)
-      if (!lower.contains(e.key.toLowerCase())) Forced(e.key, e.value),
+      if (!lower.contains(e.key.toLowerCase()) &&
+          !(e.key == 'Zicsr' && _hasCsr(lower)))
+        Forced(e.key, e.value),
   ];
   if (missing.isEmpty) return forced;
   pending.set(
@@ -137,3 +151,8 @@ List<Forced> syncRequiredExtensions(PendingDocument pending) {
   );
   return [...forced, ...missing];
 }
+
+/// Se a lista (em minúsculas) já traz os registradores de controle: o Zicntr e
+/// o Zihpm incluem o Zicsr.
+bool _hasCsr(Set<String> lower) =>
+    lower.any(const {'zicsr', 'zicntr', 'zihpm'}.contains);

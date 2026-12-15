@@ -154,6 +154,25 @@ In the **Core** tab (and in the **Core** page of creation), each extension turne
 
 Whenever a choice, on any page, turns another extension on or off, a pop-up says what changed and why (for example, `M` turns on `Zmmul`, which it already includes; a narrow `addr_t` turns on `AccessFaults` and `Zicsr`; a CLINT or PLIC entering the map turns on `Zicsr`, `Interrupts` and `AccessFaults`). The pop-up only informs; the extension follows the rules above.
 
+### 5.3. Rules table: which choice locks what
+
+Each row is a rule of the Tools. The **Locks** column says what stays on and locked while the choice exists; the extensions listed only under **Needs** come along, also locked.
+
+| Choice | Locks | Needs | Tools rule |
+| :--- | :--- | :--- | :--- |
+| `M` | `Zmmul` (included) | | M implies Zmmul |
+| `Zicntr` or `Zihpm` | `Zicsr` (included) | | Counters require Zicsr |
+| `Interrupts` | `Zicsr` | | Interrupts require Zicsr |
+| `AccessFaults` | `Zicsr` | | Access faults require Zicsr |
+| `Sscofpmf` | `Zihpm`, `Interrupts` | `Zicsr` | Sscofpmf requires Zihpm and interrupts |
+| `addr_t` below XLEN | `AccessFaults` | `Zicsr` | V-A5 |
+| Instruction cache | `Zifencei` | | V-I2 |
+| Instruction memory on the bus | `Zifencei` | | V-I2 |
+| RAM that fetch reaches (`fetch`) | `Zifencei` | | V-I2 |
+| CLINT or PLIC in the map | `Interrupts`, `AccessFaults` | `Zicsr` | The Tools turns them on and the screen says they require Interrupts |
+
+Two notes. `Interrupts` and `AccessFaults` because of the CLINT or PLIC are locked only after the app turns them on; a project that already had the CLINT without them is not changed. And the cache is offered only on a memory on the bus, so rules V-C1 and V-C2 (cache without a bus) never show up as a pop-up.
+
 ---
 
 Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../LICENSE).

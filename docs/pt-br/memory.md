@@ -154,6 +154,25 @@ Na aba **Núcleo** (e na página **Core** da criação), cada extensão ligada a
 
 Sempre que uma escolha, em qualquer página, liga ou desliga outra extensão, um pop-up diz o que mudou e por quê (por exemplo, o `M` liga o `Zmmul`, que ele já inclui; um `addr_t` estreito liga o `AccessFaults` e o `Zicsr`; um CLINT ou PLIC que entra no mapa liga o `Zicsr`, o `Interrupts` e o `AccessFaults`). O pop-up só informa; a extensão segue as regras acima.
 
+### 5.3. Tabela de regras: que escolha trava o quê
+
+Cada linha é uma regra do Tools. A coluna **Trava** diz o que fica ligado e travado enquanto a escolha existir; as extensões listadas só em **Pede** vêm junto, também travadas.
+
+| Escolha | Trava | Pede | Regra do Tools |
+| :--- | :--- | :--- | :--- |
+| `M` | `Zmmul` (incluído) | | M implica Zmmul |
+| `Zicntr` ou `Zihpm` | `Zicsr` (incluído) | | Contadores exigem Zicsr |
+| `Interrupts` | `Zicsr` | | Interrupções exigem Zicsr |
+| `AccessFaults` | `Zicsr` | | Falhas de acesso exigem Zicsr |
+| `Sscofpmf` | `Zihpm`, `Interrupts` | `Zicsr` | Sscofpmf exige Zihpm e interrupções |
+| `addr_t` menor que o XLEN | `AccessFaults` | `Zicsr` | V-A5 |
+| Cache de instruções | `Zifencei` | | V-I2 |
+| Memória de instruções no barramento | `Zifencei` | | V-I2 |
+| RAM que a busca alcança (`fetch`) | `Zifencei` | | V-I2 |
+| CLINT ou PLIC no mapa | `Interrupts`, `AccessFaults` | `Zicsr` | O Tools liga junto e a tela diz que exigem Interrupts |
+
+Duas observações. O `Interrupts` e o `AccessFaults` por causa do CLINT ou do PLIC só ficam travados depois que o app os liga; um projeto que já tinha o CLINT sem eles não é alterado. E a cache só é oferecida numa memória no barramento, então as regras V-C1 e V-C2 (cache sem barramento) não aparecem como pop-up.
+
 ---
 
 Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../LICENSE).

@@ -83,6 +83,23 @@ void main() {
       expect(forced.single.on, isFalse);
     });
 
+    test('com o CLINT ou o PLIC no mapa o Interrupts fica travado', () {
+      final pending = PendingDocument(_document());
+      pending.set(['peripherals', 'PLIC'], <String, dynamic>{});
+      syncRequiredExtensions(pending);
+      final required = requiredExtensions(pending.current);
+      expect(required.keys, containsAll(['Interrupts', 'AccessFaults']));
+      expect(required['Interrupts'], contains('PLIC'));
+    });
+
+    test('um projeto antigo sem o Interrupts não ganha trava', () {
+      final document = _document(
+        extensions: ['Zicsr'],
+        peripherals: {'CLINT': <String, dynamic>{}},
+      );
+      expect(requiredExtensions(document), isEmpty);
+    });
+
     test('um projeto que já tem o CLINT sem o Interrupts fica como está', () {
       final pending = PendingDocument(
         _document(
