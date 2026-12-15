@@ -5,6 +5,7 @@
 /// M, e a deixa travada na página do Core enquanto a precisão durar.
 library;
 
+import 'forced_choices.dart';
 import 'memory_types.dart';
 import 'tools/changes.dart';
 import 'widgets/core_picker.dart' show hasNarrowAddress;
@@ -24,6 +25,18 @@ List<String> fetchSources(Map<dynamic, dynamic> document) {
   ];
 }
 
+/// Se o núcleo tem os registradores de controle e o documento tem um CLINT:
+/// o Tools então liga as interrupções.
+bool takesInterrupts(Map<dynamic, dynamic> document) {
+  final core = document['core'];
+  final peripherals = document['peripherals'];
+  if (core is! Map || peripherals is! Map) return false;
+  final csr = [
+    for (final e in core['extensions'] as List? ?? const []) '$e'.toLowerCase(),
+  ].any(const {'zicsr', 'zicntr', 'zihpm'}.contains);
+  return csr && peripherals.containsKey('CLINT');
+}
+
 /// As extensões obrigatórias do documento, cada uma com o motivo.
 Map<String, String> requiredExtensions(Map<dynamic, dynamic> document) {
   final sources = fetchSources(document);
@@ -34,25 +47,89 @@ Map<String, String> requiredExtensions(Map<dynamic, dynamic> document) {
   };
 }
 
-/// Põe em `core.extensions` o que o documento obriga e ainda falta, e o que
-/// essas extensões exigem (o AccessFaults pede o Zicsr). Nada é desligado: o
-/// que deixou de ser obrigatório só fica solto na página do Core.
-void syncRequiredExtensions(PendingDocument pending) {
+const _interruptsKey = 'takesInterrupts';
+
+/// Acompanha o CLINT: quando um CLINT entra num núcleo com CSRs, o Tools liga
+/// o `Interrupts` (e o `AccessFaults`, e o `Sscofpmf` com o `Zihpm`); quando
+/// ele sai, desliga as de interrupção. Só age na virada, para não mexer num
+/// projeto que já estava assim.
+List<Forced> _followInterrupts(PendingDocument pending) {
   final core = pending.current['core'];
-  if (core is! Map) return;
-  final required = requiredExtensions(pending.current);
-  if (required.isEmpty) return;
+  if (core is! Map) return const [];
+  final was =
+      pending.remembered[_interruptsKey] as bool? ??
+      takesInterrupts({
+        'core': pending.savedAt(['core']),
+        'peripherals': pending.savedAt(['peripherals']),
+      });
+  final now = takesInterrupts(pending.current);
+  pending.remembered[_interruptsKey] = now;
+  if (was == now) return const [];
   final listed = [
     for (final e in core['extensions'] as List? ?? const []) '$e',
   ];
   final lower = {for (final e in listed) e.toLowerCase()};
-  final missing = [
-    for (final e in [
-      if (required.containsKey('AccessFaults')) 'Zicsr',
-      ...required.keys,
-    ])
-      if (!lower.contains(e.toLowerCase())) e,
+  if (!now) {
+    final gone = [
+      for (final e in listed)
+        if (const {'interrupts', 'sscofpmf'}.contains(e.toLowerCase())) e,
+    ];
+    if (gone.isEmpty) return const [];
+    pending.set(
+      ['core', 'extensions'],
+      [
+        for (final e in listed)
+          if (!gone.contains(e)) e,
+      ],
+    );
+    return [for (final e in gone) Forced(e, 'o CLINT saiu do mapa', on: false)];
+  }
+  final forced = [
+    if (!lower.contains('interrupts'))
+      const Forced('Interrupts', 'o CLINT entrou no mapa e o núcleo tem CSRs'),
+    if (!lower.contains('accessfaults'))
+      const Forced('AccessFaults', 'as interrupções precisam dela'),
+    if (lower.contains('zihpm') && !lower.contains('sscofpmf'))
+      const Forced('Sscofpmf', 'o Zihpm com as interrupções ligadas'),
   ];
-  if (missing.isEmpty) return;
-  pending.set(['core', 'extensions'], [...listed, ...missing]);
+  if (forced.isNotEmpty) {
+    pending.set(
+      ['core', 'extensions'],
+      [...listed, for (final f in forced) f.extension],
+    );
+  }
+  return forced;
+}
+
+/// Põe em `core.extensions` o que o documento obriga e ainda falta, e o que
+/// essas extensões exigem (o AccessFaults pede o Zicsr). O que deixou de ser
+/// obrigatório só fica solto na página do Core; só o CLINT que sai leva as
+/// extensões de interrupção. Devolve o que mudou, com o motivo de cada uma,
+/// para a página avisar a pessoa.
+List<Forced> syncRequiredExtensions(PendingDocument pending) {
+  if (pending.current['core'] is! Map) return const [];
+  final forced = _followInterrupts(pending);
+  final required = requiredExtensions(pending.current);
+  if (required.isEmpty) return forced;
+  // O set pode ter refeito o documento, então o núcleo é lido de novo.
+  final core = pending.current['core'] as Map;
+  final listed = [
+    for (final e in core['extensions'] as List? ?? const []) '$e',
+  ];
+  final lower = {for (final e in listed) e.toLowerCase()};
+  final reasons = {
+    if (required.containsKey('AccessFaults'))
+      'Zicsr': 'o AccessFaults precisa dele',
+    ...required,
+  };
+  final missing = [
+    for (final e in reasons.entries)
+      if (!lower.contains(e.key.toLowerCase())) Forced(e.key, e.value),
+  ];
+  if (missing.isEmpty) return forced;
+  pending.set(
+    ['core', 'extensions'],
+    [...listed, for (final f in missing) f.extension],
+  );
+  return [...forced, ...missing];
 }
