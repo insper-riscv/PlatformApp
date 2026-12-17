@@ -84,7 +84,7 @@ void main() {
     expect(d.target('fpga')!.available, isTrue);
     expect(d.target('asic')!.available, isTrue);
     expect(d.board('de0-cv')!.memorySupport!.sharedChips, ['sdram']);
-    expect(d.board('de0-cv')!.peripherals.map((o) => o.name), contains('ledr'));
+    expect(d.board('de0-cv')!.peripherals.map((o) => o.name), contains('leds'));
     expect(d.board('de0-cv')!.pins, isNotEmpty);
     expect(d.profiles.valid, contains('rv32im'));
     expect(d.kinds.map((k) => k.kind), contains('ps2'));

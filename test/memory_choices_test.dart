@@ -92,7 +92,7 @@ void main() {
       }
       // Ligar de novo devolve o que ela tinha.
       setCache(pending, 'data', 0, true);
-      expect(_cache(pending, 'data'), {'size_bits': 32768});
+      expect(_cache(pending, 'data'), {'size_bits': 4096});
     });
 
     test('desligar guarda o valor e ligar o devolve', () {
@@ -119,7 +119,7 @@ void main() {
       final board = _board();
       setMemoryType(pending, board, 'data', 'onchip');
       setMemoryType(pending, board, 'data', 'sdram');
-      expect(_cache(pending, 'data'), {'size_bits': 32768});
+      expect(_cache(pending, 'data'), {'size_bits': 4096});
       expect(pending.dirty, isFalse);
     });
 

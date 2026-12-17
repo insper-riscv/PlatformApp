@@ -11,11 +11,9 @@ import 'support.dart';
 /// O `describe` de um Tools que traz os limites das memórias de dados livres.
 Map<String, dynamic> _describeJson({bool free = true}) {
   final json = deepCopy(fixtureData('describe')) as Map<String, dynamic>;
-  if (free) {
-    (json['limits'] as Map<String, dynamic>)
-      ..['data_free_base'] = true
-      ..['data_holes'] = true;
-  }
+  (json['limits'] as Map<String, dynamic>)
+    ..['data_free_base'] = free
+    ..['data_holes'] = free;
   return json;
 }
 
@@ -160,7 +158,9 @@ void main() {
     });
 
     test('um Tools antigo não traz nada disso', () {
-      final view = PlatformView(fixtureData('show'));
+      final data = deepCopy(fixtureData('show')) as Map<String, dynamic>;
+      withoutResolvedMemories(data);
+      final view = PlatformView(data);
       expect(view.memories, isEmpty);
       expect(view.holes('data'), isEmpty);
       expect(view.dataRoles, isNull);

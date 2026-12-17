@@ -48,7 +48,7 @@ void main() {
       );
       // O que as páginas fazem: ofertas da placa, cache e tamanho da RAM.
       for (final offer in description.board('de0-cv')!.peripherals) {
-        if (const {'ledr', 'kbd'}.contains(offer.name)) {
+        if (const {'leds', 'kbd'}.contains(offer.name)) {
           draft.pending.set(['peripherals', offer.key], offer.block);
         }
       }
@@ -88,7 +88,7 @@ void main() {
       final applied = await api.apply(
         project,
         const [
-          Change.delete(['peripherals', 'LEDR']),
+          Change.delete(['peripherals', 'LEDS']),
         ],
         revision: view.revision,
         generate: true,

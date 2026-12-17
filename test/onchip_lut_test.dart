@@ -109,7 +109,23 @@ void main() {
   });
 
   test('uma base sem os campos novos só tem blocos de RAM', () {
-    final description = BaseDescription(fixtureData('describe'));
+    final json = deepCopy(fixtureData('describe')) as Map<String, dynamic>;
+    (json['limits'] as Map<String, dynamic>)
+      ..remove('onchip_storage')
+      ..remove('boot_storage');
+    for (final b in json['boards'] as List) {
+      final support = (b as Map<String, dynamic>)['memory_support'];
+      if (support is! Map<String, dynamic>) continue;
+      support
+        ..remove('boot')
+        ..remove('logic');
+      for (final side in ['instructions', 'data']) {
+        for (final t in (support[side] as Map)['types'] as List) {
+          (t as Map<String, dynamic>).remove('storage');
+        }
+      }
+    }
+    final description = BaseDescription(json);
     expect(description.onchipLutStorage, isFalse);
     expect(description.bootLutStorage, isFalse);
     final support = description.board('de0-cv')!.memorySupport!;

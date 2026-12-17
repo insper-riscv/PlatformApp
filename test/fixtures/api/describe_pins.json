@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "command": "describe",
-  "tools_version": "1.62.0",
+  "tools_version": "2.0.6",
   "ok": true,
   "data": {
     "source": {
       "kind": "base",
       "path": "/work/base",
-      "platform_commit": "5c201e9ccf7dfa226c52170468dc6d8c88aeb3f2"
+      "platform_commit": "6722afafdc6d37fda7e68d7c78f434297e974832"
     },
     "features": [
       "project.migrate"
@@ -70,7 +70,7 @@
             "signals": []
           },
           {
-            "offer": "sw",
+            "offer": "switches",
             "key": "SWITCHES",
             "kind": null,
             "block": {
@@ -80,7 +80,7 @@
             "signals": []
           },
           {
-            "offer": "key",
+            "offer": "keys",
             "key": "KEYS",
             "kind": null,
             "block": {
@@ -154,7 +154,7 @@
             "signals": []
           },
           {
-            "offer": "sw",
+            "offer": "switches",
             "key": "SWITCHES",
             "kind": null,
             "block": {
@@ -164,7 +164,7 @@
             "signals": []
           },
           {
-            "offer": "key",
+            "offer": "keys",
             "key": "KEYS",
             "kind": null,
             "block": {
@@ -192,11 +192,22 @@
         "block",
         "lut"
       ],
+      "onchip_storage": [
+        "block",
+        "lut"
+      ],
+      "boot_storage": [
+        "block",
+        "lut"
+      ],
       "instr_multiple_bytes": 8192,
+      "bank_step_bytes": 1024,
       "data_multiple_bytes": 4096,
       "name_pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "peripheral_pins": true,
-      "onchip_first_with_bus": true
+      "onchip_first_with_bus": true,
+      "data_free_base": true,
+      "data_holes": true
     },
     "boards": [
       {
@@ -284,7 +295,11 @@
                 "cache": true,
                 "needs_cache": null,
                 "loader": "first",
-                "host_access": null
+                "host_access": null,
+                "storage": [
+                  "block",
+                  "lut"
+                ]
               },
               {
                 "type": "onchip",
@@ -295,7 +310,11 @@
                 "cache": false,
                 "needs_cache": null,
                 "loader": "first",
-                "host_access": null
+                "host_access": null,
+                "storage": [
+                  "block",
+                  "lut"
+                ]
               },
               {
                 "type": "sdram",
@@ -306,7 +325,10 @@
                 "cache": true,
                 "needs_cache": null,
                 "loader": "any",
-                "host_access": null
+                "host_access": null,
+                "storage": [
+                  "block"
+                ]
               }
             ]
           },
@@ -322,7 +344,11 @@
                 "cache": true,
                 "needs_cache": null,
                 "loader": null,
-                "host_access": "always"
+                "host_access": "always",
+                "storage": [
+                  "block",
+                  "lut"
+                ]
               },
               {
                 "type": "onchip",
@@ -333,7 +359,11 @@
                 "cache": false,
                 "needs_cache": null,
                 "loader": null,
-                "host_access": "always"
+                "host_access": "always",
+                "storage": [
+                  "block",
+                  "lut"
+                ]
               },
               {
                 "type": "sdram",
@@ -344,13 +374,31 @@
                 "cache": true,
                 "needs_cache": null,
                 "loader": null,
-                "host_access": "always"
+                "host_access": "always",
+                "storage": [
+                  "block"
+                ]
               }
+            ]
+          },
+          "boot": {
+            "storage": [
+              "block",
+              "lut"
             ]
           },
           "shared_chips": [
             "sdram"
-          ]
+          ],
+          "logic": {
+            "mlab": true,
+            "logic_unit": "alm",
+            "logic_total": 18480,
+            "writable_bytes_estimate": 13600,
+            "first_instructions_loader": true,
+            "rom_from_bitstream": true,
+            "data_host_access": false
+          }
         },
         "video": {
           "kind": "vga",
@@ -424,8 +472,8 @@
             "signals": []
           },
           {
-            "offer": "ledr",
-            "key": "LEDR",
+            "offer": "leds",
+            "key": "LEDS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -438,8 +486,8 @@
             ]
           },
           {
-            "offer": "sw",
-            "key": "SW",
+            "offer": "switches",
+            "key": "SWITCHES",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -452,8 +500,8 @@
             ]
           },
           {
-            "offer": "key",
-            "key": "KEY",
+            "offer": "keys",
+            "key": "KEYS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -466,8 +514,8 @@
             ]
           },
           {
-            "offer": "hex",
-            "key": "HEX",
+            "offer": "display",
+            "key": "DISPLAY",
             "kind": "seg_display",
             "block": {
               "kind": "seg_display",
@@ -586,8 +634,8 @@
             }
           },
           "cache": {
-            "icache_bits": 32768,
-            "dcache_bits": 32768
+            "icache_bits": 4096,
+            "dcache_bits": 4096
           },
           "clocks": {
             "core": {
@@ -3128,7 +3176,7 @@
         ],
         "notes": [
           "Sem UART nem ponte USB-UART; o console e a JTAG UART (Virtual JTAG), sem pino.",
-          "Sem FLASH de usuario: o EPCS64 e so de configuracao (AS). A FLASH do SoC e emulada em M10K e carregada pela JTAG.",
+          "Sem FLASH de usuario: o EPCS64 e so de configuracao (AS). A memoria de instrucoes do SoC fica em M10K e e carregada pela JTAG.",
           "Os pinos CLOCK_50 e CLOCK2_50 a CLOCK4_50 foram conferidos no manual (tabela 3-6).",
           "Polaridades lidas no manual: o LED acende em nivel alto, a chave em cima da alto e os botoes KEY e RESET_N dao nivel baixo ao serem apertados (secao 3.2); o segmento do display acende em nivel baixo (secao 3.3).",
           "O manual chama o botao de reset de RESET_N (tabela 3-2, ligado ao DEV_CLRN do FPGA); o catalogo o chama FPGA_RESET_N, o nome do .qsf, no mesmo pino P22.",
@@ -3184,7 +3232,9 @@
         },
         {
           "name": "M",
-          "implies": []
+          "implies": [
+            "Zmmul"
+          ]
         }
       ],
       "extras": [
@@ -3974,7 +4024,7 @@
             "maximum": null
           },
           {
-            "name": "raw_enable",
+            "name": "opt_raw",
             "type": "bool"
           },
           {
@@ -4010,11 +4060,11 @@
             "maximum": null
           },
           {
-            "name": "has_rw",
+            "name": "opt_rw",
             "type": "bool"
           },
           {
-            "name": "auto_init",
+            "name": "auto_start",
             "type": "bool"
           },
           {
@@ -4149,7 +4199,7 @@
             "maximum": 255
           },
           {
-            "name": "int_active_high",
+            "name": "int_active_low",
             "type": "bool"
           }
         ],
@@ -4254,7 +4304,7 @@
         ],
         "fields": [
           {
-            "name": "scl_freq",
+            "name": "scl_hz",
             "type": "int",
             "minimum": 1,
             "maximum": null
@@ -4290,7 +4340,7 @@
         ],
         "fields": [
           {
-            "name": "xck_freq",
+            "name": "xck_hz",
             "type": "int",
             "minimum": 1,
             "maximum": null
@@ -4326,7 +4376,7 @@
             "maximum": null
           },
           {
-            "name": "tone_freq",
+            "name": "tone_hz",
             "type": "int",
             "minimum": 1,
             "maximum": null
@@ -4338,11 +4388,11 @@
             "maximum": null
           },
           {
-            "name": "has_tone",
+            "name": "opt_tone",
             "type": "bool"
           },
           {
-            "name": "autostart",
+            "name": "auto_start",
             "type": "bool"
           }
         ],
@@ -4440,7 +4490,7 @@
             "maximum": null
           },
           {
-            "name": "mdc_freq_hz",
+            "name": "mdc_hz",
             "type": "int",
             "minimum": 0,
             "maximum": null
@@ -4808,7 +4858,7 @@
             "maximum": null
           },
           {
-            "name": "init_enable",
+            "name": "opt_init",
             "type": "bool"
           },
           {
@@ -4828,7 +4878,7 @@
             "type": "addr7"
           },
           {
-            "name": "i2c_freq",
+            "name": "scl_hz",
             "type": "int",
             "minimum": 1,
             "maximum": null
@@ -4952,11 +5002,11 @@
             "maximum": null
           },
           {
-            "name": "has_tone",
+            "name": "opt_tone",
             "type": "bool"
           },
           {
-            "name": "tone_freq",
+            "name": "tone_hz",
             "type": "int",
             "minimum": 0,
             "maximum": null
@@ -4968,7 +5018,7 @@
             "maximum": null
           },
           {
-            "name": "autostart",
+            "name": "auto_start",
             "type": "bool"
           }
         ],
@@ -5024,7 +5074,7 @@
         ],
         "fields": [
           {
-            "name": "has_flow_control",
+            "name": "opt_flow_control",
             "type": "bool"
           },
           {
@@ -5083,7 +5133,7 @@
               ],
               "required": false,
               "width": 1,
-              "when": "has_flow_control"
+              "when": "opt_flow_control"
             },
             {
               "name": "rts",
@@ -5094,7 +5144,7 @@
               ],
               "required": false,
               "width": 1,
-              "when": "has_flow_control"
+              "when": "opt_flow_control"
             }
           ]
         }
@@ -5239,7 +5289,7 @@
             ]
           },
           {
-            "name": "scan_freq",
+            "name": "scan_hz",
             "type": "int",
             "minimum": 1,
             "maximum": null,
@@ -5707,7 +5757,7 @@
             "type": "bool"
           },
           {
-            "name": "has_flow_control",
+            "name": "opt_flow_control",
             "type": "bool"
           }
         ],
@@ -5811,7 +5861,7 @@
               ],
               "required": false,
               "width": 1,
-              "when": "has_flow_control"
+              "when": "opt_flow_control"
             },
             {
               "name": "cts",
@@ -5822,7 +5872,7 @@
               ],
               "required": false,
               "width": 1,
-              "when": "has_flow_control"
+              "when": "opt_flow_control"
             }
           ]
         }

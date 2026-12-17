@@ -56,7 +56,7 @@ void main() {
       setMemoryType(pending, _board(), 'data', 'sdram');
       expect(_cache(pending, 'data'), isNull);
       setCache(pending, 'data', 0, true);
-      expect(_cache(pending, 'data'), {'size_bits': 32768});
+      expect(_cache(pending, 'data'), {'size_bits': 4096});
     });
   });
 }

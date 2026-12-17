@@ -163,7 +163,7 @@ void main() {
     expect(find.text('0x50000000'), findsOneWidget);
 
     await advance(tester, 3);
-    expect(find.byKey(const ValueKey('peripheral-LEDR')), findsOneWidget);
+    expect(find.byKey(const ValueKey('peripheral-LEDS')), findsOneWidget);
     expect(find.byKey(const ValueKey('add-offer-kbd')), findsOneWidget);
     // O rascunho é um só enquanto o início não muda.
     expect(

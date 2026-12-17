@@ -45,8 +45,8 @@ migrate() {
     "${OUT}/describe_migrate.json" >"${OUT}/describe.tmp"
   mv "${OUT}/describe.tmp" "${OUT}/describe_migrate.json"
   local migrate_spec='{"schema_version":1,"name":"migrar","target":"fpga",'
-  migrate_spec+='"board":"de0-cv","ram":"64M",'
-  migrate_spec+='"peripherals":["clint","plic","ledr","hex","kbd"]}'
+  migrate_spec+='"board":"de0-cv","data":"64M",'
+  migrate_spec+='"peripherals":["clint","plic","leds","display","kbd"]}'
   riscv-tools new-project --spec - --dir "${projects}" --base "${base}" \
     >/dev/null 2>&1 <<<"${migrate_spec}"
   tools migrate_dry project migrate --dir "${old}" --board de0-nano \

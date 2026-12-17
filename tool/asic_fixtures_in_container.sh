@@ -55,7 +55,7 @@ main() {
   mv "${OUT}/describe.tmp" "${OUT}/asic_describe.json"
 
   local spec='{"schema_version":1,"name":"Chip","target":"asic",'
-  spec+='"peripherals":["clint","plic","timer","sw","key","display"]}'
+  spec+='"peripherals":["clint","plic","timer","switches","keys","display"]}'
   tools asic_new_project new-project --spec - --dir "${PROJECTS}" \
     --base "${BASE}" <<<"${spec}"
   cd "${PROJECTS}/chip/hardware"

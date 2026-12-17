@@ -121,7 +121,7 @@ void main() {
     expect(find.text('Use um número de 1 a 32.'), findsOneWidget);
 
     final wide = PendingDocument({
-      'core': {'type': 64},
+      'core': {'xlen': 64},
       'memory': <String, dynamic>{},
     });
     await tester.pumpWidget(

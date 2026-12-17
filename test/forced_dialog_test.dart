@@ -14,7 +14,7 @@ Map<String, dynamic> _document({
   Map<String, dynamic> peripherals = const <String, dynamic>{},
   int? addressBits,
 }) => {
-  'core': {'type': 32, 'base': 'I', 'extensions': extensions},
+  'core': {'xlen': 32, 'base': 'I', 'extensions': extensions},
   'memory': {'instructions': <Object>[], 'data': <Object>[]},
   'peripherals': peripherals,
   'address_bits': ?addressBits,

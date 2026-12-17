@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "command": "platform.show",
-  "tools_version": "1.62.0",
+  "tools_version": "2.0.6",
   "ok": true,
   "data": {
     "platform": "src/asic/chip/platform.yaml",
-    "revision": "sha256:dbe32b26728e0f38425d13544960599101513e2ea15c80b9505798acd824e0e8",
+    "revision": "sha256:c1aa8de04a6e0114e258f9037dc6218a4c61940a0ea965c3796b615ae8f3db74",
     "target": "asic",
     "board": null,
     "profile": "rv32im_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
@@ -13,7 +13,7 @@
       "platform": "chip",
       "target": "asic",
       "core": {
-        "type": 32,
+        "xlen": 32,
         "base": "I",
         "extensions": [
           "Zifencei",
@@ -82,7 +82,7 @@
           "phase_ps": 0
         }
       },
-      "console": "pinos",
+      "console": "pins",
       "asic": {
         "switches": 10,
         "keys": 4,
@@ -133,10 +133,10 @@
       },
       "generate": {
         "specs": {
-          "path": "src/asic/chip/runtime/rv32im-fpga.specs",
-          "instr": "FLASH",
-          "data": "RAM",
-          "ram_limit": "stdout"
+          "path": "src/asic/chip/runtime/rv-fpga.specs",
+          "instr": "INSTR",
+          "data": "DATA",
+          "data_limit": "stdout"
         },
         "boot_ld": {
           "path": "src/asic/chip/runtime/boot_memory.ld"
@@ -146,21 +146,21 @@
         },
         "runtime": {
           "path": "src/asic/chip/runtime/memory_map.h",
-          "data": "RAM"
+          "data": "DATA"
         },
         "vhdl": {
           "path": "src/asic/chip/chip_map_pkg.vhd",
           "package": "chip_map_pkg",
-          "instr": "FLASH",
-          "data": "RAM"
+          "instr": "INSTR",
+          "data": "DATA"
         },
         "config_pkg": {
           "path": "src/asic/chip/config_pkg.vhd"
         }
       },
       "config": {
-        "instr": "FLASH",
-        "data": "RAM",
+        "instr": "INSTR",
+        "data": "DATA",
         "addr_widths": []
       }
     },
@@ -232,7 +232,36 @@
           "base": "0xD0000000",
           "size_bytes": 1024
         }
-      ]
+      ],
+      "memories": [
+        {
+          "side": "instructions",
+          "index": 0,
+          "type": "onchip",
+          "base": "0x00001000",
+          "end": "0x00010000",
+          "size_bytes": 61440,
+          "on_bus": false
+        },
+        {
+          "side": "data",
+          "index": 0,
+          "type": "onchip",
+          "base": "0x00100000",
+          "end": "0x00110000",
+          "size_bytes": 65536,
+          "on_bus": false
+        }
+      ],
+      "holes": {
+        "instructions": [],
+        "data": []
+      },
+      "data_roles": {
+        "host_words_and_stack": 0,
+        "cache": 0,
+        "fetch": null
+      }
     },
     "migration": null
   },

@@ -115,7 +115,7 @@ void main() {
       project,
       const [
         Change.set(['memory', 'data', 0, 'size'], '32M'),
-        Change.delete(['peripherals', 'LEDR']),
+        Change.delete(['peripherals', 'LEDS']),
       ],
       revision: view.value.revision,
       dryRun: true,
@@ -154,7 +154,7 @@ void main() {
         },
         {
           'op': 'delete',
-          'path': ['peripherals', 'LEDR'],
+          'path': ['peripherals', 'LEDS'],
         },
       ],
     });

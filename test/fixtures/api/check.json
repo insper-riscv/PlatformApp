@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "command": "platform.check",
-  "tools_version": "1.62.0",
+  "tools_version": "2.0.6",
   "ok": true,
   "data": {
-    "revision": "sha256:330239d59bf723e112726052f1f10d7f5f271fe2ddfa62f8532cef5c7d592dc0",
+    "revision": "sha256:9658629ad51ccd0bf55c6d15ed990508517ed70ddccf939fa82259bccbc35dc0",
     "passed": true
   },
   "problems": []

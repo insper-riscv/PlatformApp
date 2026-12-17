@@ -248,6 +248,7 @@ void main() {
     testWidgets('sem resolved.memories, o mapa sai do documento', (
       tester,
     ) async {
+      answers['show'] = RunResult(0, showWith(withoutResolvedMemories), '');
       await open(tester);
       for (final title in ['BOOT_MEMORY', 'Instruções', 'Dados']) {
         expect(find.text(title), findsOneWidget);
@@ -256,7 +257,7 @@ void main() {
       expect(find.text('Memória simulada na FPGA'), findsOneWidget);
       expect(find.text('Chip SDRAM da placa'), findsOneWidget);
       expect(find.text('tohost, fromhost, stdout e pilha'), findsOneWidget);
-      expect(find.text('Cache de 4 KB'), findsNWidgets(2));
+      expect(find.text('Cache de 512 B'), findsNWidgets(2));
       expect(find.text('No barramento'), findsNWidgets(2));
       expect(find.text('Blocos de RAM'), findsOneWidget);
       // O que fica entre as instruções e os dados não é um buraco.
@@ -353,7 +354,7 @@ void main() {
         find.text('Controladores do sistema (CLINT e PLIC)'),
         findsOneWidget,
       );
-      for (final name in ['UART', 'LEDR', 'CLINT', 'PLIC']) {
+      for (final name in ['UART', 'LEDS', 'CLINT', 'PLIC']) {
         expect(find.textContaining(name, findRichText: true), findsWidgets);
       }
       expect(find.text('0xE0000000'), findsOneWidget);

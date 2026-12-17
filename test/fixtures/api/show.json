@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "command": "platform.show",
-  "tools_version": "1.62.0",
+  "tools_version": "2.0.6",
   "ok": true,
   "data": {
     "platform": "src/cyclone-v/meu-projeto/platform.yaml",
-    "revision": "sha256:330239d59bf723e112726052f1f10d7f5f271fe2ddfa62f8532cef5c7d592dc0",
+    "revision": "sha256:9658629ad51ccd0bf55c6d15ed990508517ed70ddccf939fa82259bccbc35dc0",
     "target": "fpga",
     "board": "de0-cv",
     "profile": "rv32im_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
@@ -17,7 +17,7 @@
       ],
       "top": "Project/meu_projeto_board",
       "core": {
-        "type": 32,
+        "xlen": 32,
         "base": "I",
         "extensions": [
           "Zifencei",
@@ -52,7 +52,7 @@
             },
             "sector_bytes": 4096,
             "cache": {
-              "size_bits": 32768
+              "size_bits": 4096
             }
           }
         ],
@@ -63,7 +63,7 @@
             "size": "64M",
             "on_bus": true,
             "cache": {
-              "size_bits": 32768
+              "size_bits": 4096
             }
           }
         ]
@@ -130,7 +130,7 @@
           "base": "0xF0000000",
           "size": "4M"
         },
-        "LEDR": {
+        "LEDS": {
           "kind": "gpio",
           "role": "leds",
           "base": "0x80002000",
@@ -151,23 +151,23 @@
       },
       "generate": {
         "specs": {
-          "path": "src/cyclone-v/meu-projeto/runtime/rv32im-fpga.specs",
-          "instr": "FLASH",
-          "data": "RAM",
-          "ram_limit": "stdout"
+          "path": "src/cyclone-v/meu-projeto/runtime/rv-fpga.specs",
+          "instr": "INSTR",
+          "data": "DATA",
+          "data_limit": "stdout"
         },
         "bank_specs": [
           {
-            "path": "src/cyclone-v/meu-projeto/runtime/rv32im-fpga-bank-a.specs",
+            "path": "src/cyclone-v/meu-projeto/runtime/rv-fpga-bank-a.specs",
             "instr": "BANK_A_PAYLOAD",
-            "data": "RAM",
-            "ram_limit": "stdout"
+            "data": "DATA",
+            "data_limit": "stdout"
           },
           {
-            "path": "src/cyclone-v/meu-projeto/runtime/rv32im-fpga-bank-b.specs",
+            "path": "src/cyclone-v/meu-projeto/runtime/rv-fpga-bank-b.specs",
             "instr": "BANK_B_PAYLOAD",
-            "data": "RAM",
-            "ram_limit": "stdout"
+            "data": "DATA",
+            "data_limit": "stdout"
           }
         ],
         "banks_h": {
@@ -181,21 +181,21 @@
         },
         "runtime": {
           "path": "src/cyclone-v/meu-projeto/runtime/memory_map.h",
-          "data": "RAM"
+          "data": "DATA"
         },
         "vhdl": {
           "path": "src/cyclone-v/meu-projeto/meu_projeto_map_pkg.vhd",
           "package": "meu_projeto_map_pkg",
-          "instr": "FLASH",
-          "data": "RAM"
+          "instr": "INSTR",
+          "data": "DATA"
         },
         "config_pkg": {
           "path": "src/cyclone-v/meu-projeto/config_pkg.vhd"
         }
       },
       "config": {
-        "instr": "FLASH",
-        "data": "RAM",
+        "instr": "INSTR",
+        "data": "DATA",
         "addr_widths": [
           "boot_memory"
         ]
@@ -242,13 +242,42 @@
           "size_bytes": 4194304
         },
         {
-          "name": "LEDR",
+          "name": "LEDS",
           "kind": "gpio",
           "index": 3,
           "base": "0x80002000",
           "size_bytes": 640
         }
-      ]
+      ],
+      "memories": [
+        {
+          "side": "instructions",
+          "index": 0,
+          "type": "emulated",
+          "base": "0x00001000",
+          "end": "0x00020000",
+          "size_bytes": 126976,
+          "on_bus": true
+        },
+        {
+          "side": "data",
+          "index": 0,
+          "type": "sdram",
+          "base": "0x40000000",
+          "end": "0x44000000",
+          "size_bytes": 67108864,
+          "on_bus": true
+        }
+      ],
+      "holes": {
+        "instructions": [],
+        "data": []
+      },
+      "data_roles": {
+        "host_words_and_stack": 0,
+        "cache": 0,
+        "fetch": null
+      }
     },
     "migration": null
   },

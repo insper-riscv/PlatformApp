@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "command": "platform.show",
-  "tools_version": "1.62.0",
+  "tools_version": "2.0.6",
   "ok": true,
   "data": {
     "platform": "src/cyclone-iv-e/migrar/platform.yaml",
-    "revision": "sha256:cd173b040046a2cec6ed887a733eda765ad072ce753de972b085e059e7ec65ea",
+    "revision": "sha256:feef6953eb20c62245ee32a7f40f06db7bcbe994c1a3dec03dbcfbe53f7f9450",
     "target": "fpga",
     "board": "de0-nano",
     "profile": "rv32im_zicclsm_zicntr_zihpm_zifencei_zimop_zicond",
@@ -17,7 +17,7 @@
       ],
       "top": "Project/migrar_board",
       "core": {
-        "type": 32,
+        "xlen": 32,
         "base": "I",
         "extensions": [
           "Zifencei",
@@ -52,7 +52,7 @@
             },
             "sector_bytes": 4096,
             "cache": {
-              "size_bits": 32768
+              "size_bits": 4096
             }
           }
         ],
@@ -63,7 +63,7 @@
             "size": "32M",
             "on_bus": true,
             "cache": {
-              "size_bits": 32768
+              "size_bits": 4096
             }
           }
         ]
@@ -130,7 +130,7 @@
           "base": "0xF0000000",
           "size": "4M"
         },
-        "LEDR": {
+        "LEDS": {
           "kind": "gpio",
           "role": "leds",
           "base": "0x80002000",
@@ -151,23 +151,23 @@
       },
       "generate": {
         "specs": {
-          "path": "src/cyclone-iv-e/migrar/runtime/rv32im-fpga.specs",
-          "instr": "FLASH",
-          "data": "RAM",
-          "ram_limit": "stdout"
+          "path": "src/cyclone-iv-e/migrar/runtime/rv-fpga.specs",
+          "instr": "INSTR",
+          "data": "DATA",
+          "data_limit": "stdout"
         },
         "bank_specs": [
           {
-            "path": "src/cyclone-iv-e/migrar/runtime/rv32im-fpga-bank-a.specs",
+            "path": "src/cyclone-iv-e/migrar/runtime/rv-fpga-bank-a.specs",
             "instr": "BANK_A_PAYLOAD",
-            "data": "RAM",
-            "ram_limit": "stdout"
+            "data": "DATA",
+            "data_limit": "stdout"
           },
           {
-            "path": "src/cyclone-iv-e/migrar/runtime/rv32im-fpga-bank-b.specs",
+            "path": "src/cyclone-iv-e/migrar/runtime/rv-fpga-bank-b.specs",
             "instr": "BANK_B_PAYLOAD",
-            "data": "RAM",
-            "ram_limit": "stdout"
+            "data": "DATA",
+            "data_limit": "stdout"
           }
         ],
         "banks_h": {
@@ -181,21 +181,21 @@
         },
         "runtime": {
           "path": "src/cyclone-iv-e/migrar/runtime/memory_map.h",
-          "data": "RAM"
+          "data": "DATA"
         },
         "vhdl": {
           "path": "src/cyclone-iv-e/migrar/migrar_map_pkg.vhd",
           "package": "migrar_map_pkg",
-          "instr": "FLASH",
-          "data": "RAM"
+          "instr": "INSTR",
+          "data": "DATA"
         },
         "config_pkg": {
           "path": "src/cyclone-iv-e/migrar/config_pkg.vhd"
         }
       },
       "config": {
-        "instr": "FLASH",
-        "data": "RAM",
+        "instr": "INSTR",
+        "data": "DATA",
         "addr_widths": [
           "boot_memory"
         ]
@@ -242,13 +242,42 @@
           "size_bytes": 4194304
         },
         {
-          "name": "LEDR",
+          "name": "LEDS",
           "kind": "gpio",
           "index": 3,
           "base": "0x80002000",
           "size_bytes": 512
         }
-      ]
+      ],
+      "memories": [
+        {
+          "side": "instructions",
+          "index": 0,
+          "type": "emulated",
+          "base": "0x00001000",
+          "end": "0x00008000",
+          "size_bytes": 28672,
+          "on_bus": true
+        },
+        {
+          "side": "data",
+          "index": 0,
+          "type": "sdram",
+          "base": "0x40000000",
+          "end": "0x42000000",
+          "size_bytes": 33554432,
+          "on_bus": true
+        }
+      ],
+      "holes": {
+        "instructions": [],
+        "data": []
+      },
+      "data_roles": {
+        "host_words_and_stack": 0,
+        "cache": 0,
+        "fetch": null
+      }
     },
     "migration": {
       "from": {
@@ -295,15 +324,15 @@
           ]
         },
         {
-          "id": "peripheral_width:peripherals.LEDR.width",
+          "id": "peripheral_width:peripherals.LEDS.width",
           "code": "peripheral_width",
           "severity": "warning",
           "blocking": false,
           "path": [
             "peripherals",
-            "LEDR"
+            "LEDS"
           ],
-          "message": "peripheral LEDR had 10 pins and has 8 on board de0-nano",
+          "message": "peripheral LEDS had 10 pins and has 8 on board de0-nano",
           "options": [
             {
               "id": "keep",
@@ -314,15 +343,15 @@
           ]
         },
         {
-          "id": "peripheral_missing:peripherals.HEX",
+          "id": "peripheral_missing:peripherals.DISPLAY",
           "code": "peripheral_missing",
           "severity": "error",
           "blocking": true,
           "path": [
             "peripherals",
-            "HEX"
+            "DISPLAY"
           ],
-          "message": "peripheral HEX (seg_display) uses the display of the board, which de0-nano does not have; it was removed. Code that uses it must change",
+          "message": "peripheral DISPLAY (seg_display) uses the display of the board, which de0-nano does not have; it was removed. Code that uses it must change",
           "options": [
             {
               "id": "remove",
@@ -372,27 +401,11 @@
             0,
             "size"
           ],
-          "message": "the instructions memory had 124K, which does not fit on board de0-nano (emulated memory needs 126 blocks above the 66 available on 'de0-nano' (utilization 1.91)); the new project has 28K. Confirm or choose another size",
+          "message": "the instructions memory had 124K, which does not fit on board de0-nano (emulated memory needs 120 blocks above the 66 available on 'de0-nano' (utilization 1.82)); the new project has 28K. Confirm or choose another size",
           "options": [
             {
               "id": "keep",
               "label": "keep 28K",
-              "changes": [],
-              "value": null
-            }
-          ]
-        },
-        {
-          "id": "workspace_files",
-          "code": "workspace_files",
-          "severity": "warning",
-          "blocking": false,
-          "path": null,
-          "message": "not carried from hardware/: tests",
-          "options": [
-            {
-              "id": "keep",
-              "label": "seen",
               "changes": [],
               "value": null
             }
