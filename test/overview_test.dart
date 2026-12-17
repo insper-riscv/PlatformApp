@@ -248,11 +248,7 @@ void main() {
     testWidgets('sem resolved.memories, o mapa sai do documento', (
       tester,
     ) async {
-      answers['show'] = RunResult(
-        0,
-        showWith(withoutResolvedMemories),
-        '',
-      );
+      answers['show'] = RunResult(0, showWith(withoutResolvedMemories), '');
       await open(tester);
       for (final title in ['BOOT_MEMORY', 'Instruções', 'Dados']) {
         expect(find.text(title), findsOneWidget);

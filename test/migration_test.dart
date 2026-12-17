@@ -110,7 +110,9 @@ void main() {
     expect(find.byType(MigratePage), findsNothing);
     expect(find.byType(PendingList), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('pending-peripheral_missing:peripherals.DISPLAY')),
+      find.byKey(
+        const ValueKey('pending-peripheral_missing:peripherals.DISPLAY'),
+      ),
       findsOneWidget,
     );
   });
