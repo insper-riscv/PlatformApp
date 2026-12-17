@@ -74,7 +74,7 @@ void main() {
     expect(
       narrow({
         'address_bits': 32,
-        'core': {'type': 64},
+        'core': {'xlen': 64},
       }),
       isTrue,
     );

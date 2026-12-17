@@ -962,7 +962,7 @@ class MemoryForm extends StatelessWidget {
     final bootSize = valueAt(pending.current, boot);
     final bootInLut = valueAt(pending.current, _bootStoragePath) == 'lut';
     // O barramento vai até o XLEN da base do núcleo: 64 em RV64.
-    final xlen = valueAt(pending.current, ['core', 'type']) == 64 ? 64 : 32;
+    final xlen = valueAt(pending.current, ['core', 'xlen']) == 64 ? 64 : 32;
     // Uma troca de tipo muda outros campos, que precisam nascer de novo.
     final types = [
       for (final side in memorySides)

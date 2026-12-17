@@ -159,3 +159,12 @@ Directory tempDir(void Function(void Function()) addTearDown) {
   });
   return dir;
 }
+
+/// O `data` do `platform show` como um Tools sem `resolved.memories`,
+/// `resolved.holes` e `resolved.data_roles` o responderia.
+void withoutResolvedMemories(Map<String, dynamic> data) {
+  (data['resolved'] as Map<String, dynamic>)
+    ..remove('memories')
+    ..remove('holes')
+    ..remove('data_roles');
+}

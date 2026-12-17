@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "command": "project.migrate",
-  "tools_version": "1.62.0",
+  "tools_version": "2.0.6",
   "ok": true,
   "data": {
     "project": "/work/projects/migrar-de0-nano",
@@ -47,7 +47,7 @@
         "UART",
         "CLINT",
         "PLIC",
-        "LEDR"
+        "LEDS"
       ],
       "console": "jtag",
       "software": []
@@ -92,15 +92,15 @@
         ]
       },
       {
-        "id": "peripheral_width:peripherals.LEDR.width",
+        "id": "peripheral_width:peripherals.LEDS.width",
         "code": "peripheral_width",
         "severity": "warning",
         "blocking": false,
         "path": [
           "peripherals",
-          "LEDR"
+          "LEDS"
         ],
-        "message": "peripheral LEDR had 10 pins and has 8 on board de0-nano",
+        "message": "peripheral LEDS had 10 pins and has 8 on board de0-nano",
         "options": [
           {
             "id": "keep",
@@ -111,15 +111,15 @@
         ]
       },
       {
-        "id": "peripheral_missing:peripherals.HEX",
+        "id": "peripheral_missing:peripherals.DISPLAY",
         "code": "peripheral_missing",
         "severity": "error",
         "blocking": true,
         "path": [
           "peripherals",
-          "HEX"
+          "DISPLAY"
         ],
-        "message": "peripheral HEX (seg_display) uses the display of the board, which de0-nano does not have; it was removed. Code that uses it must change",
+        "message": "peripheral DISPLAY (seg_display) uses the display of the board, which de0-nano does not have; it was removed. Code that uses it must change",
         "options": [
           {
             "id": "remove",
@@ -169,27 +169,11 @@
           0,
           "size"
         ],
-        "message": "the instructions memory had 124K, which does not fit on board de0-nano (emulated memory needs 126 blocks above the 66 available on 'de0-nano' (utilization 1.91)); the new project has 28K. Confirm or choose another size",
+        "message": "the instructions memory had 124K, which does not fit on board de0-nano (emulated memory needs 120 blocks above the 66 available on 'de0-nano' (utilization 1.82)); the new project has 28K. Confirm or choose another size",
         "options": [
           {
             "id": "keep",
             "label": "keep 28K",
-            "changes": [],
-            "value": null
-          }
-        ]
-      },
-      {
-        "id": "workspace_files",
-        "code": "workspace_files",
-        "severity": "warning",
-        "blocking": false,
-        "path": null,
-        "message": "not carried from hardware/: tests",
-        "options": [
-          {
-            "id": "keep",
-            "label": "seen",
             "changes": [],
             "value": null
           }

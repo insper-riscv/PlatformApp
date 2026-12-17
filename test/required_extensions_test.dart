@@ -14,7 +14,7 @@ Map<String, dynamic> _document({
   List<Map<String, dynamic>> data = const [],
   int? addressBits,
 }) => {
-  'core': {'type': 32, 'base': 'I', 'extensions': extensions},
+  'core': {'xlen': 32, 'base': 'I', 'extensions': extensions},
   'memory': {'instructions': instructions, 'data': data},
   'address_bits': ?addressBits,
 };

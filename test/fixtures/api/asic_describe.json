@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "command": "describe",
-  "tools_version": "1.62.0",
+  "tools_version": "2.0.6",
   "ok": true,
   "data": {
     "source": {
       "kind": "base",
       "path": "/work/base",
-      "platform_commit": "5c201e9ccf7dfa226c52170468dc6d8c88aeb3f2"
+      "platform_commit": "6722afafdc6d37fda7e68d7c78f434297e974832"
     },
     "features": [
       "project.migrate"
@@ -70,7 +70,7 @@
             "signals": []
           },
           {
-            "offer": "sw",
+            "offer": "switches",
             "key": "SWITCHES",
             "kind": null,
             "block": {
@@ -80,7 +80,7 @@
             "signals": []
           },
           {
-            "offer": "key",
+            "offer": "keys",
             "key": "KEYS",
             "kind": null,
             "block": {
@@ -154,7 +154,7 @@
             "signals": []
           },
           {
-            "offer": "sw",
+            "offer": "switches",
             "key": "SWITCHES",
             "kind": null,
             "block": {
@@ -164,7 +164,7 @@
             "signals": []
           },
           {
-            "offer": "key",
+            "offer": "keys",
             "key": "KEYS",
             "kind": null,
             "block": {
@@ -192,11 +192,22 @@
         "block",
         "lut"
       ],
+      "onchip_storage": [
+        "block",
+        "lut"
+      ],
+      "boot_storage": [
+        "block",
+        "lut"
+      ],
       "instr_multiple_bytes": 8192,
+      "bank_step_bytes": 1024,
       "data_multiple_bytes": 4096,
       "name_pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
       "peripheral_pins": true,
-      "onchip_first_with_bus": true
+      "onchip_first_with_bus": true,
+      "data_free_base": true,
+      "data_holes": true
     },
     "boards": [],
     "profiles": {
@@ -243,7 +254,9 @@
         },
         {
           "name": "M",
-          "implies": []
+          "implies": [
+            "Zmmul"
+          ]
         }
       ],
       "extras": [
@@ -1033,7 +1046,7 @@
             "maximum": null
           },
           {
-            "name": "raw_enable",
+            "name": "opt_raw",
             "type": "bool"
           },
           {
@@ -1069,11 +1082,11 @@
             "maximum": null
           },
           {
-            "name": "has_rw",
+            "name": "opt_rw",
             "type": "bool"
           },
           {
-            "name": "auto_init",
+            "name": "auto_start",
             "type": "bool"
           },
           {
@@ -1208,7 +1221,7 @@
             "maximum": 255
           },
           {
-            "name": "int_active_high",
+            "name": "int_active_low",
             "type": "bool"
           }
         ],
@@ -1313,7 +1326,7 @@
         ],
         "fields": [
           {
-            "name": "scl_freq",
+            "name": "scl_hz",
             "type": "int",
             "minimum": 1,
             "maximum": null
@@ -1349,7 +1362,7 @@
         ],
         "fields": [
           {
-            "name": "xck_freq",
+            "name": "xck_hz",
             "type": "int",
             "minimum": 1,
             "maximum": null
@@ -1385,7 +1398,7 @@
             "maximum": null
           },
           {
-            "name": "tone_freq",
+            "name": "tone_hz",
             "type": "int",
             "minimum": 1,
             "maximum": null
@@ -1397,11 +1410,11 @@
             "maximum": null
           },
           {
-            "name": "has_tone",
+            "name": "opt_tone",
             "type": "bool"
           },
           {
-            "name": "autostart",
+            "name": "auto_start",
             "type": "bool"
           }
         ],
@@ -1499,7 +1512,7 @@
             "maximum": null
           },
           {
-            "name": "mdc_freq_hz",
+            "name": "mdc_hz",
             "type": "int",
             "minimum": 0,
             "maximum": null
@@ -1867,7 +1880,7 @@
             "maximum": null
           },
           {
-            "name": "init_enable",
+            "name": "opt_init",
             "type": "bool"
           },
           {
@@ -1887,7 +1900,7 @@
             "type": "addr7"
           },
           {
-            "name": "i2c_freq",
+            "name": "scl_hz",
             "type": "int",
             "minimum": 1,
             "maximum": null
@@ -2011,11 +2024,11 @@
             "maximum": null
           },
           {
-            "name": "has_tone",
+            "name": "opt_tone",
             "type": "bool"
           },
           {
-            "name": "tone_freq",
+            "name": "tone_hz",
             "type": "int",
             "minimum": 0,
             "maximum": null
@@ -2027,7 +2040,7 @@
             "maximum": null
           },
           {
-            "name": "autostart",
+            "name": "auto_start",
             "type": "bool"
           }
         ],
@@ -2083,7 +2096,7 @@
         ],
         "fields": [
           {
-            "name": "has_flow_control",
+            "name": "opt_flow_control",
             "type": "bool"
           },
           {
@@ -2142,7 +2155,7 @@
               ],
               "required": false,
               "width": 1,
-              "when": "has_flow_control"
+              "when": "opt_flow_control"
             },
             {
               "name": "rts",
@@ -2153,7 +2166,7 @@
               ],
               "required": false,
               "width": 1,
-              "when": "has_flow_control"
+              "when": "opt_flow_control"
             }
           ]
         }
@@ -2298,7 +2311,7 @@
             ]
           },
           {
-            "name": "scan_freq",
+            "name": "scan_hz",
             "type": "int",
             "minimum": 1,
             "maximum": null,
@@ -2766,7 +2779,7 @@
             "type": "bool"
           },
           {
-            "name": "has_flow_control",
+            "name": "opt_flow_control",
             "type": "bool"
           }
         ],
@@ -2870,7 +2883,7 @@
               ],
               "required": false,
               "width": 1,
-              "when": "has_flow_control"
+              "when": "opt_flow_control"
             },
             {
               "name": "cts",
@@ -2881,7 +2894,7 @@
               ],
               "required": false,
               "width": 1,
-              "when": "has_flow_control"
+              "when": "opt_flow_control"
             }
           ]
         }

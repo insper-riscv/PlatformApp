@@ -58,8 +58,8 @@ main() {
     "${OUT}/describe.json" >"${OUT}/describe_pins.json"
 
   local spec='{"schema_version":1,"name":"Meu Projeto","target":"fpga",'
-  spec+='"board":"de0-cv","ram":"64M",'
-  spec+='"peripherals":["clint","plic","ledr"],"generate":true}'
+  spec+='"board":"de0-cv","data":"64M",'
+  spec+='"peripherals":["clint","plic","leds"],"generate":true}'
   tools new_project new-project --spec - --dir "${PROJECTS}" \
     --base "${BASE}" <<<"${spec}"
   bash "${CASES}" errors "${PROJECTS}" "${BASE}" "${spec}"
@@ -73,7 +73,7 @@ main() {
   local changes='[{"op":"set","path":["memory","data",0,"size"],'
   changes+='"value":"32M"},{"op":"set","path":["peripherals","TIMER0"],'
   changes+='"value":{"kind":"timer","base":"auto","size":32}},'
-  changes+='{"op":"delete","path":["peripherals","LEDR"]}]'
+  changes+='{"op":"delete","path":["peripherals","LEDS"]}]'
   local request="{\"schema_version\":1,\"revision\":\"${revision}\","
   request+="\"changes\":${changes}}"
   tools apply_dry --root "${root}" platform apply --platform "${platform}" \

@@ -36,10 +36,10 @@ void main() {
   }
 
   for (final (offer, key) in [
-    ('ledr', 'LEDR'),
-    ('sw', 'SW'),
-    ('key', 'KEY'),
-    ('hex', 'HEX'),
+    ('leds', 'LEDS'),
+    ('switches', 'SWITCHES'),
+    ('keys', 'KEYS'),
+    ('display', 'DISPLAY'),
     ('gpio', 'GPIO'),
   ]) {
     testWidgets('$key: outro bloco leva os pinos livres', (tester) async {
@@ -69,14 +69,14 @@ void main() {
   }
 
   testWidgets('sem pino livre a oferta some', (tester) async {
-    final first = board.peripherals.firstWhere((o) => o.key == 'LEDR').block;
+    final first = board.peripherals.firstWhere((o) => o.key == 'LEDS').block;
     await show(
       tester,
       PendingDocument({
-        'peripherals': {'LEDR': first},
+        'peripherals': {'LEDS': first},
       }),
     );
 
-    expect(find.byKey(const ValueKey('add-offer-ledr')), findsNothing);
+    expect(find.byKey(const ValueKey('add-offer-leds')), findsNothing);
   });
 }

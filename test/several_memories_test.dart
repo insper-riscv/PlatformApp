@@ -350,7 +350,7 @@ void main() {
     expect(_at(pending, 'instructions').containsKey('cache'), isFalse);
     final engine = _at(pending, 'instructions', 1);
     expect(engine['on_bus'], isTrue);
-    expect(engine['cache'], {'size_bits': 32768});
+    expect(engine['cache'], {'size_bits': 4096});
     // A janela direta cobre 4K de BOOT mais 60K.
     expect(instructionBases(pending.current), [0x1000, 0x10000]);
     expect(engine['offset'], '0x03C10000');

@@ -5,7 +5,7 @@ import 'support.dart';
 
 Map<String, dynamic> _doc() => {
   'core': {
-    'type': 32,
+    'xlen': 32,
     'extensions': ['M'],
   },
   'memory': {
@@ -33,7 +33,7 @@ void main() {
       ['peripherals', 'TIMER0'],
       {'kind': 'timer', 'base': 'auto', 'size': 32},
     );
-    pending.delete(['peripherals', 'LEDR']);
+    pending.delete(['peripherals', 'LEDS']);
     final real = fixtureData('apply')['document'] as Map<String, dynamic>;
     final preview = pending.current;
     expect(valueAt(preview, ['memory']), valueAt(real, ['memory']));

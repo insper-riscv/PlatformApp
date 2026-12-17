@@ -572,7 +572,7 @@ class _HomePageState extends State<HomePage> {
           onForced: announce,
           onChanged: (base, selected) {
             draft.pending
-              ..set(['core', 'type'], int.parse(base.substring(2, 4)))
+              ..set(['core', 'xlen'], int.parse(base.substring(2, 4)))
               ..set(['core', 'base'], base.substring(4).toUpperCase())
               ..set([
                 'core',

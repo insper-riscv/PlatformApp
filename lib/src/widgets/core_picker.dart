@@ -50,7 +50,7 @@ const _alsoImplies = {
 bool hasNarrowAddress(Map<dynamic, dynamic> document) {
   final bits = document['address_bits'];
   final core = document['core'];
-  final xlen = core is Map && core['type'] == 64 ? 64 : 32;
+  final xlen = core is Map && core['xlen'] == 64 ? 64 : 32;
   return bits is int && bits < xlen;
 }
 
@@ -58,7 +58,7 @@ bool hasNarrowAddress(Map<dynamic, dynamic> document) {
 ({String base, Set<String> selected})? coreFromDefaults(Object? core) {
   if (core is! Map) return null;
   return (
-    base: 'rv${core['type']}${'${core['base']}'.toLowerCase()}',
+    base: 'rv${core['xlen']}${'${core['base']}'.toLowerCase()}',
     selected: {for (final e in core['extensions'] as List? ?? const []) '$e'},
   );
 }

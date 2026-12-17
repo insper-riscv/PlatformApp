@@ -404,7 +404,7 @@ class CoreOverview extends StatelessWidget {
     final theme = Theme.of(context);
     final map = core is Map ? core as Map : const <dynamic, dynamic>{};
     final base =
-        'rv${map['type'] ?? 32}${'${map['base'] ?? 'I'}'.toLowerCase()}';
+        'rv${map['xlen'] ?? 32}${'${map['base'] ?? 'I'}'.toLowerCase()}';
     final listed = [
       if (map['extensions'] is List)
         for (final e in map['extensions'] as List) '$e',

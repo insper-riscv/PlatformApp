@@ -712,7 +712,7 @@ class _EditorPageState extends State<EditorPage> {
         if (!names.containsKey(e.toLowerCase())) e,
     ];
     final base =
-        'rv${core['type'] ?? 32}${'${core['base'] ?? 'I'}'.toLowerCase()}';
+        'rv${core['xlen'] ?? 32}${'${core['base'] ?? 'I'}'.toLowerCase()}';
     return [
       CorePicker(
         profiles: profiles,
@@ -723,7 +723,7 @@ class _EditorPageState extends State<EditorPage> {
         onChanged: (to, chosen) {
           if (to != base) {
             _pending!
-              ..set(['core', 'type'], int.parse(to.substring(2, 4)))
+              ..set(['core', 'xlen'], int.parse(to.substring(2, 4)))
               ..set(['core', 'base'], to.substring(4).toUpperCase());
           }
           if (chosen.length != selected.length ||

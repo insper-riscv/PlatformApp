@@ -110,7 +110,7 @@ void main() {
     expect(find.byType(MigratePage), findsNothing);
     expect(find.byType(PendingList), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('pending-peripheral_missing:peripherals.HEX')),
+      find.byKey(const ValueKey('pending-peripheral_missing:peripherals.DISPLAY')),
       findsOneWidget,
     );
   });
@@ -152,8 +152,7 @@ void main() {
     await open(tester);
     await press(tester, const ValueKey('dismiss-notes'));
     expect(calls('apply').single.json['resolve'], [
-      'peripheral_width:peripherals.LEDR.width',
-      'workspace_files',
+      'peripheral_width:peripherals.LEDS.width',
     ]);
     await press(
       tester,
@@ -178,11 +177,11 @@ void main() {
     final result = MigrationResult(fixtureData('migrate'));
     expect(result.board, 'de0-nano');
     expect(result.generated, isFalse);
-    expect(result.pending, hasLength(6));
+    expect(result.pending, hasLength(5));
     expect(result.pending.where((i) => i.blocking), hasLength(4));
     final view = PlatformView(fixtureData('show_migration'));
     expect(view.migratedFrom, 'de0-cv');
-    expect(view.pending, hasLength(6));
+    expect(view.pending, hasLength(5));
     expect(jsonEncode(view.pending.first.options.first.value), '{}');
   });
 }
