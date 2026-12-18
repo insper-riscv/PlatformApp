@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "command": "build-libs",
+  "tools_version": "2.3.0",
+  "ok": false,
+  "data": null,
+  "problems": [],
+  "error": {
+    "code": "invalid_request",
+    "message": "/nonexistent/libs-build was not found"
+  }
+}

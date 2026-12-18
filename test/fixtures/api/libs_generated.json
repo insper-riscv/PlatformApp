@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "command": "build-libs",
+  "tools_version": "2.3.0",
+  "ok": true,
+  "data": {
+    "march": "rv32im_zcb_zcmp",
+    "mabi": "ilp32",
+    "width": 32,
+    "picolibc_commit": "2ae376c6cdf4fef90ca2388ecf7a07457fa63cff",
+    "gcc_commit": "317ee3dd0f45156fbfbd112db9899e0933fb2911",
+    "source": "cache",
+    "folder": "/work/hardware/build/libs/rv32im_zcb_zcmp-ilp32-32-1e49de3279f322f2",
+    "link_flags": [
+      "-L/work/hardware/build/libs/rv32im_zcb_zcmp-ilp32-32-1e49de3279f322f2"
+    ],
+    "dry_run": false
+  },
+  "problems": []
+}
