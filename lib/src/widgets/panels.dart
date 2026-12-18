@@ -15,7 +15,11 @@ class OperationPanel extends StatelessWidget {
     this.status = '',
     this.onCancel,
     this.height = 140,
+    this.progress,
   });
+
+  /// No lugar da barra sem fim, quando a operação tem andamento próprio.
+  final Widget? progress;
 
   final bool running;
   final List<String> lines;
@@ -32,7 +36,7 @@ class OperationPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (running) const LinearProgressIndicator(),
+        if (running) progress ?? const LinearProgressIndicator(),
         if (status.isNotEmpty || running)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
