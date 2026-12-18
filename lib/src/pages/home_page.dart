@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../libraries.dart';
 import '../memory_types.dart';
 import '../forced_choices.dart';
 import '../required_extensions.dart';
@@ -16,6 +17,7 @@ import '../widgets/board_tags.dart';
 import '../widgets/columns.dart';
 import '../widgets/core_picker.dart';
 import '../widgets/forced_dialog.dart';
+import '../widgets/libraries_progress.dart';
 import '../widgets/memory_form.dart';
 import '../widgets/panels.dart';
 import '../widgets/peripherals_form.dart';
@@ -62,6 +64,9 @@ class _HomePageState extends State<HomePage> {
   List<PinInfo> _pins = const [];
 
   CancelToken? _cancel;
+
+  /// As bibliotecas C e C++ do projeto novo estão sendo geradas.
+  bool _generatingLibraries = false;
   final List<String> _log = [];
   String _status = '';
   List<Problem> _problems = const [];
@@ -217,7 +222,12 @@ class _HomePageState extends State<HomePage> {
     } on Exception catch (e) {
       _status = '$e';
     }
-    if (mounted) setState(() => _cancel = null);
+    if (mounted) {
+      setState(() {
+        _cancel = null;
+        _generatingLibraries = false;
+      });
+    }
     return ok && mounted;
   }
 
@@ -261,6 +271,8 @@ class _HomePageState extends State<HomePage> {
       _draftKey = null;
       _step = 0;
       final failed = await _createApplications(made!.folder, operation);
+      final libraries = await _libraries(made!.folder, operation);
+      if (libraries.failed) failed.add(libraries.message);
       _status = made!.generationError == null
           ? 'Projeto criado em ${made!.folder}.'
           : 'O projeto ficou em ${made!.folder}, mas a geração falhou: ${made!.generationError!.message}';
@@ -277,6 +289,25 @@ class _HomePageState extends State<HomePage> {
       setState(() {});
       _openFolder(made!.folder);
     }
+  }
+
+  /// Gera as bibliotecas C e C++ do projeto novo, se ele tem aplicação e nem
+  /// a imagem nem o cache as têm.
+  Future<LibrariesOutcome> _libraries(String folder, Operation operation) {
+    if (_languages.isEmpty) {
+      return Future.value(const LibrariesOutcome(LibrariesState.notNeeded));
+    }
+    return ProjectLibraries(_s.runner).ensure(
+      Project.open(folder),
+      operation: operation,
+      onGenerating: () {
+        if (!mounted) return;
+        setState(() {
+          _generatingLibraries = true;
+          _status = 'Gerando as bibliotecas C e C++ deste núcleo…';
+        });
+      },
+    );
   }
 
   /// Cria a aplicação de cada linguagem marcada; devolve o que falhou.
@@ -390,6 +421,9 @@ class _HomePageState extends State<HomePage> {
                     lines: _log,
                     status: _status,
                     onCancel: _cancel?.cancel,
+                    progress: _generatingLibraries
+                        ? const LibrariesProgress()
+                        : null,
                   ),
                 ],
               ),

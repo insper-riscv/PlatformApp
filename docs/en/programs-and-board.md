@@ -24,6 +24,8 @@ In a new project, the **Software** tab creates the applications in `software/<c|
 
 The application requires an RV32I core, instruction memory, data memory and the reserved areas `stdout`, `tohost` and `fromhost`.
 
+The `dev_tools` image carries the C and C++ libraries (libc, libm, libstdc++ and libsupc++) of the most used extension combinations. In a project with an application, the app checks the ones of the core when it creates the project, when it creates an application and on **Save** or **Generate**. When they are missing, it generates them in `hardware/build/libs`, with a progress bar and the **Cancel** button. The first generation takes about 2 minutes, and the following ones reuse the files of the folder. The bar follows the estimated time, because the generator does not report how much is left. A failure keeps the project saved and shows the cause, and the app tries again on the next **Save** or **Generate**.
+
 ## 3. Video
 
 On the VGA video card, **Video mode** lists the board modes. The PLL is the FPGA circuit that generates the clocks. Not every mode has a pixel clock that the PLL can make from the project clocks, and Tools refuses the ones that do not.

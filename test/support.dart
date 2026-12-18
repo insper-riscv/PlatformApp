@@ -106,6 +106,7 @@ RunResult draftAnswer(Call call) {
 
 /// O nome da fixture que responde a um comando do contrato.
 String fixtureFor(List<String> command) {
+  if (command.contains('build-libs')) return 'libs_image';
   if (command.contains('describe')) return 'describe';
   if (command.contains('base')) return 'base_status';
   if (command.contains('new-project')) return 'new_project';

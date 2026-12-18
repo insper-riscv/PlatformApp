@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../diagram.dart';
+import '../libraries.dart';
 import '../memory_types.dart';
 import '../project.dart';
 import '../quartus.dart';
@@ -20,6 +21,7 @@ import '../tools/envelope.dart';
 import '../tools/models.dart';
 import '../tools/runner.dart';
 import '../widgets/asic_report.dart';
+import '../widgets/libraries_progress.dart';
 import '../widgets/core_picker.dart';
 import '../widgets/forced_dialog.dart';
 import '../widgets/document_editor.dart';
@@ -77,6 +79,9 @@ class _EditorPageState extends State<EditorPage> {
   String _status = '';
   CancelToken? _cancel;
   int _generation = 0;
+
+  /// As bibliotecas C e C++ estão sendo geradas.
+  bool _generatingLibraries = false;
 
   /// Alterações feitas pelos formulários e pelos campos genéricos: cada lado
   /// faz os campos do outro nascerem de novo.
@@ -286,6 +291,30 @@ class _EditorPageState extends State<EditorPage> {
     if (ok && generate && !waiting && hasSoftware(_project)) {
       await _refreshDrivers();
     }
+    // O núcleo gravado decide as bibliotecas, mesmo sem gerar o hardware.
+    if (ok) await _libraries();
+  }
+
+  /// Confere as bibliotecas C e C++ do núcleo e gera as que faltam. Sem nada
+  /// a dizer, o estado da operação anterior continua na tela.
+  Future<void> _libraries() async {
+    if (_project.legacy || !hasSoftware(_project)) return;
+    final before = _status;
+    await _run('Conferindo as bibliotecas C e C++', (operation) async {
+      final outcome = await ProjectLibraries(_api.runner).ensure(
+        _project,
+        operation: operation,
+        onGenerating: () {
+          if (!mounted) return;
+          setState(() {
+            _generatingLibraries = true;
+            _status = 'Gerando as bibliotecas C e C++ deste núcleo…';
+          });
+        },
+      );
+      _status = [before, outcome.message].where((t) => t.isNotEmpty).join('\n');
+    }, keepProblems: true);
+    if (mounted) setState(() => _generatingLibraries = false);
   }
 
   /// Resolve pendências da migração, com as operações que o Tools deu.
@@ -566,6 +595,9 @@ class _EditorPageState extends State<EditorPage> {
                 status: _status,
                 onCancel: _cancel?.cancel,
                 height: 80,
+                progress: _generatingLibraries
+                    ? const LibrariesProgress()
+                    : null,
               ),
               ProblemList(problems: _problems),
             ],
@@ -1247,14 +1279,21 @@ class _EditorPageState extends State<EditorPage> {
     ]);
   }
 
-  Future<void> _createApplication(
-    SoftwareLanguage language,
-  ) => _run('Criando o projeto ${language.label}', (operation) async {
-    final result = await _sdk.create(_project, language, operation: operation);
-    _status = result.ok
-        ? 'Projeto ${language.label} criado com os drivers desta plataforma.'
-        : 'Não foi possível criar o software:\n${result.out}${result.err}';
-  });
+  Future<void> _createApplication(SoftwareLanguage language) async {
+    var created = false;
+    await _run('Criando o projeto ${language.label}', (operation) async {
+      final result = await _sdk.create(
+        _project,
+        language,
+        operation: operation,
+      );
+      created = result.ok;
+      _status = result.ok
+          ? 'Projeto ${language.label} criado com os drivers desta plataforma.'
+          : 'Não foi possível criar o software:\n${result.out}${result.err}';
+    });
+    if (created) await _libraries();
+  }
 
   Future<void> _refreshDrivers() =>
       _run('Atualizando os drivers', (operation) async {

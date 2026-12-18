@@ -12,7 +12,7 @@
 tool/generate_fixtures.sh <Tools> [<Insper-RISC-V>]
 ```
 
-As respostas do alvo ASIC (`asic_*.json`) saem de `tool/generate_asic_fixtures.sh`. Os dois scripts e as variáveis `TOOLS_REF` e `PLATFORM_SOURCE`, para um Tools ou uma Platform ainda não publicados, estão no [guia de contribuição](../../CONTRIBUTING.md).
+As respostas do alvo ASIC (`asic_*.json`) saem de `tool/generate_asic_fixtures.sh`, e as do `build-libs` (`libs_*`), de `tool/generate_libs_fixtures.sh`. Os scripts e as variáveis `TOOLS_REF` e `PLATFORM_SOURCE`, para um Tools ou uma Platform ainda não publicados, estão no [guia de contribuição](../../CONTRIBUTING.md).
 
 ---
 

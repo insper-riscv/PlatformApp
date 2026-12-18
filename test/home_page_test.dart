@@ -8,6 +8,7 @@ import 'package:platform_app/src/app_state.dart';
 import 'package:platform_app/src/pages/home_page.dart';
 import 'package:platform_app/src/settings.dart';
 import 'package:platform_app/src/tools/models.dart';
+import 'package:platform_app/src/tools/runner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -192,6 +193,48 @@ void main() {
     );
     final apply = runner.calls.firstWhere((c) => c.command.contains('apply'));
     expect(apply.input, contains('KBD'));
+  });
+
+  testWidgets('criar com aplicação gera as bibliotecas do projeto pronto', (
+    tester,
+  ) async {
+    runner.answer = (call, _, _) {
+      final command = call.command;
+      if (command.contains('build-libs')) {
+        return fixtureResult(
+          command.contains('--dry-run') ? 'libs_missing' : 'libs_generated',
+        );
+      }
+      // O SDK falso: o `rv32-new` cria a aplicação na pasta pedida.
+      if (command.length > 1 && command[1].endsWith('rv32-new')) {
+        Directory(command.last).createSync(recursive: true);
+        File(p.join(command.last, 'rv32.toml'))
+            .writeAsStringSync('[project]\n');
+        return RunResult(0, '', '');
+      }
+      if (command.first != 'riscv-tools') return RunResult(0, '', '');
+      final result = draftAnswer(call);
+      if (command.contains('new-project')) {
+        final made = (jsonDecode(result.out) as Map)['data'] as Map;
+        makeProject(Directory('${made['project']}'), sdk: true);
+      }
+      return result;
+    };
+    await open(tester);
+    await fill(tester);
+    await advance(tester, 3);
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('create-project')));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    final libraries = runner.calls
+        .where((c) => c.command.contains('build-libs'))
+        .toList();
+    expect(libraries, hasLength(2));
+    expect(libraries.last.command, isNot(contains('--dry-run')));
+    expect(libraries.last.mounts, [
+      p.join(state.settings.projects, 'meu-projeto'),
+    ]);
   });
 
   testWidgets('as três linguagens podem ser marcadas juntas', (tester) async {
