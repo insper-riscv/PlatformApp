@@ -24,6 +24,8 @@ Num projeto novo, a aba **Software** cria as aplicações em `software/<c|cpp|ru
 
 A aplicação exige um núcleo RV32I, memória de instruções, memória de dados e as áreas reservadas `stdout`, `tohost` e `fromhost`.
 
+A imagem `dev_tools` traz as bibliotecas C e C++ (libc, libm, libstdc++ e libsupc++) das combinações de extensões mais usadas. Num projeto com aplicação, o app confere as do núcleo ao criar o projeto, ao criar uma aplicação e ao **Salvar** ou **Gerar**. Quando faltam, ele as gera em `hardware/build/libs`, com uma barra de progresso e o botão **Cancelar**. A primeira geração leva cerca de 2 minutos, e as seguintes reaproveitam os arquivos da pasta. A barra segue o tempo estimado, porque o gerador não informa quanto falta. Uma falha mantém o projeto salvo, mostra a causa, e o app tenta de novo no próximo **Salvar** ou **Gerar**.
+
 ## 3. Vídeo
 
 No cartão de vídeo VGA, **Modo de vídeo** lista os modos da placa. O PLL é o circuito da FPGA que gera os relógios. Nem todo modo tem um relógio de pixel que o PLL faça com os relógios do projeto, e o Tools recusa os que não têm.

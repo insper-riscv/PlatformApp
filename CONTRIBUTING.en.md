@@ -60,6 +60,12 @@ The ASIC target responses (`asic_*.json`) come from another script, which uses t
 tool/generate_asic_fixtures.sh /path/Tools /path/Platform /path/Memory /path/Peripherals
 ```
 
+The `build-libs` responses (`libs_*`) come from a script of their own, which uses the `origin/main` of Tools and a fake `libs-build` (`tool/fake_libs_build.sh`). For a Tools not yet published, set `TOOLS_REF=<commit>`.
+
+```bash
+tool/generate_libs_fixtures.sh /path/Tools
+```
+
 The end-to-end tests create projects with Docker and the network. `e2e_scenarios_test.dart` applies, generates and checks the projects the pages assemble, and takes tens of minutes.
 
 ```bash

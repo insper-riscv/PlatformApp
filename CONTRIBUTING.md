@@ -60,6 +60,12 @@ As respostas do alvo ASIC (`asic_*.json`) saem de outro script, que vale o commi
 tool/generate_asic_fixtures.sh /caminho/Tools /caminho/Platform /caminho/Memory /caminho/Peripherals
 ```
 
+As respostas do `build-libs` (`libs_*`) saem de um script próprio, que usa o `origin/main` do Tools e um `libs-build` falso (`tool/fake_libs_build.sh`). Para um Tools ainda não publicado, defina `TOOLS_REF=<commit>`.
+
+```bash
+tool/generate_libs_fixtures.sh /caminho/Tools
+```
+
 Os testes de ponta a ponta criam projetos com o Docker e a rede. O `e2e_scenarios_test.dart` aplica, gera e confere os projetos que as páginas montam, e leva dezenas de minutos.
 
 ```bash
