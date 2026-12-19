@@ -10,14 +10,34 @@ import 'columns.dart';
 
 /// As categorias do `config_pkg` (Common-Components), na mesma ordem.
 const _categories = <(String, List<String>)>[
-  ('Extensões de memória', ['Zicclsm', 'Zifencei']),
-  ('Extensões do conjunto de instruções I', ['Zimop', 'Zicond']),
+  ('Extensões de memória', ['Zicclsm', 'Zifencei', 'Ztso']),
+  ('Extensões do conjunto de instruções I', ['Zimop', 'Zicond', 'Zilsd']),
   ('Extensões MISA', ['Zmmul', 'M']),
   (
     'Extensões de controle e status',
-    ['Zicsr', 'Interrupts', 'AccessFaults', 'Zicntr', 'Zihpm', 'Sscofpmf'],
+    [
+      'Zicsr',
+      'Interrupts',
+      'AccessFaults',
+      'Zicntr',
+      'Zihpm',
+      'Sscofpmf',
+      'U',
+      'Smepmp',
+      'Smrnmi',
+      'Sdext',
+      'Sdtrig',
+    ],
   ),
   ('Extensões Hint', ['Zihintntl', 'Zihintpause']),
+  (
+    'Manipulação de bits',
+    ['B', 'Zba', 'Zbb', 'Zbs', 'Zbc', 'Zbkb', 'Zbkc', 'Zbkx'],
+  ),
+  (
+    'Instruções comprimidas',
+    ['C', 'Zca', 'Zcb', 'Zcmp', 'Zcmt', 'Zcmop', 'Zce', 'Zclsd'],
+  ),
 ];
 
 /// O que cada extensão acrescenta ao núcleo.
@@ -37,6 +57,29 @@ const _info = {
   'Zihintntl':
       'ntl.*: dicas de que o próximo acesso à memória não será reaproveitado.',
   'Zihintpause': 'pause: reduz o ritmo do núcleo em laços de espera.',
+  'Ztso': 'Ordem de memória total store ordering.',
+  'Zilsd': 'ld e sd em pares de registradores de 32 bits; só em RV32.',
+  'U': 'Modo usuário.',
+  'Smepmp': 'PMP que também restringe o modo máquina; precisa de PMP.',
+  'Smrnmi': 'Interrupções não mascaráveis retomáveis.',
+  'Sdext': 'Modo de depuração, com parada e passo a passo.',
+  'Sdtrig': 'Gatilhos de depuração.',
+  'B': 'Zba, Zbb e Zbs juntas.',
+  'Zba': 'Geração de endereços.',
+  'Zbb': 'Manipulação básica de bits.',
+  'Zbs': 'Instruções de um bit.',
+  'Zbc': 'Multiplicação sem transporte.',
+  'Zbkb': 'Manipulação de bits para criptografia.',
+  'Zbkc': 'Multiplicação sem transporte para criptografia.',
+  'Zbkx': 'Permutação por tabela.',
+  'C': 'Instruções comprimidas; é o Zca sem ponto flutuante.',
+  'Zca': 'Instruções comprimidas de inteiros.',
+  'Zcb': 'Mais instruções comprimidas.',
+  'Zcmp': 'push, pop e movimentos em par.',
+  'Zcmt': 'Salto por tabela.',
+  'Zcmop': 'Operações reservadas comprimidas.',
+  'Zce': 'Zca, Zcb, Zcmp e Zcmt juntas.',
+  'Zclsd': 'ld e sd comprimidas; só em RV32.',
 };
 
 const _needs = extensionNeeds;
@@ -75,6 +118,17 @@ Set<String> _implied(ProfilesInfo profiles, Set<String> selected) => {
   for (final e in selected) ...?_alsoImplies[e],
 };
 
+/// Tudo o que o núcleo tem com [selected]: as marcadas e o que elas incluem,
+/// em cadeia.
+Set<String> effectiveSelection(ProfilesInfo profiles, Set<String> selected) {
+  var out = {...selected};
+  while (true) {
+    final more = {...out, ..._implied(profiles, out)};
+    if (more.length == out.length) return out;
+    out = more;
+  }
+}
+
 /// O perfil válido com a [base] e as extensões da matriz que há em
 /// [extensions], ou null. Os extras não entram no nome.
 String? matchProfile(
@@ -82,10 +136,16 @@ String? matchProfile(
   String base,
   Set<String> extensions,
 ) {
-  final implied = _implied(profiles, extensions);
-  final wanted = {
+  // Um extra não entra no nome, mas o que ele liga na matriz entra.
+  final listed = {
+    ...extensions,
     for (final e in extensions)
-      if (!profiles.extras.contains(e) && !implied.contains(e)) e.toLowerCase(),
+      if (profiles.extras.contains(e)) ...?profiles.implies[e],
+  }.difference(profiles.extras.toSet());
+  final implied = _implied(profiles, listed);
+  final wanted = {
+    for (final e in listed)
+      if (!implied.contains(e)) e.toLowerCase(),
   };
   for (final name in profiles.valid) {
     if (!name.startsWith(base)) continue;

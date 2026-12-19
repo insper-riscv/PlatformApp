@@ -27,6 +27,10 @@ const extensionNeeds = {
   'Interrupts': ['Zicsr'],
   'AccessFaults': ['Zicsr'],
   'Sscofpmf': ['Zihpm', 'Interrupts'],
+  'U': ['Zicsr'],
+  'Smrnmi': ['Zicsr'],
+  'Sdext': ['Zicsr'],
+  'Sdtrig': ['Zicsr'],
 };
 
 /// As mudanças de [before] para [after] no núcleo, além de [clicked], a que a
