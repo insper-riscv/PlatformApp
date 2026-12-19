@@ -36,7 +36,7 @@ The CI runs the jobs below on every Pull Request.
 | Job | What it checks |
 | :--- | :--- |
 | `Dart: Check` | The commands above and the Linux package, in the `ci-flutter` image |
-| `Repository: Guides` | The Markdown and Bash guides, with `riscv-tools --root . check-guides --lang markdown,bash` in the `ci-elf` image |
+| `Repository: Guides` | The Markdown and Bash guides, with `riscv-tools --root . check-guides --lang markdown,bash` in the `ci-elf` image, and `riscv-tools check-names` |
 
 The `analysis_options.yaml` follows the organization Flutter reference, with the analyzer strict modes on and the 80-column line width.
 
