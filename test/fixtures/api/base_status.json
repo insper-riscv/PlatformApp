@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
   "command": "base.status",
-  "tools_version": "2.0.6",
+  "tools_version": "2.9.0",
   "ok": true,
   "data": {
     "path": "/work/base",
     "present": true,
     "source": "/work/Platform",
-    "platform_commit": "6722afafdc6d37fda7e68d7c78f434297e974832",
+    "platform_commit": "63810353d228dead901e1f018daa792c646ffc2a",
     "modules": {
-      "Common-Components": "22b21b68d12f65ea7f8f1ccc00314a90e94b3fa5",
-      "Core": "1c7ce7a4f92d0668c5177d7e8bfccfe23121b1f3",
-      "Memory": "d1628965610c7a65b7d2e7a6fe1191a096a6d980",
-      "Peripherals": "baf13e64803b30468b1014334cfee5b93ae598a2"
+      "Common-Components": "45746c355c28fcf0e3a9e301887a06d14f080695",
+      "Core": "1f6fb687e4a5b4f114ca1a61a1b1447a992b056d",
+      "Memory": "c23903a6126470ef132350b4072a7b5261c4dd84",
+      "Peripherals": "54fe182c862c5f6474a277c97f90eb82ebd888bc"
     },
-    "remote_commit": "6722afafdc6d37fda7e68d7c78f434297e974832",
+    "remote_commit": "63810353d228dead901e1f018daa792c646ffc2a",
     "update_available": false
   },
   "problems": []

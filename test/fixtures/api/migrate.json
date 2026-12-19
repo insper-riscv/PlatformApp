@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "command": "project.migrate",
-  "tools_version": "2.0.6",
+  "tools_version": "2.9.0",
   "ok": true,
   "data": {
     "project": "/work/projects/migrar-de0-nano",
@@ -47,7 +47,7 @@
         "UART",
         "CLINT",
         "PLIC",
-        "LEDS"
+        "LEDR"
       ],
       "console": "jtag",
       "software": []
@@ -92,15 +92,15 @@
         ]
       },
       {
-        "id": "peripheral_width:peripherals.LEDS.width",
+        "id": "peripheral_width:peripherals.LEDR.width",
         "code": "peripheral_width",
         "severity": "warning",
         "blocking": false,
         "path": [
           "peripherals",
-          "LEDS"
+          "LEDR"
         ],
-        "message": "peripheral LEDS had 10 pins and has 8 on board de0-nano",
+        "message": "peripheral LEDR had 10 pins and has 8 on board de0-nano",
         "options": [
           {
             "id": "keep",
@@ -111,15 +111,15 @@
         ]
       },
       {
-        "id": "peripheral_missing:peripherals.DISPLAY",
+        "id": "peripheral_missing:peripherals.HEX",
         "code": "peripheral_missing",
         "severity": "error",
         "blocking": true,
         "path": [
           "peripherals",
-          "DISPLAY"
+          "HEX"
         ],
-        "message": "peripheral DISPLAY (seg_display) uses the display of the board, which de0-nano does not have; it was removed. Code that uses it must change",
+        "message": "peripheral HEX (seg_display) uses the display of the board, which de0-nano does not have; it was removed. Code that uses it must change",
         "options": [
           {
             "id": "remove",

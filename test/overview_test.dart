@@ -354,7 +354,7 @@ void main() {
         find.text('Controladores do sistema (CLINT e PLIC)'),
         findsOneWidget,
       );
-      for (final name in ['UART', 'LEDS', 'CLINT', 'PLIC']) {
+      for (final name in ['UART', 'LEDR', 'CLINT', 'PLIC']) {
         expect(find.textContaining(name, findRichText: true), findsWidgets);
       }
       expect(find.text('0xE0000000'), findsOneWidget);

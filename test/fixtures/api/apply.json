@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "command": "platform.apply",
-  "tools_version": "2.0.6",
+  "tools_version": "2.9.0",
   "ok": true,
   "data": {
     "applied": true,
@@ -219,5 +219,12 @@
     ],
     "pending": []
   },
-  "problems": []
+  "problems": [
+    {
+      "severity": "warning",
+      "code": "check",
+      "message": "config-pkg (src/cyclone-v/meu-projeto/config_pkg.vhd): out of date (run generate-memory-map): DATA_END",
+      "path": null
+    }
+  ]
 }

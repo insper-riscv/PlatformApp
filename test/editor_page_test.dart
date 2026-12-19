@@ -243,7 +243,7 @@ void main() {
     await open(tester);
     await tab(tester, 'Periféricos');
     // O que o projeto já tem não é oferecido de novo.
-    expect(find.byKey(const ValueKey('add-offer-leds')), findsNothing);
+    expect(find.byKey(const ValueKey('add-offer-ledr')), findsNothing);
     await press(tester, find.byKey(const ValueKey('add-offer-kbd')));
     await press(tester, find.byKey(const ValueKey('add-by-type')));
     await tester.tap(find.byKey(const ValueKey('peripheral-kind')));
@@ -256,7 +256,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('add-by-kind')));
     await tester.pumpAndSettle();
-    await press(tester, find.byTooltip('Remover LEDS'));
+    await press(tester, find.byTooltip('Remover LEDR'));
     await act(tester, 'check');
     final offer =
         (fixtureData('describe')['boards'] as List)
@@ -276,7 +276,7 @@ void main() {
       },
       {
         'op': 'delete',
-        'path': ['peripherals', 'LEDS'],
+        'path': ['peripherals', 'LEDR'],
       },
     ]);
   });

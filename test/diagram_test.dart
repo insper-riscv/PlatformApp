@@ -45,7 +45,7 @@ void main() {
         'Instruções (emulated)',
         'Dados (sdram)',
         'UART',
-        'LEDS',
+        'LEDR',
       ]),
     );
     expect(labels.where((l) => l == 'Cache'), hasLength(2));
