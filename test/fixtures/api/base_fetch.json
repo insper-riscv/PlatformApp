@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
   "command": "base.fetch",
-  "tools_version": "2.9.0",
+  "tools_version": "2.10.0",
   "ok": true,
   "data": {
     "path": "/work/base",
     "present": true,
     "source": "/work/Platform",
-    "platform_commit": "63810353d228dead901e1f018daa792c646ffc2a",
+    "platform_commit": "9ab145536176c8a55965b095643d36123df2ee67",
     "modules": {
       "Common-Components": "45746c355c28fcf0e3a9e301887a06d14f080695",
       "Core": "1f6fb687e4a5b4f114ca1a61a1b1447a992b056d",
       "Memory": "c23903a6126470ef132350b4072a7b5261c4dd84",
-      "Peripherals": "54fe182c862c5f6474a277c97f90eb82ebd888bc"
+      "Peripherals": "8822027a55bd0962235ed4294e41489347cc94d6"
     },
-    "remote_commit": "63810353d228dead901e1f018daa792c646ffc2a",
+    "remote_commit": "9ab145536176c8a55965b095643d36123df2ee67",
     "update_available": false
   },
   "problems": []

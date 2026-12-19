@@ -110,7 +110,9 @@ void main() {
     expect(find.byType(MigratePage), findsNothing);
     expect(find.byType(PendingList), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('pending-peripheral_missing:peripherals.HEX')),
+      find.byKey(
+        const ValueKey('pending-peripheral_missing:peripherals.DISPLAY'),
+      ),
       findsOneWidget,
     );
   });
@@ -152,7 +154,7 @@ void main() {
     await open(tester);
     await press(tester, const ValueKey('dismiss-notes'));
     expect(calls('apply').single.json['resolve'], [
-      'peripheral_width:peripherals.LEDR.width',
+      'peripheral_width:peripherals.LEDS.width',
     ]);
     await press(
       tester,

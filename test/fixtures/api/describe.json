@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
   "command": "describe",
-  "tools_version": "2.9.0",
+  "tools_version": "2.10.0",
   "ok": true,
   "data": {
     "source": {
       "kind": "base",
       "path": "/work/base",
-      "platform_commit": "63810353d228dead901e1f018daa792c646ffc2a"
+      "platform_commit": "9ab145536176c8a55965b095643d36123df2ee67"
     },
     "features": [
       "project.migrate"
@@ -472,8 +472,8 @@
             "signals": []
           },
           {
-            "offer": "ledr",
-            "key": "LEDR",
+            "offer": "leds",
+            "key": "LEDS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -486,8 +486,8 @@
             ]
           },
           {
-            "offer": "sw",
-            "key": "SW",
+            "offer": "switches",
+            "key": "SWITCHES",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -500,8 +500,8 @@
             ]
           },
           {
-            "offer": "key",
-            "key": "KEY",
+            "offer": "keys",
+            "key": "KEYS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -514,8 +514,8 @@
             ]
           },
           {
-            "offer": "hex",
-            "key": "HEX",
+            "offer": "display",
+            "key": "DISPLAY",
             "kind": "seg_display",
             "block": {
               "kind": "seg_display",
@@ -3438,8 +3438,8 @@
             "signals": []
           },
           {
-            "offer": "ledr",
-            "key": "LEDR",
+            "offer": "leds",
+            "key": "LEDS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -3452,8 +3452,8 @@
             ]
           },
           {
-            "offer": "sw",
-            "key": "SW",
+            "offer": "switches",
+            "key": "SWITCHES",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -3466,8 +3466,8 @@
             ]
           },
           {
-            "offer": "key",
-            "key": "KEY",
+            "offer": "keys",
+            "key": "KEYS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -3796,8 +3796,8 @@
             "signals": []
           },
           {
-            "offer": "ledr",
-            "key": "LEDR",
+            "offer": "leds",
+            "key": "LEDS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -3810,8 +3810,8 @@
             ]
           },
           {
-            "offer": "sw",
-            "key": "SW",
+            "offer": "switches",
+            "key": "SWITCHES",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -3824,8 +3824,8 @@
             ]
           },
           {
-            "offer": "key",
-            "key": "KEY",
+            "offer": "keys",
+            "key": "KEYS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -4184,8 +4184,8 @@
             "signals": []
           },
           {
-            "offer": "ledr",
-            "key": "LEDR",
+            "offer": "leds",
+            "key": "LEDS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -4198,8 +4198,8 @@
             ]
           },
           {
-            "offer": "sw",
-            "key": "SW",
+            "offer": "switches",
+            "key": "SWITCHES",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -4212,8 +4212,8 @@
             ]
           },
           {
-            "offer": "key",
-            "key": "KEY",
+            "offer": "keys",
+            "key": "KEYS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -4226,8 +4226,8 @@
             ]
           },
           {
-            "offer": "hex",
-            "key": "HEX",
+            "offer": "display",
+            "key": "DISPLAY",
             "kind": "seg_display",
             "block": {
               "kind": "seg_display",
@@ -4586,8 +4586,8 @@
             "signals": []
           },
           {
-            "offer": "ledr",
-            "key": "LEDR",
+            "offer": "leds",
+            "key": "LEDS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -4600,8 +4600,8 @@
             ]
           },
           {
-            "offer": "sw",
-            "key": "SW",
+            "offer": "switches",
+            "key": "SWITCHES",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -4614,8 +4614,8 @@
             ]
           },
           {
-            "offer": "key",
-            "key": "KEY",
+            "offer": "keys",
+            "key": "KEYS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -5224,8 +5224,8 @@
             "signals": []
           },
           {
-            "offer": "ledr",
-            "key": "LEDR",
+            "offer": "leds",
+            "key": "LEDS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -5238,8 +5238,8 @@
             ]
           },
           {
-            "offer": "sw",
-            "key": "SW",
+            "offer": "switches",
+            "key": "SWITCHES",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -5252,8 +5252,8 @@
             ]
           },
           {
-            "offer": "key",
-            "key": "KEY",
+            "offer": "keys",
+            "key": "KEYS",
             "kind": "gpio",
             "block": {
               "kind": "gpio",
@@ -5266,8 +5266,8 @@
             ]
           },
           {
-            "offer": "hex",
-            "key": "HEX",
+            "offer": "display",
+            "key": "DISPLAY",
             "kind": "seg_display",
             "block": {
               "kind": "seg_display",
@@ -5884,7 +5884,7 @@
           ],
           "default": "false",
           "comment": "Debug Module presente.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -5897,7 +5897,7 @@
           ],
           "default": "NONE",
           "comment": "Transporte JTAG do Debug Module.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -5928,7 +5928,7 @@
           ],
           "default": "false",
           "comment": "Codificador de trace de instruções presente.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -5940,7 +5940,7 @@
           ],
           "default": "ETRACE",
           "comment": "Formato do trace.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -5954,7 +5954,7 @@
           ],
           "default": "RAM",
           "comment": "Destino do trace.",
-          "planned": true,
+          "planned": false,
           "planned_values": [
             "SMEM"
           ]
@@ -5978,7 +5978,7 @@
           ],
           "default": "4",
           "comment": "Tamanho em KiB da RAM de trace, potência de 2 ou 0.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -5992,7 +5992,7 @@
           ],
           "default": "NONE",
           "comment": "Modo de retorno implícito.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -6010,7 +6010,7 @@
           ],
           "default": "0",
           "comment": "Expoente do tamanho da pilha ou do contador de retorno, de 0 a 7.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -6028,7 +6028,7 @@
           ],
           "default": "0",
           "comment": "Bits de índice do preditor de desvios do codificador, de 0 a 7.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -6046,7 +6046,7 @@
           ],
           "default": "0",
           "comment": "Bits de índice da cache de destinos de salto, de 0 a 7.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -6060,7 +6060,7 @@
           ],
           "default": "0",
           "comment": "Largura do carimbo de tempo do trace.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -6072,7 +6072,7 @@
           ],
           "default": "0",
           "comment": "Largura do contexto nos pacotes da E-Trace, ou 0 sem contexto.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -6084,7 +6084,7 @@
           ],
           "default": "false",
           "comment": "Trace de dados presente.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -6100,7 +6100,7 @@
           ],
           "default": "0",
           "comment": "Largura em bits da saída paralela de trace.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -6113,7 +6113,7 @@
           ],
           "default": "BOTH",
           "comment": "Modos do N-Trace.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         },
         {
@@ -6126,7 +6126,7 @@
           ],
           "default": "NONE",
           "comment": "Conector de trace da placa.",
-          "planned": true,
+          "planned": false,
           "planned_values": []
         }
       ],

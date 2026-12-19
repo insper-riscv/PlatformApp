@@ -34,7 +34,7 @@ void main() {
       ...profiles.extras,
       for (final e in profiles.extensions) e.name,
     }, containsAll(['C', 'Zilsd', 'Zclsd', 'Smepmp']));
-    expect(parameter('DBG_MODULE').planned, isTrue);
+    expect(parameter('DBG_TRACE_SINK').plannedValues, ['SMEM']);
   });
 
   test('o C liga o Zca, que entra no nome do perfil', () {
@@ -86,7 +86,31 @@ void main() {
     expect(gap.description, contains('PRIV_PMP_ENTRIES 16 ou 64'));
   });
 
-  Future<void> show(WidgetTester tester, PendingDocument pending) async {
+  /// Uma descrição com parâmetros ainda sem hardware.
+  final planned = ProfilesInfo({
+    'parameters': [
+      {
+        'name': 'DBG_MODULE',
+        'type': 'boolean',
+        'values': ['false', 'true'],
+        'default': 'false',
+        'planned': true,
+      },
+      {
+        'name': 'DBG_JTAG',
+        'type': 'dbg_jtag_t',
+        'values': ['NONE', 'PINS'],
+        'default': 'NONE',
+        'planned': true,
+      },
+    ],
+  });
+
+  Future<void> show(
+    WidgetTester tester,
+    PendingDocument pending, [
+    ProfilesInfo? described,
+  ]) async {
     tester.view.physicalSize = const Size(1200, 4000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -96,7 +120,7 @@ void main() {
           body: SingleChildScrollView(
             child: StatefulBuilder(
               builder: (context, setState) => CoreSettingsForm(
-                profiles: profiles,
+                profiles: described ?? profiles,
                 pending: pending,
                 onChanged: () => setState(() {}),
               ),
@@ -138,7 +162,7 @@ void main() {
   });
 
   testWidgets('o que não tem hardware não se liga', (tester) async {
-    await show(tester, _document());
+    await show(tester, _document(), planned);
     final tile = tester.widget<SwitchListTile>(
       find.byKey(const ValueKey('parameter-DBG_MODULE')),
     );
@@ -150,5 +174,20 @@ void main() {
       ),
     );
     expect(jtag.onChanged, isNull);
+  });
+
+  testWidgets('um valor planejado fica na lista, sem poder ser escolhido', (
+    tester,
+  ) async {
+    await show(tester, _document());
+    final sink = tester.widget<DropdownButton<String>>(
+      find.descendant(
+        of: find.byKey(const ValueKey('parameter-DBG_TRACE_SINK:RAM')),
+        matching: find.byType(DropdownButton<String>),
+      ),
+    );
+    final enabled = {for (final item in sink.items!) item.value: item.enabled};
+    expect(enabled['SMEM'], isFalse);
+    expect(enabled['PIB'], isTrue);
   });
 }

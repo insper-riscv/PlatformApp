@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "command": "platform.apply",
-  "tools_version": "2.9.0",
+  "tools_version": "2.10.0",
   "ok": true,
   "data": {
     "applied": true,
