@@ -1,0 +1,8 @@
+# Configuração do repositório lida pelo riscv-tools.
+tree:
+  check_names:
+    # Respostas gravadas de uma imagem antiga do Tools: os testes conferem como o app trata
+    # uma imagem desatualizada, e por isso elas guardam os nomes antigos.
+    exclude:
+      - test/fixtures/api/legacy_show.json
+      - test/fixtures/api/old_image.txt

@@ -29,6 +29,15 @@ The tags show what the board has. Tick the languages (C, C++ and Rust) you want 
 
 A new project starts with no extension ticked. The ones that the memory or the bus require stay on and locked; see [the extensions the app turns on by itself](memory.md).
 
+Below the extensions are the profile and the parameters of the core, with the options that the `riscv-tools` of the image reports.
+
+| Item | What it does |
+| :--- | :--- |
+| **Perfil RISC-V** | Declares `RVI20U32`, `MC100-32` or `MC200-32`, shows what is missing and **Ligar o que falta** adjusts the base, the extensions and the parameters |
+| Parameters | Choose the multiply and divide circuits, the PMP entries, debug and trace |
+
+A parameter marked as **Ainda sem hardware** is disabled.
+
 ### 2.3. Memory
 
 Adjust the address bus, the boot memory (BOOT_MEMORY) and the caches. For the instruction and data memories, adjust the type, the address and the size.

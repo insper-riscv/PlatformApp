@@ -29,6 +29,15 @@ As etiquetas mostram o que a placa tem. Marque as linguagens (C, C++ e Rust) que
 
 Um projeto novo começa sem nenhuma extensão marcada. As que a memória ou o barramento exigem ficam ligadas e travadas; veja [as extensões que o app liga sozinho](memory.md).
 
+Abaixo das extensões ficam o perfil e os parâmetros do núcleo, com as opções que o `riscv-tools` da imagem informa.
+
+| Item | O que faz |
+| :--- | :--- |
+| **Perfil RISC-V** | Declara `RVI20U32`, `MC100-32` ou `MC200-32`, mostra o que falta e **Ligar o que falta** ajusta a base, as extensões e os parâmetros |
+| Parâmetros | Escolhem os circuitos de multiplicação e divisão, as entradas de PMP, a depuração e o trace |
+
+Um parâmetro marcado como **Ainda sem hardware** fica desabilitado.
+
 ### 2.3. Memória
 
 Ajuste o barramento de endereços, a memória de inicialização (BOOT_MEMORY) e as caches. Para as memórias de instruções e de dados, ajuste o tipo, o endereço e o tamanho.

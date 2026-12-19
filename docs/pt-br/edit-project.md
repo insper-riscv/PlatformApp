@@ -21,7 +21,7 @@ Se o Tools encontra um erro, nada é gravado e os achados aparecem na parte de b
 | Aba | O que mostra |
 | :--- | :--- |
 | **Visão geral** | O painel do projeto (seção 3) |
-| **Núcleo** | A base e as extensões, no mesmo formulário da criação |
+| **Núcleo** | A base, as extensões, o perfil RISC-V e os parâmetros, no mesmo formulário da criação |
 | **Memória** | As memórias, no mesmo formulário da criação |
 | **Periféricos** | Os periféricos e o console, no mesmo formulário da criação |
 | **Outros** | Os ajustes que nenhuma outra aba cobre, em cartões (seção 2.1) |

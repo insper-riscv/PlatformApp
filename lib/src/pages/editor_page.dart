@@ -14,6 +14,7 @@ import '../project.dart';
 import '../quartus.dart';
 import '../forced_choices.dart';
 import '../required_extensions.dart';
+import '../widgets/core_settings_form.dart';
 import '../software.dart';
 import '../tools/api.dart';
 import '../tools/changes.dart';
@@ -792,6 +793,13 @@ class _EditorPageState extends State<EditorPage> {
           ],
         ),
       ],
+      CoreSettingsForm(
+        key: ValueKey('core-settings:$_generation'),
+        profiles: profiles,
+        pending: _pending!,
+        onChanged: _formChanged,
+        onForced: _announce,
+      ),
       const SizedBox(height: 12),
       const Text('A combinação é conferida pelo Tools em Conferir.'),
     ];

@@ -31,3 +31,8 @@ jobs:
 
       - name: Guides (riscv-tools check-guides)
         run: riscv-tools --root . check-guides --lang markdown,bash
+
+      - name: Old names (riscv-tools check-names)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          riscv-tools --root . check-names

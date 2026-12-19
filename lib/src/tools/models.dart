@@ -252,6 +252,52 @@ class ExtensionInfo {
   final List<String> implies;
 }
 
+/// Um parâmetro de `core.parameters`, que escolhe como o núcleo é feito.
+class CoreParameter {
+  CoreParameter(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get name => '${json['name']}';
+
+  /// `boolean`, o tipo enumerado, ou vazio para um número.
+  String get type => '${json['type'] ?? ''}';
+  List<String> get values => _strings(json['values']);
+
+  /// O valor que vale quando o `platform.yaml` não escreve o parâmetro.
+  String get fallback => '${json['default']}';
+
+  /// O que o Tools diz do parâmetro.
+  String get comment => '${json['comment'] ?? ''}';
+
+  /// Ainda sem hardware: o Tools recusa qualquer valor fora do padrão.
+  bool get planned => json['planned'] == true;
+
+  /// Valores que já têm nome e ainda não têm hardware.
+  List<String> get plannedValues => _strings(json['planned_values']);
+}
+
+/// Um perfil de `core.riscv_profile` e o que ele obriga.
+class RiscvProfile {
+  RiscvProfile(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get name => '${json['name']}';
+  int get xlen => json['xlen'] as int? ?? 32;
+
+  /// `I` ou `E`.
+  String get base => '${json['base'] ?? 'I'}';
+
+  /// As extensões que o perfil obriga.
+  List<String> get requires => _strings(json['requires']);
+
+  /// Os valores que cada parâmetro pode ter neste perfil.
+  Map<String, List<String>> get parameters => {
+    for (final e in _map(json['parameters']).entries) e.key: _strings(e.value),
+  };
+}
+
 class ProfilesInfo {
   ProfilesInfo(this.json);
 
@@ -269,9 +315,20 @@ class ProfilesInfo {
   ];
   late final List<String> valid = _strings(json['valid']);
 
+  /// O que cada extensão liga junto, as da matriz e os extras.
   Map<String, List<String>> get implies => {
     for (final e in extensions) e.name: e.implies,
+    for (final e in _map(json['extra_implies']).entries)
+      e.key: _strings(e.value),
   };
+
+  /// Vazias num Tools que não informa os parâmetros nem os perfis.
+  late final List<CoreParameter> parameters = [
+    for (final p in _maps(json['parameters'])) CoreParameter(p),
+  ];
+  late final List<RiscvProfile> riscvProfiles = [
+    for (final p in _maps(json['riscv_profiles'])) RiscvProfile(p),
+  ];
 }
 
 class KindField {

@@ -6,6 +6,7 @@ import '../libraries.dart';
 import '../memory_types.dart';
 import '../forced_choices.dart';
 import '../required_extensions.dart';
+import '../widgets/core_settings_form.dart';
 import '../project.dart';
 import '../project_create.dart';
 import '../software.dart';
@@ -614,6 +615,12 @@ class _HomePageState extends State<HomePage> {
               ], coreExtensions(d.profiles, selected));
             changed();
           },
+        ),
+        CoreSettingsForm(
+          profiles: d.profiles,
+          pending: draft.pending,
+          onChanged: changed,
+          onForced: announce,
         ),
       ];
     }

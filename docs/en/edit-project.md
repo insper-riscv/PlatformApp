@@ -21,7 +21,7 @@ If Tools finds an error, nothing is written and the findings appear at the botto
 | Tab | What it shows |
 | :--- | :--- |
 | **Overview** | The project panel (section 3) |
-| **Core** | The base and the extensions, in the same form as creation |
+| **Core** | The base, the extensions, the RISC-V profile and the parameters, in the same form as creation |
 | **Memory** | The memories, in the same form as creation |
 | **Peripherals** | The peripherals and the console, in the same form as creation |
 | **Others** | The settings no other tab covers, in cards (section 2.1) |
