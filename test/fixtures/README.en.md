@@ -9,8 +9,10 @@
 ## 2. Generate again
 
 ```bash
-tool/generate_fixtures.sh <Tools> [<Insper-RISC-V>]
+tool/generate_fixtures.sh <Tools>
 ```
+
+The response about the old project (`legacy_show.json`) stays as versioned. The conditions for recording it again are in the [contribution guide](../../CONTRIBUTING.en.md).
 
 The ASIC target responses (`asic_*.json`) come from `tool/generate_asic_fixtures.sh`, and the `build-libs` ones (`libs_*`) from `tool/generate_libs_fixtures.sh`. The scripts and the `TOOLS_REF` and `PLATFORM_SOURCE` variables, for a Tools or a Platform not yet published, are in the [contribution guide](../../CONTRIBUTING.en.md).
 

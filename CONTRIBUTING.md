@@ -49,10 +49,12 @@ Um teste não lê arquivos de fora do repositório, e um dado ausente faz o test
 As respostas do Tools usadas nos testes ficam em `test/fixtures/api/` e são geradas pelo Tools de verdade, nunca escritas à mão.
 
 ```bash
-tool/generate_fixtures.sh /caminho/Tools /caminho/Insper-RISC-V
+tool/generate_fixtures.sh /caminho/Tools
 ```
 
-O `/caminho/Insper-RISC-V` é opcional. O gerador usa o `origin/main` do Tools e a Platform publicada; para um Tools ou uma Platform ainda não publicados, defina `TOOLS_REF=<commit>` e `PLATFORM_SOURCE=<clone da Platform>`.
+O gerador aceita um segundo argumento opcional, um checkout antigo do Insper-RISC-V no commit `c7349697`, que grava o `legacy_show.json`. O caso lê `src/cyclone-v/de0-cv/platform.yaml`, que só existe nesse checkout antigo. O arquivo versionado é a resposta do Tools 1.49.0, e o Tools 2.10.0 recusa esse projeto, de modo que passar o argumento com ele troca a resposta por um erro. Sem o argumento, o arquivo fica como está.
+
+O gerador usa o `origin/main` do Tools e a Platform publicada; para um Tools ou uma Platform ainda não publicados, defina `TOOLS_REF=<commit>` e `PLATFORM_SOURCE=<clone da Platform>`.
 
 As respostas do alvo ASIC (`asic_*.json`) saem de outro script, que vale o commit em `HEAD` de cada repositório. A `Memory` e os `Peripherals` são opcionais e se sobrepõem aos módulos que a `Platform` fixa.
 
